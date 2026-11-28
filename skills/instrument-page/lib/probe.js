@@ -35,6 +35,8 @@
       "make that element fluid (max-width:100%, minmax(0,1fr), flex-wrap, no px min-width); overflow-x:hidden on body only cuts it off",
     cramped:
       'give it fewer columns or shorter cells, or add class="bleed" so it takes the wide track; a phone stacks it either way',
+    unseen:
+      'give it a stroke: class="ink", "muted", "outline" or "line", or data-tone="..."; a fill class alone draws nothing on a line',
     "scroller-drawing":
       "a drawing must fit the phone: drop the min-width so it scales, and give phones a stacked or listed version of whatever is then too small",
   };
@@ -564,6 +566,27 @@
           lf.t,
           `text spans x ${r1(lf.full.left)}..${r1(lf.full.right)} in a ${W}px window`,
         );
+    }
+
+    // ---- SVG: a line drawn with no stroke shows nothing -------------------------
+    // stroke="none" written on the element is deliberate, as in an icon's sizing box.
+    for (const l of document.querySelectorAll("svg line, svg polyline")) {
+      if (
+        !shown(l) ||
+        foreign(l) ||
+        l.getAttribute("stroke") === "none" ||
+        l.closest("defs, marker, symbol, clipPath, mask")
+      )
+        continue;
+      const st = win.getComputedStyle(l);
+      const k = rgba(st.stroke);
+      if (k && k.a > 0 && parseFloat(st.strokeWidth) > 0) continue;
+      add(
+        "unseen",
+        l,
+        l.getAttribute("class") || l.tagName.toLowerCase(),
+        `${l.tagName.toLowerCase()} has no stroke, so it draws nothing`,
+      );
     }
 
     // ---- SVG: labels outside the drawing, leaving their box, under pins -----------

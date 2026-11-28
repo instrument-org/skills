@@ -174,6 +174,25 @@ ${extra}
       ]
     `);
   });
+
+  it(
+    "draws lines marked with a fill class and reports one with no stroke",
+    { timeout: 120000 },
+    async () => {
+      expect(
+        await probe(
+          page(
+            `<section><h2>Who it reaches</h2><svg viewBox="0 0 400 60" width="400" height="60" role="img" aria-label="Arrows"><line x1="0" y1="10" x2="380" y2="10" class="ink" stroke-width="2"></line><line x1="0" y1="30" x2="380" y2="30" data-tone="bad" stroke-width="2"></line><line x1="0" y1="50" x2="380" y2="50" class="paper" stroke-width="2"></line></svg></section>`,
+          ),
+        ),
+      ).toMatchInlineSnapshot(`
+        [
+          "FAIL unseen: section > svg > line.paper "paper": line has no stroke, so it draws nothing at 1280 and 390",
+          "1 FAIL. Fix each by fixing what it names, rebuild with page.mjs, reopen the page and run this again.",
+        ]
+      `);
+    },
+  );
 });
 
 // The share widget publishes window.__instrumentSource, the page as its file

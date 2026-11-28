@@ -1437,6 +1437,19 @@
     fill: none;
     stroke: var(--line);
   }
+  /* A line or polyline has no inside, so the fill classes color its stroke. */
+  svg :is(line, polyline):is([data-c], [data-tone]) {
+    fill: none;
+    stroke: var(--tone);
+  }
+  svg :is(line, polyline).ink {
+    fill: none;
+    stroke: var(--ink);
+  }
+  svg :is(line, polyline).muted {
+    fill: none;
+    stroke: var(--muted);
+  }
 
   /* "Show me my part": data-who on things, buttons with data-show-who. */
   .dim {
