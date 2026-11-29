@@ -7,7 +7,7 @@ Complete command-line usage for the scripts indexed in `SKILL.md`.
 Exports:
 
 - `appInstalled({ platform, home, env, exists, listDir, readFile, }: { platform: NodeJS.Platform; home: string; env: Readonly<Record<string, string | undefined>>; exists: (file: string) => boolean; listDir: (dir: string) => string[]; readFile: (file: string) => string; }): boolean`
-- `buildReply({ paths, title, from, group, links, insideInstrument, cwd, home, platform, stat, tempRoots, }: { paths: readonly string[]; title?: string; from?: string; group?: string; links?: Links; insideInstrument?: boolean; cwd?: string; home?: string; platform?: NodeJS.Platform; stat?: (absolutePath: string) => Kind; tempRoots?: readonly string[]; }): { markdown: string; warnings: string[]; }`
+- `buildReply({ paths, left, right, title, from, group, links, insideInstrument, cwd, home, platform, stat, tempRoots, }: { paths: readonly string[]; left?: readonly string[]; right?: readonly string[]; title?: string; from?: string; group?: string; links?: Links; insideInstrument?: boolean; cwd?: string; home?: string; platform?: NodeJS.Platform; stat?: (absolutePath: string) => Kind; tempRoots?: readonly string[]; }): { markdown: string; warnings: string[]; }`
 - `installPaths({ platform, home, env, }: { platform: NodeJS.Platform; home: string; env: Readonly<Record<string, string | undefined>>; }): string[]`
 - `resolveLinks({ flag, env, platform, home, exists, listDir, readFile, }: { flag?: string; env?: Readonly<Record<string, string | undefined>>; platform?: NodeJS.Platform; home?: string; exists?: (file: string) => boolean; listDir?: (dir: string) => string[]; readFile?: (file: string) => string; }): { links: Links; warning?: string; }`
 
@@ -17,6 +17,7 @@ open-in-instrument-link
 Usage:
   $ node open-in-instrument-link.ts <path> [--title <title>] [--group <work>]
   $ node open-in-instrument-link.ts <path> <path>... --title <work> [--from <agent>] [--group <work>]
+  $ node open-in-instrument-link.ts --left <path or URL> --right <path or URL>... --title <work> [--group <work>]
 
 Prints the Markdown to paste into your reply. One path prints one line; several
 paths print one link that opens them together, then each path on its own line.
@@ -30,6 +31,10 @@ Options:
   --group <name>   The tab group's name: what the work is for, never a site or
                    file name, the same on every link about it; Instrument
                    opens them all in the group with that name
+  --left <value>   A tab on the left side of the tab group: a path, a web
+                   page's URL, or an instrument:// address. Repeat for more
+  --right <value>  A tab on the right side, as --left. Paths given without
+                   either go where Instrument places them
   --links <where>  Where the link goes: app (instrument://) or web
                    (tryinstrument.com/open). Without it, app when Instrument is
                    installed on this machine, else web. Pass web only when the

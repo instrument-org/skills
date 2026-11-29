@@ -153,8 +153,16 @@ function resolveOutput(
   };
 }
 
+/** A tab's side in the tab group the link opens, where the link names one. */
+export type Side = "left" | "right";
+
+/** A web page or an address in the app, which a link opens as a tab beside the files. */
+const LINK_VALUE = /^(?:https?|instrument):\/\//i;
+
 export function buildReply({
   paths,
+  left = [],
+  right = [],
   title,
   from,
   group,
@@ -167,6 +175,10 @@ export function buildReply({
   tempRoots = defaultTempRoots(platform),
 }: {
   paths: readonly string[];
+  /** Outputs, web pages or app addresses on the left side of the tab group. */
+  left?: readonly string[];
+  /** Outputs, web pages or app addresses on the right side of the tab group. */
+  right?: readonly string[];
   title?: string;
   from?: string;
   /** The name of the tab group the outputs belong in, which opens them in the group with that name. */
@@ -180,14 +192,29 @@ export function buildReply({
   stat?: (absolutePath: string) => Kind;
   tempRoots?: readonly string[];
 }): { markdown: string; warnings: string[] } {
-  if (paths.length === 0) throw new Error("Give at least one path.");
+  const asked = [
+    ...paths.map((input) => ({ input, side: undefined })),
+    ...left.map((input) => ({ input, side: "left" as const })),
+    ...right.map((input) => ({ input, side: "right" as const })),
+  ];
+  if (asked.length === 0) throw new Error("Give at least one path.");
 
   const seen = new Set<string>();
-  const outputs = paths
-    .map((input) =>
-      resolveOutput(input, { cwd, home, platform, stat, tempRoots }),
+  const tabs = asked
+    .map(({ input, side }) =>
+      LINK_VALUE.test(input)
+        ? { kind: "link" as const, side, value: input }
+        : {
+            kind: "path" as const,
+            side,
+            ...resolveOutput(input, { cwd, home, platform, stat, tempRoots }),
+          },
     )
-    .filter((output) => !seen.has(output.full) && seen.add(output.full));
+    .filter((tab) => {
+      const key = `${tab.side ?? ""}:${tab.kind === "link" ? tab.value : tab.full}`;
+      return !seen.has(key) && seen.add(key);
+    });
+  const outputs = tabs.flatMap((tab) => (tab.kind === "path" ? [tab] : []));
 
   const warnings: string[] = [];
   for (const output of outputs) {
@@ -204,7 +231,9 @@ export function buildReply({
 
   if (insideInstrument) {
     return {
-      markdown: outputs.map((output) => output.full).join("\n"),
+      markdown: tabs
+        .map((tab) => (tab.kind === "path" ? tab.full : tab.value))
+        .join("\n"),
       warnings,
     };
   }
@@ -212,8 +241,8 @@ export function buildReply({
   const name = title?.trim();
   const word = group?.trim() || undefined;
   const agent = from?.trim();
-  const [only] = outputs;
-  if (outputs.length === 1 && only) {
+  const [only] = tabs;
+  if (tabs.length === 1 && only?.kind === "path" && only.side === undefined) {
     const heading = name || only.name || only.full;
     let link;
     if (word === undefined) {
@@ -237,13 +266,14 @@ export function buildReply({
 
   if (!name) {
     throw new Error(
-      "Several outputs need --title, naming the piece of work they belong to.",
+      "Several outputs, a side or a web page need --title, naming the piece of work they belong to.",
     );
   }
   let link;
   if (links === "app") {
-    const params = outputs.map(
-      (output) => `path=${encode(output.appSlashPath)}`,
+    const params = tabs.map(
+      (tab) =>
+        `${tab.side ?? "path"}=${encode(tab.kind === "path" ? tab.appSlashPath : tab.value)}`,
     );
     if (word !== undefined) params.push(`group=${encode(word)}`);
     link = `${APP_PROTOCOL}://files?${params.join("&")}`;
@@ -251,15 +281,21 @@ export function buildReply({
     const params = [`title=${encode(name)}`];
     if (agent) params.push(`from=${encode(agent)}`);
     if (word !== undefined) params.push(`group=${encode(word)}`);
-    for (const output of outputs) {
-      params.push(`f=${encode(output.slashPath)}`);
+    for (const tab of tabs) {
+      params.push(
+        `${tab.side ?? "f"}=${encode(tab.kind === "path" ? tab.slashPath : tab.value)}`,
+      );
     }
     link = OPEN_URL + params.join("&");
   }
+  const count = outputs.length === tabs.length ? "files" : "tabs";
   const lines = [
-    `**${escapeMarkdown(name)}** · ${outputs.length} files · [${LABEL}](${link})`,
+    `**${escapeMarkdown(name)}** · ${tabs.length} ${count} · [${LABEL}](${link})`,
     "",
-    ...outputs.map((output) => `- ${inlineCode(output.display)}`),
+    ...tabs.map(
+      (tab) =>
+        `- ${inlineCode(tab.kind === "path" ? tab.display : tab.value)}${tab.side ? ` · ${tab.side}` : ""}`,
+    ),
   ];
   return { markdown: lines.join("\n"), warnings };
 }
@@ -407,6 +443,7 @@ const USAGE = `open-in-instrument-link
 Usage:
   $ node open-in-instrument-link.ts <path> [--title <title>] [--group <work>]
   $ node open-in-instrument-link.ts <path> <path>... --title <work> [--from <agent>] [--group <work>]
+  $ node open-in-instrument-link.ts --left <path or URL> --right <path or URL>... --title <work> [--group <work>]
 
 Prints the Markdown to paste into your reply. One path prints one line; several
 paths print one link that opens them together, then each path on its own line.
@@ -420,6 +457,10 @@ Options:
   --group <name>   The tab group's name: what the work is for, never a site or
                    file name, the same on every link about it; Instrument
                    opens them all in the group with that name
+  --left <value>   A tab on the left side of the tab group: a path, a web
+                   page's URL, or an instrument:// address. Repeat for more
+  --right <value>  A tab on the right side, as --left. Paths given without
+                   either go where Instrument places them
   --links <where>  Where the link goes: app (instrument://) or web
                    (tryinstrument.com/open). Without it, app when Instrument is
                    installed on this machine, else web. Pass web only when the
@@ -439,6 +480,8 @@ if (
         title: { type: "string" },
         from: { type: "string" },
         group: { type: "string" },
+        left: { type: "string", multiple: true },
+        right: { type: "string", multiple: true },
         links: { type: "string" },
         help: { type: "boolean", short: "h" },
       },
@@ -453,7 +496,11 @@ if (
     console.log(USAGE);
     process.exit(0);
   }
-  if (positionals.length === 0) {
+  if (
+    positionals.length === 0 &&
+    !values.left?.length &&
+    !values.right?.length
+  ) {
     console.error(USAGE);
     process.exit(1);
   }
@@ -467,6 +514,8 @@ if (
     }
     const { markdown, warnings } = buildReply({
       paths: positionals,
+      left: values.left ?? [],
+      right: values.right ?? [],
       title: values.title,
       from: values.from,
       group: values.group,

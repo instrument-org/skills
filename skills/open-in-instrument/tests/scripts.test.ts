@@ -32,6 +32,53 @@ const windows = {
   tempRoots: ["C:\\Users\\Sam\\AppData\\Local\\Temp"],
 } as const;
 
+describe("tabs on a side", () => {
+  it("puts paths, web pages and app addresses on their side, in both forms", () => {
+    const stat = fakeFs({
+      "/Users/sam/Projects/pricing/draft.md": "file",
+      "/Users/sam/Projects/pricing/sources": "folder",
+    });
+    const asked = {
+      ...mac,
+      group: "Pricing check",
+      left: ["draft.md"],
+      paths: [],
+      right: [
+        "sources",
+        "https://www.zendesk.com/pricing",
+        "instrument://chat/c_8f2k",
+        "https://www.zendesk.com/pricing",
+      ],
+      stat,
+      title: "Pricing check",
+    };
+    expect(buildReply({ ...asked, links: "app" }).markdown)
+      .toMatchInlineSnapshot(`
+        "**Pricing check** · 4 tabs · [Open in Instrument](instrument://files?left=~%2FProjects%2Fpricing%2Fdraft.md&right=~%2FProjects%2Fpricing%2Fsources%2F&right=https%3A%2F%2Fwww.zendesk.com%2Fpricing&right=instrument%3A%2F%2Fchat%2Fc_8f2k&group=Pricing%20check)
+
+        - \`~/Projects/pricing/draft.md\` · left
+        - \`~/Projects/pricing/sources/\` · right
+        - \`https://www.zendesk.com/pricing\` · right
+        - \`instrument://chat/c_8f2k\` · right"
+      `);
+    expect(buildReply({ ...asked, links: "web" }).markdown)
+      .toMatchInlineSnapshot(`
+        "**Pricing check** · 4 tabs · [Open in Instrument](https://tryinstrument.com/open#title=Pricing%20check&group=Pricing%20check&left=%2FUsers%2Fsam%2FProjects%2Fpricing%2Fdraft.md&right=%2FUsers%2Fsam%2FProjects%2Fpricing%2Fsources%2F&right=https%3A%2F%2Fwww.zendesk.com%2Fpricing&right=instrument%3A%2F%2Fchat%2Fc_8f2k)
+
+        - \`~/Projects/pricing/draft.md\` · left
+        - \`~/Projects/pricing/sources/\` · right
+        - \`https://www.zendesk.com/pricing\` · right
+        - \`instrument://chat/c_8f2k\` · right"
+      `);
+  });
+
+  it("asks for a title for one web page", () => {
+    expect(() =>
+      buildReply({ ...mac, paths: ["https://example.com"] }),
+    ).toThrow(/--title/);
+  });
+});
+
 describe("one output", () => {
   it("encodes each path segment", () => {
     const cases = [
@@ -208,7 +255,7 @@ describe("several outputs", () => {
     expect(() =>
       buildReply({ ...mac, paths: ["a.html", "b.html"], stat }),
     ).toThrowErrorMatchingInlineSnapshot(
-      `[Error: Several outputs need --title, naming the piece of work they belong to.]`,
+      `[Error: Several outputs, a side or a web page need --title, naming the piece of work they belong to.]`,
     );
   });
 });
