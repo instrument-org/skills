@@ -15,7 +15,7 @@ Inside Instrument, where `$INSTRUMENT_WORK` is set, the person is already in the
 
 ## What Instrument opens
 
-Link only these. For any other file, give the path with no link: the app would show a card saying it has no preview, which is worse than no link.
+Link only these. For any other file, give the path with no link: the app would show only a card with the file's icon, its facts and a button to open it in another app, which is worse than no link.
 
 - Pages: `.html`, `.htm`
 - Markdown: `.md`, `.markdown`, `.mdx`, `.mdown`, `.mkd`
@@ -29,7 +29,7 @@ Link only these. For any other file, give the path with no link: the app would s
 - Folders: a folder of outputs opens as a browsable listing with thumbnails
 - Code and plain text, `.json`, `.txt`, `.log` and source files, open as highlighted text. Link one only when reading it is the point, such as a report written as text.
 
-Shown as a preview image only, not the document: Apple `.pages`, `.numbers`, `.key`, and Photoshop `.psd`. A `.zip` opens as a listing of its members. Other archives, `.doc`, `.rtf` and `.epub` do not open.
+Shown as a preview image only, not the document: Apple `.pages`, `.numbers` and `.key`, and Photoshop `.psd` on macOS and Windows (on Linux, `.psd` gets the card). A `.zip` opens as a listing of its members. Other archives, `.doc`, `.rtf` and `.epub` do not open.
 
 ## Build the line with the command
 
@@ -39,12 +39,13 @@ node <skill>/scripts/open-in-instrument-link.ts <path> <path>... --title "<work>
 node <skill>/scripts/open-in-instrument-link.ts --left <path> --right <path or URL>... --title "<work>" --group "<group name>"
 ```
 
-Paste what it prints into your reply as it is. It resolves relative paths against the current folder and `~` to the home folder, writes Windows paths in the link's form, ends a folder with a slash, and shows a path under the home folder as `~/…`. A link into the app keeps that `~`, so it opens on each of the person's computers whatever their user name there; a website link keeps the path whole. On stderr it warns about a path that does not exist or sits in a temporary folder: fix the path or move the output, then run it again.
+Paste what it prints into your reply as it is. It resolves relative paths against the current folder and `~` to the home folder, writes Windows paths in the link's form, ends a folder with a slash, and shows a path under the home folder as `~/…`. A link into the app keeps that `~`, so it opens on each of the person's computers whatever their user name there; a website link keeps the path whole. On stderr it warns about a path that does not exist or sits in a temporary folder, a link of more than the 20 tabs the app opens from one link, and a group name longer than the 80 characters the app takes: fix what it names, then run it again.
 
 - One output: one line. `--title` names it in a few words the person would recognize; without it, the file name.
 - Several outputs from one piece of work: one command, one link that opens them together. `--title` names the work and is required; `--from` names you as you would introduce yourself (`Claude Code`, `Codex`).
 - `--group` is the name of the tab group the output belongs in: what the work is for, in two to four words the person would recognize (`Checkout redesign`, `Best running shoes`), never what the output already shows, such as a site (`Amazon.com`) or a file's name. Instrument opens every link with the same group name as tabs of one tab group, the name shown under the group's title, so each new version lands beside the last instead of in a group of its own; a group the person named by hand catches links with its name too. Pass it on every link, with the same name on every later link about that work in this conversation, and a new name only when the work changes.
-- Things the person will want side by side, such as a draft beside the sources it draws on or two versions to compare: `--left` and `--right` put each on that side of the one tab group the link opens, and take a web page's URL as well as a path. Repeat either for more tabs. Use them only when the side matters; paths given without them go where Instrument places them.
+- Things the person will want side by side, such as a draft beside the sources it draws on or two versions to compare: `--left` and `--right` put each on that side of the one tab group the link opens. Repeat either for more tabs. Use them only when the side matters; paths given without them go where Instrument places them.
+- A web page's URL can be a tab too, with or without a side, such as the live site beside a draft of its redesign.
 - Unrelated outputs: run the command once per output.
 - Link the thing to look at, not its supporting files: the page, not the images it embeds or the folder of parts beside it.
 
@@ -78,7 +79,7 @@ The command needs Node 22.18 or later. Without it, build the same line yourself.
 - One output: `https://tryinstrument.com/open#` and then the absolute path with forward slashes, each segment encoded with `encodeURIComponent`, plus `(` `)` `'` `!` `*` as `%28` `%29` `%27` `%21` `%2A` so the Markdown link holds. A space is `%20`, `#` is `%23`, `+` is `%2B`, `%` is `%25`. On Windows the drive leads: `/C:/Users/Sam/report.pdf`. A folder ends with `/`.
 - Several: `https://tryinstrument.com/open#title=<work>&from=<you>&group=<work>&f=<path>&f=<path>`, each value encoded whole the same way (so `/` is `%2F`), the paths in the order you list them. One output with a group takes this form too, with one `f`. `left=` and `right=` in place of `f=` put a tab on that side, and take a web page's URL as well as a path.
 
-Never put the website form's `open`, `title`, `from` or `f` on `instrument://`: the app has no `open` link and opens nothing from one.
+Never write `instrument://` by hand: the app reads only `path`, `left`, `right` and `group`, so the website form's `f` opens nothing there.
 
 ## Only in replies to the person
 

@@ -9,6 +9,10 @@ import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 
 const OPEN_URL = "https://tryinstrument.com/open#";
+/** The most tabs Instrument opens from one link; it says how many it left. */
+const MOST_TABS = 20;
+/** The longest group name Instrument takes from a link; a longer one names no group. */
+const LONGEST_GROUP_NAME = 80;
 const APP_PROTOCOL = "instrument";
 const LABEL = "Open in Instrument";
 const PREFERENCE_FILE = "agent-links";
@@ -227,6 +231,18 @@ export function buildReply({
         `${output.full} is in a temporary folder, which gets cleaned up, and its link stops working then. Write an output the person will want later into their project or a folder they named, and link that copy.`,
       );
     }
+  }
+
+  if (tabs.length > MOST_TABS) {
+    warnings.push(
+      `This link names ${tabs.length} tabs, and Instrument opens the first ${MOST_TABS} of a link. Link fewer, or link the folder that holds them.`,
+    );
+  }
+  const groupName = group?.trim().replaceAll(/\s+/g, " ");
+  if (groupName !== undefined && groupName.length > LONGEST_GROUP_NAME) {
+    warnings.push(
+      `The group name is ${groupName.length} characters, and Instrument takes no group name longer than ${LONGEST_GROUP_NAME}, so the link opens its tabs in no group. Name the work in two to four words.`,
+    );
   }
 
   if (insideInstrument) {

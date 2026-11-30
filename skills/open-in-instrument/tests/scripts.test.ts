@@ -371,6 +371,28 @@ describe("app links", () => {
   });
 });
 
+describe("what the app refuses", () => {
+  it("warns past twenty tabs and for a group name longer than 80 characters", () => {
+    const paths = Array.from(
+      { length: 21 },
+      (_, i) => `/Users/sam/shots/${i}.png`,
+    );
+    const { warnings } = buildReply({
+      ...mac,
+      paths,
+      title: "Shots",
+      group: "a".repeat(81),
+      stat: fakeFs(Object.fromEntries(paths.map((p) => [p, "file"]))),
+    });
+    expect(warnings).toMatchInlineSnapshot(`
+      [
+        "This link names 21 tabs, and Instrument opens the first 20 of a link. Link fewer, or link the folder that holds them.",
+        "The group name is 81 characters, and Instrument takes no group name longer than 80, so the link opens its tabs in no group. Name the work in two to four words.",
+      ]
+    `);
+  });
+});
+
 describe("group", () => {
   const stat = fakeFs({
     "/Users/sam/wireframes/checkout-3.html": "file",
