@@ -25,36 +25,48 @@ A part is `<script>` blocks and nothing else: one `meta()`, then one `frame()` p
 
 ```html
 <script>
-meta({
-  title: "Checkout: sold out mid-payment",
-  line: "We check the seat before charging, so nobody pays for a seat they lost.",
-  source: "Drawn from a description; prices are made up.",
-  groups: {
-    now: { mark: "Now", tone: "gray", note: "The checkout as it ships." },
-    A: { mark: "A", name: "Hold the seat", note: "We hold the seat while we check the card." },
-  },
-});
+  meta({
+    title: "Checkout: sold out mid-payment",
+    line: "We check the seat before charging, so nobody pays for a seat they lost.",
+    source: "Drawn from a description; prices are made up.",
+    groups: {
+      now: { mark: "Now", tone: "gray", note: "The checkout as it ships." },
+      A: {
+        mark: "A",
+        name: "Hold the seat",
+        note: "We hold the seat while we check the card.",
+      },
+    },
+  });
 </script>
-<script>frame({
-  group: "now",
-  title: "Payment",
-  note: "We take the card and charge it in one step.",
-  w: 390,
-  h: 844,
-  body: phone(`<div class="space-y-4 p-5">${field("Card number", { value: "•••• 4417" })}${btn("Pay $84", { full: true })}</div>`),
-})</script>
 <script>
-const held = (min) => chip(`Held for ${min} min`, { icon: "ph-clock" });
+  frame({
+    group: "now",
+    title: "Payment",
+    note: "We take the card and charge it in one step.",
+    w: 390,
+    h: 844,
+    body: phone(
+      `<div class="space-y-4 p-5">${field("Card number", { value: "•••• 4417" })}${btn("Pay $84", { full: true })}</div>`,
+    ),
+  });
 </script>
-<script>frame({
-  group: "A",
-  title: "Payment",
-  note: "We hold the seat and count down while we check the card, so nobody loses it halfway through paying.",
-  w: 390,
-  h: 844,
-  pick: true,
-  body: phone(`<div class="space-y-4 p-5">${noted(held(5), "starts when the card form opens")}${btn("Pay $84", { full: true })}</div>`),
-})</script>
+<script>
+  const held = (min) => chip(`Held for ${min} min`, { icon: "ph-clock" });
+</script>
+<script>
+  frame({
+    group: "A",
+    title: "Payment",
+    note: "We hold the seat and count down while we check the card, so nobody loses it halfway through paying.",
+    w: 390,
+    h: 844,
+    pick: true,
+    body: phone(
+      `<div class="space-y-4 p-5">${noted(held(5), "starts when the card form opens")}${btn("Pay $84", { full: true })}</div>`,
+    ),
+  });
+</script>
 ```
 
 - Each block runs on its own, in order, and sees the names the blocks above it declared. One that throws or doesn't parse becomes a red tile naming the error and its line, and every other frame still draws.
@@ -65,9 +77,9 @@ The build lists the frames by label, then prints a FAIL line with the part's lin
 
 ## meta() and frame()
 
-| Call | Fields |
-| --- | --- |
-| `meta({ title, line, source, groups })` | `title` names the page, `line` is the one line under it and the page's description, `source` says what you drew from and what you made up. `groups` below. `slotH` and `tileMin` set the grid's tile height and narrowest tile, in pixels |
+| Call                                                             | Fields                                                                                                                                                                                                                                                                                                                                                                              |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `meta({ title, line, source, groups })`                          | `title` names the page, `line` is the one line under it and the page's description, `source` says what you drew from and what you made up. `groups` below. `slotH` and `tileMin` set the grid's tile height and narrowest tile, in pixels                                                                                                                                           |
 | `frame({ title, note, body, w, h, group, pick, verdict, dark })` | `title`, `note` and `body` are required. `w` and `h` are its true size, 1280 by 800 when left out. `group` is a key of `meta`'s `groups`. `pick: true` stars the option you'd choose, once per group. `verdict: "skip"` marks an option you'd drop and `verdict: "later"` one to build later; a frame takes a pick or a verdict, not both. `dark: true` draws it in the dark scheme |
 
 ### Groups
@@ -93,25 +105,25 @@ Each returns HTML. Most take what goes inside first and options second: pass you
 
 On every page:
 
-| Piece | Draws |
-| --- | --- |
-| `win(children, { title, side, top, over })` | A desktop window: title bar, then `children`, with a `side` column, a `top` bar and an `over` layer. `win("Mail", inner)` works too |
-| `bar(children, { end, h, rule })` | A row of controls, `end` against the right edge |
-| `card(children, { title, line, icon, end, foot, w })` | A bordered panel with a head and a foot |
-| `chip(label, { cls, icon, on })`, `pill(label, { icon, on, end })` | A status label; a rounded label a person presses |
-| `composer({ text, ph, chips, start, end, focus, w })` | A box a person types into |
-| `box(cls, children)` | A grey block standing in for a picture |
-| `crop(html, { x, y, w, h })` | A `w` by `h` window onto a true-size drawing, for a frame about one control |
+| Piece                                                              | Draws                                                                                                                               |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `win(children, { title, side, top, over })`                        | A desktop window: title bar, then `children`, with a `side` column, a `top` bar and an `over` layer. `win("Mail", inner)` works too |
+| `bar(children, { end, h, rule })`                                  | A row of controls, `end` against the right edge                                                                                     |
+| `card(children, { title, line, icon, end, foot, w })`              | A bordered panel with a head and a foot                                                                                             |
+| `chip(label, { cls, icon, on })`, `pill(label, { icon, on, end })` | A status label; a rounded label a person presses                                                                                    |
+| `composer({ text, ph, chips, start, end, focus, w })`              | A box a person types into                                                                                                           |
+| `box(cls, children)`                                               | A grey block standing in for a picture                                                                                              |
+| `crop(html, { x, y, w, h })`                                       | A `w` by `h` window onto a true-size drawing, for a frame about one control                                                         |
 
 Only on a page drawn without a project's kit, which brings its own in their place:
 
-| Piece | Draws |
-| --- | --- |
-| `web(url, inner)`, `phone(inner)`, `panel(inner)` | A browser window, a phone (390x844), one piece of UI floated on the ground |
-| `shell(rail, body, aside)`, `navItem(label, { active, icon })`, `group(text)` | An app with a side rail, its items and its section labels |
-| `btn(label, { cls, icon, full })`, `field(label, { value, placeholder, hint, error })`, `toggle(label, { on })` | Form controls |
-| `grid(headers, rows)`, `empty(icon, title, note)` | A table; an empty state |
-| `bars(...widths)` | Grey bars for incidental text, `bars("100%", "78%", "62%")` |
+| Piece                                                                                                           | Draws                                                                      |
+| --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `web(url, inner)`, `phone(inner)`, `panel(inner)`                                                               | A browser window, a phone (390x844), one piece of UI floated on the ground |
+| `shell(rail, body, aside)`, `navItem(label, { active, icon })`, `group(text)`                                   | An app with a side rail, its items and its section labels                  |
+| `btn(label, { cls, icon, full })`, `field(label, { value, placeholder, hint, error })`, `toggle(label, { on })` | Form controls                                                              |
+| `grid(headers, rows)`, `empty(icon, title, note)`                                                               | A table; an empty state                                                    |
+| `bars(...widths)`                                                                                               | Grey bars for incidental text, `bars("100%", "78%", "62%")`                |
 
 Icons are Phosphor regular, `ph ph-<name>`. Write class names out whole: one built by interpolation (`bg-${tone}-500`) draws nothing. When frames repeat something no piece covers, write a small helper, and leave none that no frame calls.
 
