@@ -16,22 +16,28 @@ agent-browser eval --stdin < <skill>/snapshot.js > pricing.json
 3. A frame of the current design is the snapshot as captured, and a proposal is an edited copy of it:
 
 ```html
-<script>frame({
-  title: "Pricing (Current design)",
-  note: "…",
-  ...snap.size("pricing"),
-  body: snap("pricing"),
-})</script>
-<script>frame({
-  title: "Pricing",
-  note: "We show Pro's yearly price under its monthly one, so the saving is plain.",
-  ...snap.size("pricing"),
-  body: snap("pricing", ($) => {
-    $({ role: "heading", text: "Pricing" }).text("Plans");
-    $({ contains: "/ month", nth: 2 }).after(`<span style="display:block;font-size:13px">or $96 a year</span>`);
-    $("Choose Pro").note("starts a 14-day trial");
-  }),
-})</script>
+<script>
+  frame({
+    title: "Pricing (Current design)",
+    note: "…",
+    ...snap.size("pricing"),
+    body: snap("pricing"),
+  });
+</script>
+<script>
+  frame({
+    title: "Pricing",
+    note: "We show Pro's yearly price under its monthly one, so the saving is plain.",
+    ...snap.size("pricing"),
+    body: snap("pricing", ($) => {
+      $({ role: "heading", text: "Pricing" }).text("Plans");
+      $({ contains: "/ month", nth: 2 }).after(
+        `<span style="display:block;font-size:13px">or $96 a year</span>`,
+      );
+      $("Choose Pro").note("starts a 14-day trial");
+    }),
+  });
+</script>
 ```
 
 - `$(target)` finds exactly one element. A target that matches nothing or several draws that frame as an error naming the close matches, which `agent-browser errors` shows.
@@ -50,7 +56,7 @@ snap.size("pricing"); // { w, h }, the viewport it was captured at
 snap.url("pricing"); // the address it was captured at
 ```
 
-A frame is the snapshot in its own document, so its styles reach only that frame and its width is its viewport: a page's breakpoints work. It shows the first screen, at the scroll positions the page had.
+A frame is the snapshot in its own document, so its styles reach only that frame and its width is its viewport: a page's breakpoints work. It shows the first screen, at the scroll positions the page had, or where `.scrollTo()` puts it.
 
 ### Targets
 
@@ -80,6 +86,7 @@ Each returns the element, so edits chain. Edits mark nothing: mark only what the
 - `.attr(name, value)` sets an attribute, and `null` removes it. `.addClass("…")` and `.removeClass("…")` change classes.
 - `.look(target)` takes another element's classes, so a link can take a button's look.
 - `.css("width: 320px")` adds inline style.
+- `.scrollTo({ top: 112 })` scrolls whatever holds the element so it sits 112 pixels below that scroller's top, clear of a pinned header, as if the reader had scrolled down to it; `{ left: 260 }` does the same across, for a row of tabs or chips. A frame runs no scripts, so an edit that adds a `<script>` draws as an error: this is how a frame shows a part of the page further down.
 - `.note("words")` puts a callout on it, like `noted`, and `.fresh()` NEW, like `fresh`. `noted`, `fresh` and `ann` inside HTML you add mark the element that holds them.
 
 What you add is styled by the snapshot's own stylesheets, which keep only the rules its page used, so reach for `.look()`, `.clone()` or inline `style` before a class the page never had.

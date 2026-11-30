@@ -301,7 +301,10 @@ export async function run({ keep } = {}) {
           fail(
             `frame ${i + 1} stars strip bars [${v.pickBars}], not [${picks}]`,
           );
-        if (v.skipBars.join() !== skips.join() || v.laterBars.join() !== laters.join())
+        if (
+          v.skipBars.join() !== skips.join() ||
+          v.laterBars.join() !== laters.join()
+        )
           fail(
             `frame ${i + 1} marks skips [${v.skipBars}] and later [${v.laterBars}], not [${skips}] and [${laters}]`,
           );
@@ -458,6 +461,17 @@ export async function run({ keep } = {}) {
         const several = await missedBy(`($) => $({ contains: "/ month" })`);
         if (!/matches 2 elements.*nth/.test(several.thrown))
           fail(`a target matching two throws "${several.thrown}"`);
+        // A frame's document shares the page's origin, so a script in it
+        // could scroll the page: an edit can't add one, and frames run none.
+        const scripted = await missedBy(
+          `($) => $.root.append("<script>scrollTo(0, 0)</script>")`,
+        );
+        if (!/runs no scripts.*scrollTo/.test(scripted.thrown))
+          fail(`an edit that adds a script throws "${scripted.thrown}"`);
+        const unsandboxed = await P.evaluate(
+          `[...document.querySelectorAll(".snap > iframe")].filter((f) => f.getAttribute("sandbox") !== "allow-same-origin").length`,
+        );
+        if (unsandboxed) fail(`${unsandboxed} snapshot frames may run scripts`);
       }
 
       if (name === "callouts") {

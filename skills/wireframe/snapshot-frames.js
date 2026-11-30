@@ -194,6 +194,8 @@
   const draw = (name, edit) => {
     const p = page(name);
     const doc = new DOMParser().parseFromString(htmlOf(name), "text/html");
+    // A frame runs no scripts: the page puts back its scroll positions.
+    for (const s of doc.querySelectorAll("script")) s.remove();
     const marks = [];
     const markOn = (el, label = "new") => {
       const host = VOID.test(el.tagName) ? el.parentElement : el;
@@ -346,6 +348,14 @@
         },
         /** Draws nothing, like clickable(): a button already reads as clickable. */
         click: () => w,
+        /** Scrolls what holds this element so it sits `top` px below that scroller's top edge, and `left` px in from its left when given, as if the reader had scrolled to it. */
+        scrollTo: ({ top, left } = { top: 0 }) => {
+          el.setAttribute(
+            "data-snapshot-scroll-to",
+            `${left ?? ""},${top ?? ""}`,
+          );
+          return w;
+        },
       };
       return w;
     };
@@ -353,6 +363,12 @@
       root: wrap(doc.body),
     });
     if (edit) edit($);
+    // A script in a frame would run in a document of the page's own origin,
+    // where scrollIntoView or focus moves the page the reader is scrolling.
+    if (doc.querySelector("script"))
+      throw new Error(
+        `snap("${name}"): a frame runs no scripts. To show it scrolled to an element, use $(target).scrollTo({ top }).`,
+      );
     // Marks written into inserted HTML (`ann`, `noted`, `fresh`) become the
     // frame's callouts on the element that holds them.
     for (const i of doc.querySelectorAll("i.mark")) {
@@ -420,6 +436,46 @@
       );
   };
 
+  /** Puts back the scroll positions the snapshot had, then scrolls each `.scrollTo()` element's scroller to it. */
+  const scroll = (d) => {
+    for (const el of d.querySelectorAll("[data-snapshot-scroll]")) {
+      const [x, y] = el
+        .getAttribute("data-snapshot-scroll")
+        .split(",")
+        .map(Number);
+      el.scrollLeft = x;
+      el.scrollTop = y;
+    }
+    const axes = [
+      ["left", "scrollLeft", "scrollWidth", "clientWidth", "overflowX"],
+      ["top", "scrollTop", "scrollHeight", "clientHeight", "overflowY"],
+    ];
+    for (const el of d.querySelectorAll("[data-snapshot-scroll-to]")) {
+      const want = el.getAttribute("data-snapshot-scroll-to").split(",");
+      axes.forEach(([edge, pos, full, seen, overflow], i) => {
+        if (want[i] === "") return;
+        // The nearest box around it that scrolls on this axis, or the document.
+        let s = el.parentElement;
+        while (
+          s &&
+          s !== d.body &&
+          !(
+            s[full] > s[seen] &&
+            /auto|scroll|hidden/.test(
+              d.defaultView.getComputedStyle(s)[overflow],
+            )
+          )
+        )
+          s = s.parentElement;
+        if (!s || s === d.body) s = d.scrollingElement;
+        if (!s) return;
+        const start =
+          s === d.scrollingElement ? 0 : s.getBoundingClientRect()[edge];
+        s[pos] += el.getBoundingClientRect()[edge] - start - Number(want[i]);
+      });
+    }
+  };
+
   /** Nothing in a frame keeps focus or a key: they belong to the page and its viewer. */
   const guard = (iframe) => {
     const d = iframe.contentDocument;
@@ -437,7 +493,10 @@
         }
       });
     const id = Number(iframe.parentElement?.dataset.snapFrame);
-    const settle = () => place(id, d);
+    const settle = () => {
+      scroll(d);
+      place(id, d);
+    };
     settle();
     d.fonts?.ready.then(settle);
   };
@@ -452,6 +511,9 @@
       iframe.tabIndex = -1;
       iframe.inert = true;
       iframe.setAttribute("aria-hidden", "true");
+      // Same origin, so the page reaches in to scroll and measure; no scripts,
+      // so nothing in the frame can scroll or focus the page around it.
+      iframe.setAttribute("sandbox", "allow-same-origin");
       iframe.style.cssText = `position:absolute;inset:0;width:${f.w}px;height:${f.h}px;border:0;pointer-events:none;color-scheme:normal`;
       iframe.srcdoc = source(f);
       box.prepend(iframe);
