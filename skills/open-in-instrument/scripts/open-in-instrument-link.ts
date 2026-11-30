@@ -67,6 +67,35 @@ function inlineCode(text: string) {
   return text.includes("`") ? `\`\` ${text} \`\`` : `\`${text}\``;
 }
 
+/** A file the app shows as a web page, which can be opened at a place in it. */
+const PAGE = /\.html?$/i;
+
+/**
+ * A page path followed by a place in the page, a query and or a fragment
+ * (`board.html?frame=3`, `notes.html#costs`), split where the page before
+ * it exists and the whole input does not, so a file whose name holds a `?`
+ * or `#` stays a file.
+ */
+function pageAndPlace(
+  input: string,
+  exists: (candidate: string) => boolean,
+): { input: string; place: string } {
+  const at = input.search(/[?#]/);
+  if (at < 0 || exists(input)) return { input, place: "" };
+  const page = input.slice(0, at);
+  return PAGE.test(page) && exists(page)
+    ? { input: page, place: input.slice(at) }
+    : { input, place: "" };
+}
+
+/** A place in a page as a link carries it: encodeURI, plus what ends a Markdown link. */
+function encodePlace(place: string) {
+  return encodeURI(place).replace(
+    /[!'()*]/g,
+    (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+}
+
 function resolveOutput(
   input: string,
   {
@@ -86,21 +115,33 @@ function resolveOutput(
   const win = platform === "win32";
   const p = win ? path.win32 : path.posix;
 
-  let expanded = input;
-  if (
-    input === "~" ||
-    input.startsWith("~/") ||
-    (win && input.startsWith("~\\"))
-  ) {
-    expanded = home + input.slice(1);
-  }
-  // A Git Bash path such as /c/Users/Sam reaches Node unconverted when quoted oddly.
-  const msys = win ? /^\/([A-Za-z])(\/|$)/.exec(expanded) : null;
-  if (msys) expanded = `${msys[1]}:/${expanded.slice(3)}`;
+  const absoluteOf = (written: string) => {
+    let expanded = written;
+    if (
+      written === "~" ||
+      written.startsWith("~/") ||
+      (win && written.startsWith("~\\"))
+    ) {
+      expanded = home + written.slice(1);
+    }
+    // A Git Bash path such as /c/Users/Sam reaches Node unconverted when quoted oddly.
+    const msys = win ? /^\/([A-Za-z])(\/|$)/.exec(expanded) : null;
+    if (msys) expanded = `${msys[1]}:/${expanded.slice(3)}`;
 
-  let absolute = p.resolve(cwd, expanded);
-  const drive = win ? /^([A-Za-z]):/.exec(absolute) : null;
-  if (drive) absolute = drive[1]!.toUpperCase() + absolute.slice(1);
+    const resolved = p.resolve(cwd, expanded);
+    const drive = win ? /^([A-Za-z]):/.exec(resolved) : null;
+    return {
+      absolute: drive ? drive[1]!.toUpperCase() + resolved.slice(1) : resolved,
+      drive,
+    };
+  };
+
+  const page = pageAndPlace(
+    input,
+    (candidate) => stat(absoluteOf(candidate).absolute) !== undefined,
+  );
+  const { place } = page;
+  const { absolute, drive } = absoluteOf(page.input);
 
   const kind = stat(absolute);
   const full =
@@ -146,7 +187,8 @@ function resolveOutput(
 
   return {
     full,
-    display,
+    display: display + place,
+    place: encodePlace(place),
     name: p.basename(absolute),
     slashPath,
     linkPath,
@@ -162,6 +204,28 @@ export type Side = "left" | "right";
 
 /** A web page or an address in the app, which a link opens as a tab beside the files. */
 const LINK_VALUE = /^(?:https?|instrument):\/\//i;
+
+/**
+ * An output as one value of an app link: its path, or for a page opened at a
+ * place in it, its `instrument://file/` address carrying the place, since a
+ * plain path value is read whole as a file's name.
+ */
+function appValue(output: ReturnType<typeof resolveOutput>) {
+  return output.place
+    ? `${APP_PROTOCOL}://file${output.appPath}${output.place}`
+    : output.appSlashPath;
+}
+
+/**
+ * An output as one value of a website link: its absolute path, or for a page
+ * opened at a place in it, its `instrument://file/` address carrying the
+ * place, which the website hands to the app as it is.
+ */
+function webValue(output: ReturnType<typeof resolveOutput>) {
+  return output.place
+    ? `${APP_PROTOCOL}://file${output.linkPath}${output.place}`
+    : output.slashPath;
+}
 
 export function buildReply({
   paths,
@@ -261,17 +325,18 @@ export function buildReply({
   if (tabs.length === 1 && only?.kind === "path" && only.side === undefined) {
     const heading = name || only.name || only.full;
     let link;
-    if (word === undefined) {
+    if (links === "app") {
       link =
-        links === "app"
-          ? `${APP_PROTOCOL}://file${only.appPath}`
-          : OPEN_URL + only.linkPath;
-    } else if (links === "app") {
-      link = `${APP_PROTOCOL}://files?path=${encode(only.appSlashPath)}&group=${encode(word)}`;
+        word === undefined
+          ? `${APP_PROTOCOL}://file${only.appPath}${only.place}`
+          : `${APP_PROTOCOL}://files?path=${encode(appValue(only))}&group=${encode(word)}`;
+    } else if (word === undefined && !only.place) {
+      link = OPEN_URL + only.linkPath;
     } else {
       const params = name ? [`title=${encode(name)}`] : [];
       if (agent) params.push(`from=${encode(agent)}`);
-      params.push(`group=${encode(word)}`, `f=${encode(only.slashPath)}`);
+      if (word !== undefined) params.push(`group=${encode(word)}`);
+      params.push(`f=${encode(webValue(only))}`);
       link = OPEN_URL + params.join("&");
     }
     return {
@@ -289,7 +354,7 @@ export function buildReply({
   if (links === "app") {
     const params = tabs.map(
       (tab) =>
-        `${tab.side ?? "path"}=${encode(tab.kind === "path" ? tab.appSlashPath : tab.value)}`,
+        `${tab.side ?? "path"}=${encode(tab.kind === "path" ? appValue(tab) : tab.value)}`,
     );
     if (word !== undefined) params.push(`group=${encode(word)}`);
     link = `${APP_PROTOCOL}://files?${params.join("&")}`;
@@ -299,7 +364,7 @@ export function buildReply({
     if (word !== undefined) params.push(`group=${encode(word)}`);
     for (const tab of tabs) {
       params.push(
-        `${tab.side ?? "f"}=${encode(tab.kind === "path" ? tab.slashPath : tab.value)}`,
+        `${tab.side ?? "f"}=${encode(tab.kind === "path" ? webValue(tab) : tab.value)}`,
       );
     }
     link = OPEN_URL + params.join("&");

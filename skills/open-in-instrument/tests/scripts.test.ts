@@ -371,6 +371,64 @@ describe("app links", () => {
   });
 });
 
+describe("a place in a page", () => {
+  it("carries a query or fragment on an app link, and only to an existing page", () => {
+    const stat = fakeFs({
+      "/Users/sam/wireframes/board.html": "file",
+      "/Users/sam/wireframes/notes.md": "file",
+      "/Users/sam/wireframes/odd?name.html": "file",
+    });
+    const cases = [
+      [["~/wireframes/board.html?frame=3"], undefined],
+      [["~/wireframes/board.html#a (b)"], undefined],
+      [["~/wireframes/board.html?frame=3"], "Board"],
+      [["~/wireframes/board.html?frame=3", "~/wireframes/notes.md"], "Board"],
+      [["~/wireframes/odd?name.html"], undefined],
+      [["~/wireframes/notes.md?x=1"], undefined],
+    ] as const;
+    expect(
+      cases.map(
+        ([paths, group]) =>
+          buildReply({ ...mac, group, links: "app", paths, stat, title: group })
+            .markdown,
+      ),
+    ).toMatchInlineSnapshot(`
+      [
+        "**board.html** · \`~/wireframes/board.html?frame=3\` · [Open in Instrument](instrument://file/~/wireframes/board.html?frame=3)",
+        "**board.html** · \`~/wireframes/board.html#a (b)\` · [Open in Instrument](instrument://file/~/wireframes/board.html#a%20%28b%29)",
+        "**Board** · \`~/wireframes/board.html?frame=3\` · [Open in Instrument](instrument://files?path=instrument%3A%2F%2Ffile%2F~%2Fwireframes%2Fboard.html%3Fframe%3D3&group=Board)",
+        "**Board** · 2 files · [Open in Instrument](instrument://files?path=instrument%3A%2F%2Ffile%2F~%2Fwireframes%2Fboard.html%3Fframe%3D3&path=~%2Fwireframes%2Fnotes.md&group=Board)
+
+      - \`~/wireframes/board.html?frame=3\`
+      - \`~/wireframes/notes.md\`",
+        "**odd?name.html** · \`~/wireframes/odd?name.html\` · [Open in Instrument](instrument://file/~/wireframes/odd%3Fname.html)",
+        "**notes.md?x=1** · \`~/wireframes/notes.md?x=1\` · [Open in Instrument](instrument://file/~/wireframes/notes.md%3Fx%3D1)",
+      ]
+    `);
+  });
+
+  it("carries the place on a website link as the app address the website hands over", () => {
+    const stat = fakeFs({ "/Users/sam/wireframes/board.html": "file" });
+    expect(
+      [undefined, "Board"].map(
+        (group) =>
+          buildReply({
+            ...mac,
+            group,
+            links: "web",
+            paths: ["~/wireframes/board.html?frame=3"],
+            stat,
+          }).markdown,
+      ),
+    ).toMatchInlineSnapshot(`
+      [
+        "**board.html** · \`~/wireframes/board.html?frame=3\` · [Open in Instrument](https://tryinstrument.com/open#f=instrument%3A%2F%2Ffile%2FUsers%2Fsam%2Fwireframes%2Fboard.html%3Fframe%3D3)",
+        "**board.html** · \`~/wireframes/board.html?frame=3\` · [Open in Instrument](https://tryinstrument.com/open#group=Board&f=instrument%3A%2F%2Ffile%2FUsers%2Fsam%2Fwireframes%2Fboard.html%3Fframe%3D3)",
+      ]
+    `);
+  });
+});
+
 describe("what the app refuses", () => {
   it("warns past twenty tabs and for a group name longer than 80 characters", () => {
     const paths = Array.from(
