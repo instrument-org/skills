@@ -44,6 +44,10 @@ Skills from this registry ship with the app and are read in place, read-only, wh
 
 Prefer `z.output` over `z.infer` for type inference.
 
+## Landing a worktree
+
+Land a worktree with `scripts/land.sh` from inside it, after `pnpm install` there: it rebases onto main, runs `scripts/land-checks.sh` (the CI tasks of each skill, template or tool the branch touches, plus the repo-wide checks that take seconds), fast-forwards main, pushes it, and removes the worktree. Landings take turns, and the one whose turn it is checks the branches waiting behind it together with its own and lands them as one batch; `node_modules/@instrument-org/agent-hooks/land.sh`'s header covers the rest and the options. Never discard or stash another session's uncommitted edits to get a landing through.
+
 ## Commit trailers
 
 A commit that makes a choice ends with decision trailers, so the reasoning outlives the session that held it: `Rejected: <alternative> | <reason>`, `Commits-to: <contract later code must keep>`, `Not-tested: <what was not checked>`, `Related: <sha>`, and `Tested:` only for checks beyond the unit suites. Each line must make sense to a reader who never saw the session; leave one out rather than pad it. A commit that makes no choice carries none. Vocabulary and examples: `skills-commit-message` skill.

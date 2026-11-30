@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# The checks agent-hooks' land.sh runs on what a landing changes, from the top
+# of the worktree being landed:
+#
+#   scripts/land-checks.sh preview <target>  # printed before queuing; nothing here yet
+#   scripts/land-checks.sh all <target>      # what CI would fail on for the change
+#   scripts/land-checks.sh types <target>    # the types alone, after an unrelated move
+#
+# What is checked is `git diff <target>...HEAD`, so a batch of branches is
+# checked as one change: the CI tasks of each skill, template, block or tool it
+# touches and of what depends on one, the root's types and scripts tests when it
+# touches a script or a skill those tests read, and the repo-wide checks that
+# take seconds. Exits nonzero on the first failing step.
+set -euo pipefail
+
+mode=${1:-}
+target=${2:-}
+[[ -n "$target" ]] || { echo "usage: scripts/land-checks.sh preview|all|types <target>" >&2; exit 1; }
+case "$mode" in
+  preview) exit 0 ;;
+  all) tasks=(check:types check:skill check:python test) ;;
+  types) tasks=(check:types) ;;
+  *) echo "land: unknown check $mode; preview, all or types" >&2; exit 1 ;;
+esac
+
+changed=$(git diff --name-only "$target"...HEAD)
+
+filters=()
+while read -r dir; do
+  [[ -n "$dir" ]] && filters+=("--filter=...{./$dir}")
+done < <(grep -oE '^(skills|templates|blocks|tools)/[^/]+' <<< "$changed" | sort -u || true)
+root=()
+if grep -qE '^[^/]+\.(ts|mts|mjs)$|^scripts/.*\.ts$|^tsconfig[^/]*\.json$|^package\.json$' <<< "$changed"; then
+  root+=(//#check:types)
+  [[ "$mode" == all ]] && root+=(//#test:scripts)
+elif [[ "$mode" == all ]]; then
+  # The scripts tests read skills' files as text, so a skill they name counts.
+  while read -r dir; do
+    if [[ -n "$dir" ]] && grep -qF "$dir" scripts/*.test.ts; then
+      root+=(//#test:scripts)
+      break
+    fi
+  done < <(grep -oE '^skills/[^/]+' <<< "$changed" | sort -u || true)
+fi
+if [[ "$mode" == all ]]; then
+  root+=(//#check:skills //#check:gitignore //#check:unused //#check:syncpack //#check:page-skill)
+  grep -q '^\.github/' <<< "$changed" && root+=(//#check:actions)
+fi
+
+if ((${#filters[@]} > 0)); then
+  pnpm exec turbo run "${tasks[@]}" "${filters[@]}" --continue=dependencies-successful --output-logs errors-only
+fi
+if ((${#root[@]} > 0)); then
+  pnpm exec turbo run "${root[@]}" --continue=dependencies-successful --output-logs errors-only
+fi
