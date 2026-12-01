@@ -1186,8 +1186,9 @@
         /** Draws nothing; kept for pages and kits that mark the thing being clicked. */
         const cursor = "";
 
-        /** Wraps a block so it can be marked: a row, a card, a page section. */
-        const noted = (inner, label, tone = "click", { cls = "" } = {}) => `<div class="${cls}">${inner}${ann(label, tone)}</div>`;
+        /** Wraps a block so it can be marked: a row, a card, a page section. Without `cls` the wrapper is a block span, which a browser keeps inside a `<p>`; a div there would close the paragraph and lose its type. */
+        const noted = (inner, label, tone = "click", { cls = "" } = {}) =>
+          cls ? `<div class="${cls}">${inner}${ann(label, tone)}</div>` : `<span style="display:block">${inner}${ann(label, tone)}</span>`;
         const clickable = (inner, cls = "") => `<div class="${cls}">${inner}</div>`;
         const fresh = (inner, cls = "") => noted(inner, "new", "new", { cls });
 
