@@ -375,6 +375,15 @@
       if (i.parentElement) markOn(i.parentElement, i.dataset.label || "new");
       i.remove();
     }
+    // Phosphor icons (`ph ph-<name>`) draw from the stylesheet the page's
+    // shell loads, which a snapshot's own stylesheets never hold.
+    const icons = document.querySelector('link[href*="@phosphor-icons/web"]');
+    if (icons && doc.querySelector(".ph")) {
+      const link = doc.createElement("link");
+      link.rel = "stylesheet";
+      link.href = icons.href;
+      doc.head.append(link);
+    }
     const id = frames.length;
     frames.push({
       name,
