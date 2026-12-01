@@ -7,7 +7,9 @@ description: "Use when an answer is longer than a few paragraphs, better seen th
 
 You write one HTML file by hand. A stylesheet you never read makes plain HTML look right. Your job is what no stylesheet can do: decide what this reader needs first, and put it where they look. Most readers read the headline, take in the first screen, look at the pictures and scroll; few read paragraphs. Build for that reader.
 
-`<skill>` below is the full path to this skill's folder. Run commands from the task folder. Never open `lib/`: the commands print all you need.
+`<skill>` below is the full path to this skill's folder. Never open `lib/`: the commands print all you need.
+
+Write the page once, where this environment or the person says finished work goes, and check and hand over that same file; never build it in one place and copy it to another. Everything else (`request.md`, `analysis.md`, sources, scripts) stays in your own working folder for the job, the task folder, never beside the page. Run commands from the task folder.
 
 ## 1. The angle, before anything else
 
@@ -107,8 +109,10 @@ Write the file in the order the reader sees it, so it reads right from its first
 Save the user's request word for word as `request.md`, and each source you researched as a text file (quotes are checked against these), then:
 
 ```
-node <skill>/page.mjs page.html --inputs <every input file> request.md
+node <skill>/page.mjs <path to the page> --inputs <every input file> request.md
 ```
+
+A relative image path is found from the page's own folder, so name an image in the task folder by its full path.
 
 It embeds every image, clip and font the page names by path or URL, adds the stylesheet and behaviors, and checks what the file shows: headline and title length, words before the hero, paragraph length, quotes against the inputs, weekdays against dates, allowed hosts, placeholders, secrets, em dashes, code with no language, and the direction comment. It prints one `FAIL rule: where: measurement -> fix` line per problem. It rewrites the file in place: the block between `foundation:start` and `foundation:end` is regenerated on every run, so edit only your own markup. Fix every FAIL by fixing what it names, never by hiding or shrinking, and run again until it prints `pass`.
 
