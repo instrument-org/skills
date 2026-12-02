@@ -3,6 +3,7 @@
 Skill/template registry for the Instrument desktop app. Not an app.
 
 - `skills/`: agent skills the app ships. Their scripts run from the agent's work folder, not here. Each skill has its own `tests/`.
+- `sites/`: site guides, skills for one website each. See Site guides.
 
 ## Notes
 
@@ -23,6 +24,16 @@ Skill/template registry for the Instrument desktop app. Not an app.
 Primary consumer: Instrument, a cross-platform Electron desktop app for knowledge workers. Users open a local project folder and delegate work to an agent. The agent operates on that folder using file I/O, shell commands, web search, browser automation, and image generation.
 
 Skills from this registry ship with the app and are read in place, read-only, when an agent loads one. Their scripts run by full path (`"$INSTRUMENT_SKILL_DIR/scripts/<script>"`) from the agent's work folder (`$INSTRUMENT_WORK`), not from this registry. Recipes read what the person attached from `$INSTRUMENT_ATTACHMENTS`, which is read-only, and write into a job folder in the work folder. Optimize for file-centric desktop workflows on Windows, Linux, and macOS. Avoid platform-specific assumptions unless documented. Do not optimize for CI, servers, or CLI-first workflows.
+
+## Site guides
+
+A site guide is a skill in `sites/<name>/` for using one website well in the in-app browser. The app keeps them out of the agent's list of skills: after a browser command leaves a tab on a host a guide names, the command's result gets one line pointing at the guide, and the agent reads the guide and its other files with the shell.
+
+- `metadata.hosts` names the hosts it covers, separated by spaces: `hosts: "amazon.com"`. A host covers its subdomains (`www.amazon.com`). One guide per host; `check:skills` checks both.
+- `name` is the site in kebab case (`amazon`), since a skill's name has no dots.
+- Keep `SKILL.md` short, a page the agent reads before going further on the site, and put the rest in files beside it that it names.
+- Write what a person who knows the site would tell a newcomer: the addresses that go straight to a page, what each page shows and where, the steps that charge the user or send something for them. Say plainly when a way of doing something tends to stop at a verification page, and what works instead.
+- Every line has to hold for any user of the site, signed in or not. Nothing about one account, one order or one session.
 
 ## Skill runtime
 

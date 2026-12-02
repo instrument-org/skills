@@ -300,13 +300,16 @@ function runGeneratedSkillDocsCheck({
 // `repoRoot` contains `scripts/` and `skills/`.
 export async function checkSkill({
   folderName,
+  parent = "skills",
   repoRoot,
 }: {
   folderName: string;
+  /** The repo folder the skill is in: `skills`, or `sites` for a site guide. */
+  parent?: string;
   repoRoot: string;
 }): Promise<string[]> {
   const errors: string[] = [];
-  const skillPath = join(repoRoot, "skills", folderName);
+  const skillPath = join(repoRoot, parent, folderName);
   const skillMdPath = join(skillPath, "SKILL.md");
 
   let content: string;

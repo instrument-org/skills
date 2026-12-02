@@ -82,6 +82,7 @@
         "skills/*/SKILL.template.md",
         "skills/*/reference.md",
         "skills/*/package.json",
+        "sites/*/SKILL.md",
         "scripts/check-skills-aggregate.ts"
       ],
       "outputs": []
