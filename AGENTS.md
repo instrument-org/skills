@@ -34,6 +34,7 @@ A site guide is a skill in `sites/<name>/` for using one website well in the in-
 - Keep `SKILL.md` short, a page the agent reads before going further on the site, and put the rest in files beside it that it names.
 - Write what a person who knows the site would tell a newcomer: the addresses that go straight to a page, what each page shows and where, the steps that charge the user or send something for them. Say plainly when a way of doing something tends to stop at a verification page, and what works instead.
 - Every line has to hold for any user of the site, signed in or not. Nothing about one account, one order or one session.
+- A line earns its place only when a model without the guide gets it wrong, or when it could not have learned it at all (how the site behaves for an agent in the app's browser). Before committing a guide, write a question for each line and run `pnpm quiz:site-guide <facts.json>` (Claude Haiku 5.5, no tools), keep the facts file outside the repo, and cut the lines it answers right nearly every time. Each line also has to have been seen working on the real site, not recalled.
 
 ## Skill runtime
 
