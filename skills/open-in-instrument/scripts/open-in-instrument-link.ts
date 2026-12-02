@@ -318,6 +318,9 @@ export function buildReply({
     };
   }
 
+  // Each app link shape built below is listed in the desktop app
+  // repository's `apps/studio/src/electron-main/lib/links-sent-to-the-app.test.ts`;
+  // a new one goes there first and ships once the installed release reads it.
   const name = title?.trim();
   const word = group?.trim() || undefined;
   const agent = from?.trim();
