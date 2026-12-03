@@ -502,7 +502,7 @@
       /^(?:[^.]*|[\d.]+|.*\.(?:localhost|local|internal|lan|home\.arpa))$/;
     const icons = [];
     const addressOf = (site, shown = theme()) =>
-      `https://icons.tryinstrument.com/v1/${site}?theme=${shown}`;
+      `https://icons.instrument.work/v1/${site}?theme=${shown}`;
     const paint = ({ host, site }) => {
       host.style.setProperty("--site-icon", `url("${addressOf(site)}")`);
       host.style.setProperty(

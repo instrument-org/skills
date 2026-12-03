@@ -12,9 +12,14 @@
       "why": "The font files that stylesheet points at."
     },
     {
-      "origin": "https://tryinstrument.com",
+      "origin": "https://instrument.work",
       "path": "/page.js",
       "why": "The share widget every page carries."
+    },
+    {
+      "origin": "https://tryinstrument.com",
+      "path": "/page.js",
+      "why": "The same share widget, where pages written before the move to instrument.work load it from."
     },
     {
       "origin": "https://esm.sh",
@@ -43,8 +48,12 @@
   ],
   "built": [
     {
-      "prefix": "https://icons.tryinstrument.com/v1/",
+      "prefix": "https://icons.instrument.work/v1/",
       "why": "A link wears the icon of the site it points at, and no CSS can read a host out of an href, so the URL is built from the link and the theme shown."
+    },
+    {
+      "prefix": "https://icons.tryinstrument.com/v1/",
+      "why": "The same icons, where pages written before the move to instrument.work build their URLs."
     },
     {
       "prefix": "https://tiles.openfreemap.org/",

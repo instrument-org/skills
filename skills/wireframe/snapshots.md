@@ -8,7 +8,7 @@ Read down to "What snap() takes" and start; the rest is reference for an edit or
 
 ```
 agent-browser set viewport 1280 800
-agent-browser open https://tryinstrument.com/pricing
+agent-browser open https://instrument.work/pricing
 agent-browser eval --stdin < <skill>/snapshot.js > pricing.json
 ```
 

@@ -346,7 +346,7 @@ def write(path: str, name: str, *, grid=None, background="#ffffff") -> dict:
     scene = {
         "type": "excalidraw",
         "version": 2,
-        "source": "tryinstrument.com",
+        "source": "instrument.work",
         "elements": _els,
         "appState": {
             "viewBackgroundColor": background,

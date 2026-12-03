@@ -394,7 +394,7 @@ export function write(
   const scene = {
     type: "excalidraw",
     version: 2,
-    source: "tryinstrument.com",
+    source: "instrument.work",
     elements: els,
     appState: {
       viewBackgroundColor: background,

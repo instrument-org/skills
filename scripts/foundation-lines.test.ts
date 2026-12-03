@@ -119,7 +119,7 @@ async function open(
       requestId: string;
       request: { url: string };
     }) =>
-      request.url.startsWith("https://icons.tryinstrument.com/v1/")
+      request.url.startsWith("https://icons.instrument.work/v1/")
         ? page.send("Fetch.fulfillRequest", {
             requestId,
             responseCode: 200,
