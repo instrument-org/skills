@@ -8,7 +8,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 
-const OPEN_URL = "https://tryinstrument.com/open#";
+const OPEN_URL = "https://instrument.work/open#";
 /** The most tabs Instrument opens from one link; it says how many it left. */
 const MOST_TABS = 20;
 /** The longest group name Instrument takes from a link; a longer one names no group. */
@@ -546,7 +546,7 @@ Options:
   --right <value>  A tab on the right side, as --left. Paths given without
                    either go where Instrument places them
   --links <where>  Where the link goes: app (instrument://) or web
-                   (tryinstrument.com/open). Without it, app when Instrument is
+                   (instrument.work/open). Without it, app when Instrument is
                    installed on this machine, else web. Pass web only when the
                    person said the reply is for someone else
   -h, --help       Display this message`;

@@ -5,7 +5,7 @@ description: "Use whenever your reply names something you, or an agent you ran, 
 
 # Open in Instrument
 
-Instrument is a desktop app that views the kinds of file listed under What Instrument opens, and folders. When you made something of those kinds for the person to look at, give each output a link that opens it there in one click. The link opens the app directly when Instrument is installed on this machine, and otherwise goes to a page on tryinstrument.com that hands the path to the app if it is there and offers Copy path and Get Instrument if not. So the link is right either way, and you never need to know whether the person has the app. Don't tell them they have it, or that anything opened: you can't know either.
+Instrument is a desktop app that views the kinds of file listed under What Instrument opens, and folders. When you made something of those kinds for the person to look at, give each output a link that opens it there in one click. The link opens the app directly when Instrument is installed on this machine, and otherwise goes to a page on instrument.work that hands the path to the app if it is there and offers Copy path and Get Instrument if not. So the link is right either way, and you never need to know whether the person has the app. Don't tell them they have it, or that anything opened: you can't know either.
 
 This holds for outputs a subagent or another tool made that you pass on, and for every later reply that names them again. Outside Instrument, when another skill or instruction says to give or return the path, give it as this line: the line carries the path.
 
@@ -46,7 +46,7 @@ Paste what it prints into your reply as it is. It resolves relative paths agains
 - `--group` is the name of the tab group the output belongs in: what the work is for, in two to four words the person would recognize (`Checkout redesign`, `Best running shoes`), never what the output already shows, such as a site (`Amazon.com`) or a file's name. Instrument opens every link with the same group name as tabs of one tab group, the name shown under the group's title, so each new version lands beside the last instead of in a group of its own; a group the person named by hand catches links with its name too. Pass it on every link, with the same name on every later link about that work in this conversation, and a new name only when the work changes.
 - Things the person will want side by side, such as a draft beside the sources it draws on or two versions to compare: `--left` and `--right` put each on that side of the one tab group the link opens. Repeat either for more tabs. Use them only when the side matters; paths given without them go where Instrument places them.
 - A web page's URL can be a tab too, with or without a side, such as the live site beside a draft of its redesign.
-- A page opens at a place in it when the path carries the query or fragment the page reads, such as a wireframe's frame (`board.html?frame=3`) or a heading's id (`report.html#costs`): quote it so the shell keeps the `?` and `#`. The app link carries the place; a website link opens the page at its top.
+- A page opens at a place in it when the path carries the query or fragment the page reads, such as a wireframe's frame (`board.html?frame=3`) or a heading's id (`report.html#costs`): quote it so the shell keeps the `?` and `#`. Both link forms carry the place; on the website, the person clicks Open in Instrument to go on.
 - Unrelated outputs: run the command once per output.
 - Link the thing to look at, not its supporting files: the page, not the images it embeds or the folder of parts beside it.
 
@@ -55,13 +55,13 @@ Paste what it prints into your reply as it is. It resolves relative paths agains
 One output:
 
 ```markdown
-**Pricing comparison** · `~/Projects/pricing/comparison.html` · [Open in Instrument](https://tryinstrument.com/open#/Users/sam/Projects/pricing/comparison.html)
+**Pricing comparison** · `~/Projects/pricing/comparison.html` · [Open in Instrument](https://instrument.work/open#/Users/sam/Projects/pricing/comparison.html)
 ```
 
 Several outputs from one piece of work:
 
 ```markdown
-**Onboarding emails** · 2 files · [Open in Instrument](https://tryinstrument.com/open#title=Onboarding%20emails&from=Codex&f=%2FUsers%2Fsam%2FProjects%2Femails%2Fwelcome.html&f=%2FUsers%2Fsam%2FProjects%2Femails%2Fimages%2F)
+**Onboarding emails** · 2 files · [Open in Instrument](https://instrument.work/open#title=Onboarding%20emails&from=Codex&f=%2FUsers%2Fsam%2FProjects%2Femails%2Fwelcome.html&f=%2FUsers%2Fsam%2FProjects%2Femails%2Fimages%2F)
 
 - `~/Projects/emails/welcome.html`
 - `~/Projects/emails/images/`
@@ -77,8 +77,8 @@ The command links straight into Instrument, as `instrument://`, when the app is 
 
 The command needs Node 22.18 or later. Without it, build the same line yourself. Use the website form, which works whether or not the app is installed:
 
-- One output: `https://tryinstrument.com/open#` and then the absolute path with forward slashes, each segment encoded with `encodeURIComponent`, plus `(` `)` `'` `!` `*` as `%28` `%29` `%27` `%21` `%2A` so the Markdown link holds. A space is `%20`, `#` is `%23`, `+` is `%2B`, `%` is `%25`. On Windows the drive leads: `/C:/Users/Sam/report.pdf`. A folder ends with `/`.
-- Several: `https://tryinstrument.com/open#title=<work>&from=<you>&group=<work>&f=<path>&f=<path>`, each value encoded whole the same way (so `/` is `%2F`), the paths in the order you list them. One output with a group takes this form too, with one `f`. `left=` and `right=` in place of `f=` put a tab on that side, and take a web page's URL as well as a path.
+- One output: `https://instrument.work/open#` and then the absolute path with forward slashes, each segment encoded with `encodeURIComponent`, plus `(` `)` `'` `!` `*` as `%28` `%29` `%27` `%21` `%2A` so the Markdown link holds. A space is `%20`, `#` is `%23`, `+` is `%2B`, `%` is `%25`. On Windows the drive leads: `/C:/Users/Sam/report.pdf`. A folder ends with `/`.
+- Several: `https://instrument.work/open#title=<work>&from=<you>&group=<work>&f=<path>&f=<path>`, each value encoded whole the same way (so `/` is `%2F`), the paths in the order you list them. One output with a group takes this form too, with one `f`. `left=` and `right=` in place of `f=` put a tab on that side, and take a web page's URL as well as a path.
 
 Never write `instrument://` by hand: the app reads only `path`, `left`, `right` and `group`, so the website form's `f` opens nothing there.
 

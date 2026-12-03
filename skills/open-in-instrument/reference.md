@@ -36,7 +36,7 @@ Options:
   --right <value>  A tab on the right side, as --left. Paths given without
                    either go where Instrument places them
   --links <where>  Where the link goes: app (instrument://) or web
-                   (tryinstrument.com/open). Without it, app when Instrument is
+                   (instrument.work/open). Without it, app when Instrument is
                    installed on this machine, else web. Pass web only when the
                    person said the reply is for someone else
   -h, --help       Display this message
