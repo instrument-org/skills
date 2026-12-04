@@ -16,7 +16,11 @@ const NAME_MAX_LENGTH = 64;
 const DESCRIPTION_MAX_LENGTH = 1024;
 const COMPATIBILITY_MAX_LENGTH = 500;
 const SKILL_MD_MAX_LINES = 500;
-const SKILL_MD_MAX_TOKENS = 5000;
+// The Agent Skills spec recommends under 5,000 tokens, since the whole
+// SKILL.md loads on every run. Past that the check warns; it fails only well
+// past it, so a skill that grows a little doesn't block unrelated landings.
+const SKILL_MD_WARN_TOKENS = 5000;
+const SKILL_MD_MAX_TOKENS = 6000;
 const KEBAB_CASE_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 export interface Frontmatter {
@@ -330,6 +334,10 @@ export async function checkSkill({
   const tokens = estimateTokenCount(content);
   if (tokens > SKILL_MD_MAX_TOKENS) {
     errors.push(`SKILL.md is ~${tokens} tokens (max ${SKILL_MD_MAX_TOKENS})`);
+  } else if (tokens > SKILL_MD_WARN_TOKENS) {
+    console.warn(
+      `⚠️  ${folderName}: SKILL.md is ~${tokens} tokens (recommended under ${SKILL_MD_WARN_TOKENS}); move detail into reference files`,
+    );
   }
 
   if (!KEBAB_CASE_RE.test(folderName)) {
