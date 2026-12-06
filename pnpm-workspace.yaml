@@ -9,6 +9,10 @@ blockExoticSubdeps: true
 
 allowBuilds:
   esbuild: true
+  # The Node runtime devEngines downloads has no package.json, so pnpm assumes
+  # it has a build. It has none; deciding it keeps a repeat install in CI from
+  # failing on the build the first install recorded as ignored.
+  node: false
   sharp: true
 
 sharedWorkspaceLockfile: false
