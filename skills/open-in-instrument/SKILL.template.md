@@ -34,7 +34,7 @@ Shown as a preview image only, not the document: Apple `.pages`, `.numbers` and 
 ## Build the line with the command
 
 ```bash
-node <skill>/scripts/open-in-instrument-link.ts <path> --title "<title>" --group "<group name>"
+node <skill>/scripts/open-in-instrument-link.ts <path> --title "<title>" --group "<group name>" [--project "<project>"]
 node <skill>/scripts/open-in-instrument-link.ts <path> <path>... --title "<work>" --from "<you>" --group "<group name>"
 node <skill>/scripts/open-in-instrument-link.ts --left <path> --right <path or URL>... --title "<work>" --group "<group name>"
 ```
@@ -44,6 +44,7 @@ Paste what it prints into your reply as it is. It resolves relative paths agains
 - One output: one line. `--title` names it in a few words the person would recognize; without it, the file name.
 - Several outputs from one piece of work: one command, one link that opens them together. `--title` names the work and is required; `--from` names you as you would introduce yourself (`Claude Code`, `Codex`).
 - `--group` is the name of the tab group the output belongs in: what the work is for, in two to four words the person would recognize (`Checkout redesign`, `Best running shoes`), never what the output already shows, such as a site (`Amazon.com`) or a file's name. Instrument opens every link with the same group name as tabs of one tab group, the name shown under the group's title, so each new version lands beside the last instead of in a group of its own; a group the person named by hand catches links with its name too. Pass it on every link, with the same name on every later link about that work in this conversation, and a new name only when the work changes.
+- Every link carries the folder the command ran in, and Instrument puts a tab group the link makes in the project that has that folder among its folders, so run the command from the folder you work in. `--project` names the Instrument project instead, by its name: pass it only when the person told you which project the work belongs in.
 - Things the person will want side by side, such as a draft beside the sources it draws on or two versions to compare: `--left` and `--right` put each on that side of the one tab group the link opens. Repeat either for more tabs. Use them only when the side matters; paths given without them go where Instrument places them.
 - A web page's URL can be a tab too, with or without a side, such as the live site beside a draft of its redesign.
 - A page opens at a place in it when the path carries the query or fragment the page reads, such as a wireframe's frame (`board.html?frame=3`) or a heading's id (`report.html#costs`): quote it so the shell keeps the `?` and `#`. Both link forms carry the place; on the website, the person clicks Open in Instrument to go on.

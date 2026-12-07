@@ -234,6 +234,7 @@ export function buildReply({
   title,
   from,
   group,
+  project,
   links = "web",
   insideInstrument = false,
   cwd = process.cwd(),
@@ -251,6 +252,8 @@ export function buildReply({
   from?: string;
   /** The name of the tab group the outputs belong in, which opens them in the group with that name. */
   group?: string;
+  /** The Instrument project, by name or id, a tab group the link makes is in, where the person named one. */
+  project?: string;
   links?: Links;
   /** The person is already in the app, so only the paths are printed. */
   insideInstrument?: boolean;
@@ -323,22 +326,38 @@ export function buildReply({
   // a new one goes there first and ships once the installed release reads it.
   const name = title?.trim();
   const word = group?.trim() || undefined;
+  const projectName = project?.trim() || undefined;
   const agent = from?.trim();
+  // Where the tab group goes: its name, the project it is in, and the folder
+  // this ran in, which Instrument reads as the project with that folder, so a
+  // group lands in the person's project without the agent knowing of it.
+  const worked = resolveOutput(".", {
+    cwd,
+    home,
+    platform,
+    stat: () => "folder",
+    tempRoots,
+  }).appSlashPath.replace(/(?<=.)\/$/, "");
+  const groupParams = [
+    ...(word === undefined ? [] : [`group=${encode(word)}`]),
+    ...(projectName === undefined ? [] : [`project=${encode(projectName)}`]),
+    `cwd=${encode(worked)}`,
+  ];
   const [only] = tabs;
   if (tabs.length === 1 && only?.kind === "path" && only.side === undefined) {
     const heading = name || only.name || only.full;
+    const inGroup = word !== undefined || projectName !== undefined;
     let link;
     if (links === "app") {
-      link =
-        word === undefined
-          ? `${APP_PROTOCOL}://file${only.appPath}${only.place}`
-          : `${APP_PROTOCOL}://files?path=${encode(appValue(only))}&group=${encode(word)}`;
-    } else if (word === undefined && !only.place) {
+      link = inGroup
+        ? `${APP_PROTOCOL}://files?path=${encode(appValue(only))}&${groupParams.join("&")}`
+        : `${APP_PROTOCOL}://file${only.appPath}${only.place}`;
+    } else if (!inGroup && !only.place) {
       link = OPEN_URL + only.linkPath;
     } else {
       const params = name ? [`title=${encode(name)}`] : [];
       if (agent) params.push(`from=${encode(agent)}`);
-      if (word !== undefined) params.push(`group=${encode(word)}`);
+      if (inGroup) params.push(...groupParams);
       params.push(`f=${encode(webValue(only))}`);
       link = OPEN_URL + params.join("&");
     }
@@ -359,12 +378,12 @@ export function buildReply({
       (tab) =>
         `${tab.side ?? "path"}=${encode(tab.kind === "path" ? appValue(tab) : tab.value)}`,
     );
-    if (word !== undefined) params.push(`group=${encode(word)}`);
+    params.push(...groupParams);
     link = `${APP_PROTOCOL}://files?${params.join("&")}`;
   } else {
     const params = [`title=${encode(name)}`];
     if (agent) params.push(`from=${encode(agent)}`);
-    if (word !== undefined) params.push(`group=${encode(word)}`);
+    params.push(...groupParams);
     for (const tab of tabs) {
       params.push(
         `${tab.side ?? "f"}=${encode(tab.kind === "path" ? webValue(tab) : tab.value)}`,
@@ -525,7 +544,7 @@ export function resolveLinks({
 const USAGE = `open-in-instrument-link
 
 Usage:
-  $ node open-in-instrument-link.ts <path> [--title <title>] [--group <work>]
+  $ node open-in-instrument-link.ts <path> [--title <title>] [--group <work>] [--project <project>]
   $ node open-in-instrument-link.ts <path> <path>... --title <work> [--from <agent>] [--group <work>]
   $ node open-in-instrument-link.ts --left <path or URL> --right <path or URL>... --title <work> [--group <work>]
 
@@ -541,6 +560,9 @@ Options:
   --group <name>   The tab group's name: what the work is for, never a site or
                    file name, the same on every link about it; Instrument
                    opens them all in the group with that name
+  --project <name> The Instrument project a new tab group is in, by name,
+                   where the person told you which. Without it, Instrument
+                   picks the project with the folder this command ran in
   --left <value>   A tab on the left side of the tab group: a path, a web
                    page's URL, or an instrument:// address. Repeat for more
   --right <value>  A tab on the right side, as --left. Paths given without
@@ -564,6 +586,7 @@ if (
         title: { type: "string" },
         from: { type: "string" },
         group: { type: "string" },
+        project: { type: "string" },
         left: { type: "string", multiple: true },
         right: { type: "string", multiple: true },
         links: { type: "string" },
@@ -603,6 +626,7 @@ if (
       title: values.title,
       from: values.from,
       group: values.group,
+      project: values.project,
       links,
       insideInstrument,
     });

@@ -54,7 +54,7 @@ describe("tabs on a side", () => {
     };
     expect(buildReply({ ...asked, links: "app" }).markdown)
       .toMatchInlineSnapshot(`
-        "**Pricing check** · 4 tabs · [Open in Instrument](instrument://files?left=~%2FProjects%2Fpricing%2Fdraft.md&right=~%2FProjects%2Fpricing%2Fsources%2F&right=https%3A%2F%2Fwww.zendesk.com%2Fpricing&right=instrument%3A%2F%2Fchat%2Fc_8f2k&group=Pricing%20check)
+        "**Pricing check** · 4 tabs · [Open in Instrument](instrument://files?left=~%2FProjects%2Fpricing%2Fdraft.md&right=~%2FProjects%2Fpricing%2Fsources%2F&right=https%3A%2F%2Fwww.zendesk.com%2Fpricing&right=instrument%3A%2F%2Fchat%2Fc_8f2k&group=Pricing%20check&cwd=~%2FProjects%2Fpricing)
 
         - \`~/Projects/pricing/draft.md\` · left
         - \`~/Projects/pricing/sources/\` · right
@@ -63,7 +63,7 @@ describe("tabs on a side", () => {
       `);
     expect(buildReply({ ...asked, links: "web" }).markdown)
       .toMatchInlineSnapshot(`
-        "**Pricing check** · 4 tabs · [Open in Instrument](https://instrument.work/open#title=Pricing%20check&group=Pricing%20check&left=%2FUsers%2Fsam%2FProjects%2Fpricing%2Fdraft.md&right=%2FUsers%2Fsam%2FProjects%2Fpricing%2Fsources%2F&right=https%3A%2F%2Fwww.zendesk.com%2Fpricing&right=instrument%3A%2F%2Fchat%2Fc_8f2k)
+        "**Pricing check** · 4 tabs · [Open in Instrument](https://instrument.work/open#title=Pricing%20check&group=Pricing%20check&cwd=~%2FProjects%2Fpricing&left=%2FUsers%2Fsam%2FProjects%2Fpricing%2Fdraft.md&right=%2FUsers%2Fsam%2FProjects%2Fpricing%2Fsources%2F&right=https%3A%2F%2Fwww.zendesk.com%2Fpricing&right=instrument%3A%2F%2Fchat%2Fc_8f2k)
 
         - \`~/Projects/pricing/draft.md\` · left
         - \`~/Projects/pricing/sources/\` · right
@@ -225,7 +225,7 @@ describe("several outputs", () => {
       stat,
     });
     expect(markdown).toMatchInlineSnapshot(`
-      "**Onboarding emails & more** · 3 files · [Open in Instrument](https://instrument.work/open#title=Onboarding%20emails%20%26%20more&from=Claude%20Code&f=%2FUsers%2Fsam%2FProjects%2Femails%2Fwelcome.html&f=%2FUsers%2Fsam%2FProjects%2Femails%2Fday%203%20%28follow-up%29.md&f=%2FUsers%2Fsam%2FProjects%2Femails%2Fimages%2F)
+      "**Onboarding emails & more** · 3 files · [Open in Instrument](https://instrument.work/open#title=Onboarding%20emails%20%26%20more&from=Claude%20Code&cwd=~%2FProjects%2Femails&f=%2FUsers%2Fsam%2FProjects%2Femails%2Fwelcome.html&f=%2FUsers%2Fsam%2FProjects%2Femails%2Fday%203%20%28follow-up%29.md&f=%2FUsers%2Fsam%2FProjects%2Femails%2Fimages%2F)
 
       - \`~/Projects/emails/welcome.html\`
       - \`~/Projects/emails/day 3 (follow-up).md\`
@@ -244,7 +244,7 @@ describe("several outputs", () => {
       }),
     });
     expect(markdown).toMatchInlineSnapshot(`
-      "**Q3 review** · 2 files · [Open in Instrument](https://instrument.work/open#title=Q3%20review&f=%2FC%3A%2FUsers%2FSam%2Fa%20b.pdf&f=%2FD%3A%2Fc%2Bd.png)
+      "**Q3 review** · 2 files · [Open in Instrument](https://instrument.work/open#title=Q3%20review&cwd=~%2FProjects&f=%2FC%3A%2FUsers%2FSam%2Fa%20b.pdf&f=%2FD%3A%2Fc%2Bd.png)
 
       - \`~\\a b.pdf\`
       - \`D:\\c+d.png\`"
@@ -275,7 +275,7 @@ describe("warnings", () => {
       ]
     `);
     expect(markdown).toMatchInlineSnapshot(`
-      "**Drafts** · 2 files · [Open in Instrument](https://instrument.work/open#title=Drafts&f=%2FUsers%2Fsam%2Fgone.html&f=%2Ftmp%2Fscratch%2Fpage.html)
+      "**Drafts** · 2 files · [Open in Instrument](https://instrument.work/open#title=Drafts&cwd=~%2FProjects%2Fpricing&f=%2FUsers%2Fsam%2Fgone.html&f=%2Ftmp%2Fscratch%2Fpage.html)
 
       - \`~/gone.html\`
       - \`/tmp/scratch/page.html\`"
@@ -358,11 +358,11 @@ describe("app links", () => {
         "**My Pages** · \`~/My Pages/\` · [Open in Instrument](instrument://file/~/My%20Pages/)",
         "**report (v2).pdf** · \`~\\My Docs\\report (v2).pdf\` · [Open in Instrument](instrument://file/~/My%20Docs/report%20%28v2%29.pdf)",
         "**deck.pdf** · \`\\\\nas\\share\\deck.pdf\` · [Open in Instrument](instrument://file//nas/share/deck.pdf)",
-        "**Pages & plan** · 2 files · [Open in Instrument](instrument://files?path=~%2FMy%20Pages%2Fplan%20%28v2%29.html&path=~%2FMy%20Pages%2F)
+        "**Pages & plan** · 2 files · [Open in Instrument](instrument://files?path=~%2FMy%20Pages%2Fplan%20%28v2%29.html&path=~%2FMy%20Pages%2F&cwd=~%2FProjects%2Fpricing)
 
       - \`~/My Pages/plan (v2).html\`
       - \`~/My Pages/\`",
-        "**Q3 review** · 2 files · [Open in Instrument](instrument://files?path=~%2FMy%20Docs%2Freport%20%28v2%29.pdf&path=%2FD%3A%2Fc%2Bd.png)
+        "**Q3 review** · 2 files · [Open in Instrument](instrument://files?path=~%2FMy%20Docs%2Freport%20%28v2%29.pdf&path=%2FD%3A%2Fc%2Bd.png&cwd=~%2FProjects)
 
       - \`~\\My Docs\\report (v2).pdf\`
       - \`D:\\c+d.png\`",
@@ -396,8 +396,8 @@ describe("a place in a page", () => {
       [
         "**board.html** · \`~/wireframes/board.html?frame=3\` · [Open in Instrument](instrument://file/~/wireframes/board.html?frame=3)",
         "**board.html** · \`~/wireframes/board.html#a (b)\` · [Open in Instrument](instrument://file/~/wireframes/board.html#a%20%28b%29)",
-        "**Board** · \`~/wireframes/board.html?frame=3\` · [Open in Instrument](instrument://files?path=instrument%3A%2F%2Ffile%2F~%2Fwireframes%2Fboard.html%3Fframe%3D3&group=Board)",
-        "**Board** · 2 files · [Open in Instrument](instrument://files?path=instrument%3A%2F%2Ffile%2F~%2Fwireframes%2Fboard.html%3Fframe%3D3&path=~%2Fwireframes%2Fnotes.md&group=Board)
+        "**Board** · \`~/wireframes/board.html?frame=3\` · [Open in Instrument](instrument://files?path=instrument%3A%2F%2Ffile%2F~%2Fwireframes%2Fboard.html%3Fframe%3D3&group=Board&cwd=~%2FProjects%2Fpricing)",
+        "**Board** · 2 files · [Open in Instrument](instrument://files?path=instrument%3A%2F%2Ffile%2F~%2Fwireframes%2Fboard.html%3Fframe%3D3&path=~%2Fwireframes%2Fnotes.md&group=Board&cwd=~%2FProjects%2Fpricing)
 
       - \`~/wireframes/board.html?frame=3\`
       - \`~/wireframes/notes.md\`",
@@ -423,7 +423,7 @@ describe("a place in a page", () => {
     ).toMatchInlineSnapshot(`
       [
         "**board.html** · \`~/wireframes/board.html?frame=3\` · [Open in Instrument](https://instrument.work/open#f=instrument%3A%2F%2Ffile%2FUsers%2Fsam%2Fwireframes%2Fboard.html%3Fframe%3D3)",
-        "**board.html** · \`~/wireframes/board.html?frame=3\` · [Open in Instrument](https://instrument.work/open#group=Board&f=instrument%3A%2F%2Ffile%2FUsers%2Fsam%2Fwireframes%2Fboard.html%3Fframe%3D3)",
+        "**board.html** · \`~/wireframes/board.html?frame=3\` · [Open in Instrument](https://instrument.work/open#group=Board&cwd=~%2FProjects%2Fpricing&f=instrument%3A%2F%2Ffile%2FUsers%2Fsam%2Fwireframes%2Fboard.html%3Fframe%3D3)",
       ]
     `);
   });
@@ -476,10 +476,30 @@ describe("group", () => {
       ),
     ).toMatchInlineSnapshot(`
       [
-        "**checkout-3.html** · \`~/wireframes/checkout-3.html\` · [Open in Instrument](instrument://files?path=~%2Fwireframes%2Fcheckout-3.html&group=Checkout%20redesign)",
-        "**Checkout round 3** · 2 files · [Open in Instrument](instrument://files?path=~%2Fwireframes%2Fcheckout-3.html&path=~%2Fwireframes%2Fcheckout-3b.html&group=Checkout%20redesign)",
-        "**checkout-3.html** · \`~/wireframes/checkout-3.html\` · [Open in Instrument](https://instrument.work/open#group=Checkout%20redesign&f=%2FUsers%2Fsam%2Fwireframes%2Fcheckout-3.html)",
-        "**Checkout round 3** · 2 files · [Open in Instrument](https://instrument.work/open#title=Checkout%20round%203&group=Checkout%20redesign&f=%2FUsers%2Fsam%2Fwireframes%2Fcheckout-3.html&f=%2FUsers%2Fsam%2Fwireframes%2Fcheckout-3b.html)",
+        "**checkout-3.html** · \`~/wireframes/checkout-3.html\` · [Open in Instrument](instrument://files?path=~%2Fwireframes%2Fcheckout-3.html&group=Checkout%20redesign&cwd=~%2FProjects%2Fpricing)",
+        "**Checkout round 3** · 2 files · [Open in Instrument](instrument://files?path=~%2Fwireframes%2Fcheckout-3.html&path=~%2Fwireframes%2Fcheckout-3b.html&group=Checkout%20redesign&cwd=~%2FProjects%2Fpricing)",
+        "**checkout-3.html** · \`~/wireframes/checkout-3.html\` · [Open in Instrument](https://instrument.work/open#group=Checkout%20redesign&cwd=~%2FProjects%2Fpricing&f=%2FUsers%2Fsam%2Fwireframes%2Fcheckout-3.html)",
+        "**Checkout round 3** · 2 files · [Open in Instrument](https://instrument.work/open#title=Checkout%20round%203&group=Checkout%20redesign&cwd=~%2FProjects%2Fpricing&f=%2FUsers%2Fsam%2Fwireframes%2Fcheckout-3.html&f=%2FUsers%2Fsam%2Fwireframes%2Fcheckout-3b.html)",
+      ]
+    `);
+  });
+
+  it("names the project a lone output's tab group is in, with no group name", () => {
+    expect(
+      (["app", "web"] as const).map(
+        (links) =>
+          buildReply({
+            ...mac,
+            paths: ["/Users/sam/wireframes/checkout-3.html"],
+            project: " Shop ",
+            links,
+            stat,
+          }).markdown,
+      ),
+    ).toMatchInlineSnapshot(`
+      [
+        "**checkout-3.html** · \`~/wireframes/checkout-3.html\` · [Open in Instrument](instrument://files?path=~%2Fwireframes%2Fcheckout-3.html&project=Shop&cwd=~%2FProjects%2Fpricing)",
+        "**checkout-3.html** · \`~/wireframes/checkout-3.html\` · [Open in Instrument](https://instrument.work/open#project=Shop&cwd=~%2FProjects%2Fpricing&f=%2FUsers%2Fsam%2Fwireframes%2Fcheckout-3.html)",
       ]
     `);
   });
@@ -753,7 +773,7 @@ describe("command", () => {
         "stderr": "warning: <cwd>/plan.html is in a temporary folder, which gets cleaned up, and its link stops working then. Write an output the person will want later into their project or a folder they named, and link that copy.
       warning: <cwd>/missing.md does not exist, so its link opens nothing. Check the path, or link the output once it is written.
       ",
-        "stdout": "**Plan** · 2 files · [Open in Instrument](https://instrument.work/open#title=Plan&from=Codex&f=<cwd>%2Fplan.html&f=<cwd>%2Fmissing.md)
+        "stdout": "**Plan** · 2 files · [Open in Instrument](https://instrument.work/open#title=Plan&from=Codex&cwd=<cwd>&f=<cwd>%2Fplan.html&f=<cwd>%2Fmissing.md)
 
       - \`<cwd>/plan.html\`
       - \`<cwd>/missing.md\`
