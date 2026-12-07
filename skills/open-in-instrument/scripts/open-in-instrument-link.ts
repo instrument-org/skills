@@ -28,6 +28,37 @@ function statKind(target: string): Kind {
   return stat.isDirectory() ? "folder" : "file";
 }
 
+/**
+ * The folder a link names as where its agent worked: `cwd`, or inside a git
+ * worktree the same place in the checkout the worktree was made from, since
+ * a project names the checkout among its folders and never the worktree,
+ * which can be anywhere and gone tomorrow.
+ */
+export function checkoutFolderOf(cwd: string): string {
+  for (let dir = cwd; ; dir = path.dirname(dir)) {
+    const dotGit = path.join(dir, ".git");
+    const kind = statKind(dotGit);
+    if (kind === "folder") return cwd;
+    if (kind === "file") {
+      let gitdir;
+      try {
+        gitdir = /^gitdir:\s*(.+?)\s*$/m.exec(
+          readFileSync(dotGit, "utf8"),
+        )?.[1];
+      } catch {
+        return cwd;
+      }
+      const checkout = gitdir
+        ? /^(.*)[\\/]\.git[\\/]worktrees[\\/][^\\/]+[\\/]?$/.exec(
+            path.resolve(dir, gitdir),
+          )?.[1]
+        : undefined;
+      return checkout ? path.join(checkout, path.relative(dir, cwd)) : cwd;
+    }
+    if (path.dirname(dir) === dir) return cwd;
+  }
+}
+
 function realpathOrSelf(target: string) {
   try {
     return realpathSync(target);
@@ -238,6 +269,7 @@ export function buildReply({
   links = "web",
   insideInstrument = false,
   cwd = process.cwd(),
+  workFolder = cwd,
   home = homedir(),
   platform = process.platform,
   stat = statKind,
@@ -258,6 +290,8 @@ export function buildReply({
   /** The person is already in the app, so only the paths are printed. */
   insideInstrument?: boolean;
   cwd?: string;
+  /** The folder the link names as where its agent worked (`checkoutFolderOf`). */
+  workFolder?: string;
   home?: string;
   platform?: NodeJS.Platform;
   stat?: (absolutePath: string) => Kind;
@@ -332,7 +366,7 @@ export function buildReply({
   // this ran in, which Instrument reads as the project with that folder, so a
   // group lands in the person's project without the agent knowing of it.
   const worked = resolveOutput(".", {
-    cwd,
+    cwd: workFolder,
     home,
     platform,
     stat: () => "folder",
@@ -628,6 +662,7 @@ if (
       group: values.group,
       project: values.project,
       links,
+      workFolder: checkoutFolderOf(process.cwd()),
       insideInstrument,
     });
     for (const warning of warnings) console.error(`warning: ${warning}`);

@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   buildReply,
+  checkoutFolderOf,
   installPaths,
   resolveLinks,
 } from "../scripts/open-in-instrument-link.ts";
@@ -502,6 +503,33 @@ describe("group", () => {
         "**checkout-3.html** · \`~/wireframes/checkout-3.html\` · [Open in Instrument](https://instrument.work/open#project=Shop&cwd=~%2FProjects%2Fpricing&f=%2FUsers%2Fsam%2Fwireframes%2Fcheckout-3.html)",
       ]
     `);
+  });
+});
+
+describe("the folder a link names as where its agent worked", () => {
+  it.each([
+    ["a worktree, as its checkout", "worktree/sub", "checkout/sub"],
+    ["a checkout, as itself", "checkout/sub", "checkout/sub"],
+    ["a folder in no repository, as itself", "loose", "loose"],
+  ])("reads %s", (_, from, expected) => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "work-folder-"));
+    try {
+      fs.mkdirSync(path.join(root, "checkout/.git/worktrees/w"), {
+        recursive: true,
+      });
+      fs.mkdirSync(path.join(root, "checkout/sub"));
+      fs.mkdirSync(path.join(root, "worktree/sub"), { recursive: true });
+      fs.mkdirSync(path.join(root, "loose"));
+      fs.writeFileSync(
+        path.join(root, "worktree/.git"),
+        `gitdir: ${path.join(root, "checkout/.git/worktrees/w")}\n`,
+      );
+      expect(checkoutFolderOf(path.join(root, from))).toBe(
+        path.join(root, expected),
+      );
+    } finally {
+      fs.rmSync(root, { force: true, recursive: true });
+    }
   });
 });
 

@@ -7,7 +7,8 @@ Complete command-line usage for the scripts indexed in `SKILL.md`.
 Exports:
 
 - `appInstalled({ platform, home, env, exists, listDir, readFile, }: { platform: NodeJS.Platform; home: string; env: Readonly<Record<string, string | undefined>>; exists: (file: string) => boolean; listDir: (dir: string) => string[]; readFile: (file: string) => string; }): boolean`
-- `buildReply({ paths, left, right, title, from, group, project, links, insideInstrument, cwd, home, platform, stat, tempRoots, }: { paths: readonly string[]; left?: readonly string[]; right?: readonly string[]; title?: string; from?: string; group?: string; project?: string; links?: Links; insideInstrument?: boolean; cwd?: string; home?: string; platform?: NodeJS.Platform; stat?: (absolutePath: string) => Kind; tempRoots?: readonly string[]; }): { markdown: string; warnings: string[]; }`
+- `buildReply({ paths, left, right, title, from, group, project, links, insideInstrument, cwd, workFolder, home, platform, stat, tempRoots, }: { paths: readonly string[]; left?: readonly string[]; right?: readonly string[]; title?: string; from?: string; group?: string; project?: string; links?: Links; insideInstrument?: boolean; cwd?: string; workFolder?: string; home?: string; platform?: NodeJS.Platform; stat?: (absolutePath: string) => Kind; tempRoots?: readonly string[]; }): { markdown: string; warnings: string[]; }`
+- `checkoutFolderOf(cwd: string): string`
 - `installPaths({ platform, home, env, }: { platform: NodeJS.Platform; home: string; env: Readonly<Record<string, string | undefined>>; }): string[]`
 - `resolveLinks({ flag, env, platform, home, exists, listDir, readFile, }: { flag?: string; env?: Readonly<Record<string, string | undefined>>; platform?: NodeJS.Platform; home?: string; exists?: (file: string) => boolean; listDir?: (dir: string) => string[]; readFile?: (file: string) => string; }): { links: Links; warning?: string; }`
 
