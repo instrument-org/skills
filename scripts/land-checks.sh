@@ -17,13 +17,25 @@ mode=${1:-}
 target=${2:-}
 [[ -n "$target" ]] || { echo "usage: scripts/land-checks.sh preview|all|types <target>" >&2; exit 1; }
 case "$mode" in
-  preview) exit 0 ;;
+  preview)
+    # A red main hides the next failure behind it, so every landing says so.
+    status=$(gh run list --branch main --workflow CI --limit 1 --json conclusion,headSha -q '.[0] | .conclusion + " " + .headSha[0:7]' 2>/dev/null || true)
+    [[ "$status" == failure* ]] && echo "land: CI is red on main at ${status#* }; gh run list --branch main" >&2
+    exit 0 ;;
   all) tasks=(check:types check:skill check:python test) ;;
   types) tasks=(check:types) ;;
   *) echo "land: unknown check $mode; preview, all or types" >&2; exit 1 ;;
 esac
 
 changed=$(git diff --name-only "$target"...HEAD)
+
+# CI installs over an installed tree with CI's strict settings, which fail on
+# things a local install only warns about, such as a dependency's build that
+# allowBuilds neither allows nor denies. The worktree is installed already, so
+# this is that repeat install.
+if [[ "$mode" == all ]] && grep -qE '(^|/)(package\.json|pnpm-lock\.yaml)$|^pnpm-workspace\.yaml$|^\.npmrc$' <<< "$changed"; then
+  CI=true pnpm install --frozen-lockfile
+fi
 
 filters=()
 while read -r dir; do
