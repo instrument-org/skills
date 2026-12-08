@@ -7,7 +7,6 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   buildReply,
   checkoutFolderOf,
-  installPaths,
   resolveLinks,
 } from "../scripts/open-in-instrument-link.ts";
 
@@ -583,166 +582,18 @@ describe("the home folder shows as ~", () => {
 });
 
 describe("where links go", () => {
-  const none = {
-    env: {},
-    exists: () => false,
-    listDir: () => [],
-    readFile: () => "",
-  };
-  const found = (paths: readonly string[]) => (file: string) =>
-    paths.includes(file);
-
-  it("checks where each system's installer puts the app", () => {
-    const cases = [
-      ["darwin", "/Users/sam", {}],
-      ["linux", "/home/sam", {}],
-      [
-        "win32",
-        "C:\\Users\\Sam",
-        {
-          LOCALAPPDATA: "C:\\Users\\Sam\\AppData\\Local",
-          ProgramFiles: "C:\\Program Files",
-        },
-      ],
-      ["win32", "C:\\Users\\Sam", {}],
-    ] as const;
-    expect(
-      cases.map(([platform, home, env]) =>
-        installPaths({ platform, home, env }),
-      ),
-    ).toMatchInlineSnapshot(`
-      [
-        [
-          "/Applications/Instrument.app",
-          "/Users/sam/Applications/Instrument.app",
-        ],
-        [
-          "/opt/Instrument/instrument",
-          "/usr/share/applications/instrument.desktop",
-        ],
-        [
-          "C:\\Users\\Sam\\AppData\\Local\\Programs\\Instrument\\Instrument.exe",
-          "C:\\Program Files\\Instrument\\Instrument.exe",
-        ],
-        [
-          "C:\\Users\\Sam\\AppData\\Local\\Programs\\Instrument\\Instrument.exe",
-          "C:\\Program Files\\Instrument\\Instrument.exe",
-        ],
-      ]
-    `);
+  it.each([
+    ["web", "web"],
+    ["app", "app"],
+    [" APP ", "app"],
+    [" ", "web"],
+    [undefined, "web"],
+  ] as const)("--links %s links %s", (flag, links) => {
+    expect(resolveLinks({ flag })).toEqual({ links });
   });
-
-  it.each([
-    ["darwin", "/Users/sam", "/Applications/Instrument.app"],
-    ["darwin", "/Users/sam", "/Users/sam/Applications/Instrument.app"],
-    ["linux", "/home/sam", "/opt/Instrument/instrument"],
-    ["linux", "/home/sam", "/usr/share/applications/instrument.desktop"],
-    [
-      "win32",
-      "C:\\Users\\Sam",
-      "C:\\Users\\Sam\\AppData\\Local\\Programs\\Instrument\\Instrument.exe",
-    ],
-    [
-      "win32",
-      "C:\\Users\\Sam",
-      "C:\\Program Files\\Instrument\\Instrument.exe",
-    ],
-  ] as const)(
-    "links into the app on %s when %s exists",
-    (platform, home, file) => {
-      expect(
-        resolveLinks({ ...none, platform, home, exists: found([file]) }),
-      ).toEqual({ links: "app" });
-    },
-  );
-
-  it.each([
-    ["darwin", "/Users/sam"],
-    ["linux", "/home/sam"],
-    ["win32", "C:\\Users\\Sam"],
-  ] as const)(
-    "links through the website on %s when nothing is found",
-    (platform, home) => {
-      expect(resolveLinks({ ...none, platform, home })).toEqual({
-        links: "web",
-      });
-    },
-  );
-
-  it("finds an AppImage by the desktop entry that claims the scheme, and not a preview's", () => {
-    const dir = "/home/sam/.local/share/applications";
-    const entries: Record<string, string> = {
-      [`${dir}/appimagekit_1a2b-Instrument.desktop`]:
-        "[Desktop Entry]\nName=Instrument\nExec=/home/sam/Apps/Instrument.AppImage %U\nMimeType=x-scheme-handler/instrument;\n",
-      [`${dir}/appimagekit_3c4d-Instrument_Preview.desktop`]:
-        "[Desktop Entry]\nName=Instrument Preview (night)\nMimeType=x-scheme-handler/instrument-preview-night;\n",
-      [`${dir}/notes.txt`]: "x-scheme-handler/instrument",
-    };
-    const read = (file: string) => {
-      const content = entries[file];
-      if (content === undefined) throw new Error(`ENOENT: ${file}`);
-      return content;
-    };
-    const names =
-      (...keys: string[]) =>
-      () =>
-        keys.map((key) => path.posix.basename(key));
-    const linux = { ...none, platform: "linux", home: "/home/sam" } as const;
-    expect([
-      resolveLinks({
-        ...linux,
-        listDir: names(...Object.keys(entries)),
-        readFile: read,
-      }),
-      resolveLinks({
-        ...linux,
-        listDir: names(
-          `${dir}/appimagekit_3c4d-Instrument_Preview.desktop`,
-          `${dir}/notes.txt`,
-        ),
-        readFile: read,
-      }),
-      resolveLinks({
-        ...linux,
-        listDir: () => {
-          throw new Error("ENOENT");
-        },
-        readFile: read,
-      }),
-    ]).toEqual([{ links: "app" }, { links: "web" }, { links: "web" }]);
-  });
-
-  it.each([
-    ["web", true, "web"],
-    ["app", false, "app"],
-    [" APP ", false, "app"],
-    [" ", true, "app"],
-    [undefined, true, "app"],
-  ] as const)(
-    "--links %s overrides detection (installed: %s)",
-    (flag, installed, links) => {
-      expect(
-        resolveLinks({
-          ...none,
-          flag,
-          platform: "darwin",
-          home: "/Users/sam",
-          exists: () => installed,
-        }),
-      ).toEqual({ links });
-    },
-  );
 
   it("falls back to the website and warns on a --links value it does not know", () => {
-    expect(
-      resolveLinks({
-        ...none,
-        flag: "desktop",
-        platform: "darwin",
-        home: "/Users/sam",
-        exists: () => true,
-      }),
-    ).toMatchInlineSnapshot(`
+    expect(resolveLinks({ flag: "desktop" })).toMatchInlineSnapshot(`
       {
         "links": "web",
         "warning": "--links says "desktop", which is neither app nor web, so links go through the website.",
