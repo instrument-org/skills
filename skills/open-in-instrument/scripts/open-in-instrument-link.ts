@@ -437,6 +437,56 @@ export function buildReply({
   return { markdown: lines.join("\n"), warnings };
 }
 
+/** The most a new chat's words may run to; past it Instrument opens nothing. */
+const LONGEST_CHAT = 2000;
+
+/** How much of a new chat's words the line shows before it shortens them. */
+const SHOWN_CHAT = 80;
+
+/**
+ * The line that starts a new chat in Instrument with `words` typed and not
+ * sent: through the website's open page, which shows the words before it
+ * hands them over, or straight into the app. Inside Instrument, where the
+ * person is already in the app, only the words.
+ */
+export function buildChatReply({
+  words,
+  title,
+  links = "web",
+  insideInstrument = false,
+}: {
+  words: string;
+  title?: string;
+  links?: Links;
+  insideInstrument?: boolean;
+}): { markdown: string; warnings: string[] } {
+  const text = words.trim();
+  if (!text) throw new Error("Give the words the chat starts with.");
+  const warnings =
+    text.length > LONGEST_CHAT
+      ? [
+          `The words are ${text.length} characters, and Instrument opens no chat from a link past ${LONGEST_CHAT}. Shorten them.`,
+        ]
+      : [];
+  if (insideInstrument) return { markdown: text, warnings };
+  // Listed in the desktop app repository's links-sent-to-the-app.test.ts,
+  // as every app link shape this script builds is.
+  const link =
+    links === "app"
+      ? `${APP_PROTOCOL}://new?text=${encode(text)}`
+      : `${OPEN_URL}new?text=${encode(text)}`;
+  const oneLine = text.replaceAll(/\s+/g, " ");
+  const shown =
+    oneLine.length > SHOWN_CHAT
+      ? `${oneLine.slice(0, SHOWN_CHAT - 1).trimEnd()}…`
+      : oneLine;
+  const heading = title?.trim() || "New chat";
+  return {
+    markdown: `**${escapeMarkdown(heading)}** · “${escapeMarkdown(shown)}” · [${LABEL}](${link})`,
+    warnings,
+  };
+}
+
 /**
  * Where links go: as --links says when it was given, else through the website,
  * which hands the link to the app when it is installed. Many terminals and chat
@@ -464,6 +514,7 @@ Usage:
   $ node open-in-instrument-link.ts <path> [--title <title>] [--group <work>] [--project <project>]
   $ node open-in-instrument-link.ts <path> <path>... --title <work> [--from <agent>] [--group <work>]
   $ node open-in-instrument-link.ts --left <path or URL> --right <path or URL>... --title <work> [--group <work>]
+  $ node open-in-instrument-link.ts --chat <words> [--title <title>]
 
 Prints the Markdown to paste into your reply. One path prints one line; several
 paths print one link that opens them together, then each path on its own line.
@@ -484,6 +535,8 @@ Options:
                    page's URL, or an instrument:// address. Repeat for more
   --right <value>  A tab on the right side, as --left. Paths given without
                    either go where Instrument places them
+  --chat <words>   Link a new chat in Instrument with these words typed and
+                   not sent, in place of paths. --title names it
   --links <where>  Where the link goes: web (instrument.work/open, the
                    default) or app (instrument://). Pass app only when the
                    person's instructions ask for app links
@@ -506,6 +559,7 @@ if (
         left: { type: "string", multiple: true },
         right: { type: "string", multiple: true },
         links: { type: "string" },
+        chat: { type: "string" },
         help: { type: "boolean", short: "h" },
       },
     });
@@ -519,11 +573,17 @@ if (
     console.log(USAGE);
     process.exit(0);
   }
-  if (
-    positionals.length === 0 &&
-    !values.left?.length &&
-    !values.right?.length
-  ) {
+  const namesTabs =
+    positionals.length > 0 ||
+    Boolean(values.left?.length) ||
+    Boolean(values.right?.length);
+  if (values.chat !== undefined && namesTabs) {
+    console.error(
+      "--chat starts a chat and takes no paths. Link the outputs with one command and the chat with another.",
+    );
+    process.exit(1);
+  }
+  if (values.chat === undefined && !namesTabs) {
     console.error(USAGE);
     process.exit(1);
   }
@@ -535,18 +595,26 @@ if (
       links = resolved.links;
       if (resolved.warning) console.error(`warning: ${resolved.warning}`);
     }
-    const { markdown, warnings } = buildReply({
-      paths: positionals,
-      left: values.left ?? [],
-      right: values.right ?? [],
-      title: values.title,
-      from: values.from,
-      group: values.group,
-      project: values.project,
-      links,
-      workFolder: checkoutFolderOf(process.cwd()),
-      insideInstrument,
-    });
+    const { markdown, warnings } =
+      values.chat !== undefined
+        ? buildChatReply({
+            words: values.chat,
+            title: values.title,
+            links,
+            insideInstrument,
+          })
+        : buildReply({
+            paths: positionals,
+            left: values.left ?? [],
+            right: values.right ?? [],
+            title: values.title,
+            from: values.from,
+            group: values.group,
+            project: values.project,
+            links,
+            workFolder: checkoutFolderOf(process.cwd()),
+            insideInstrument,
+          });
     for (const warning of warnings) console.error(`warning: ${warning}`);
     console.log(markdown);
   } catch (error) {

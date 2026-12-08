@@ -1,6 +1,6 @@
 ---
 name: open-in-instrument
-description: "Use whenever your reply names something you, or an agent you ran, made or changed on the person's computer: an HTML page, folder, image, video, Markdown, PDF or other file. Gives each one a link line in place of a bare path, so one click opens it in Instrument, a desktop viewer, through a web page that still helps when the app is not installed. In replies only, never inside files, and not inside Instrument itself."
+description: "Use whenever your reply names something you, or an agent you ran, made or changed on the person's computer: an HTML page, folder, image, video, Markdown, PDF or other file. Gives each one a link line in place of a bare path, so one click opens it in Instrument, a desktop viewer, through a web page that still helps when the app is not installed. Also links a new chat in Instrument with the words typed, when the person wants to go on with something there. In replies only, never inside files, and not inside Instrument itself."
 ---
 
 # Open in Instrument
@@ -70,6 +70,19 @@ Several outputs from one piece of work:
 
 The link's words are always exactly `Open in Instrument`. Never link the title or any other words to Instrument, and add no emoji.
 
+## Start a chat in Instrument
+
+When the person wants to go on with something in Instrument, such as having it set up the apps on their computer or carry on a piece of work there, give them a link that opens a new chat with the words typed. Instrument never sends it: they read the words, change them if they like, and press Send.
+
+```bash
+node <skill>/scripts/open-in-instrument-link.ts --chat "<words>" --title "<what it's for>"
+```
+
+- Write the words the way the person would type them, short enough to read at a glance.
+- Link a chat only when the person asks to continue in Instrument or asks for a next step to do there, never after every output.
+- A chat link takes no paths: link the outputs with one command and the chat with another.
+- Inside Instrument there is no link to give: suggest the words in your reply.
+
 ## Where the link goes
 
 The command links through the website, which hands the link to Instrument when it is installed and otherwise offers Copy path and Get Instrument. Pass `--links app` to link straight into the app, as `instrument://`, only when the person's instructions ask for app links: many terminals and chat apps open only web links, so an `instrument://` link can do nothing when clicked.
@@ -80,6 +93,7 @@ The command needs Node 22.18 or later. Without it, build the same line yourself.
 
 - One output: `https://instrument.work/open#` and then the absolute path with forward slashes, each segment encoded with `encodeURIComponent`, plus `(` `)` `'` `!` `*` as `%28` `%29` `%27` `%21` `%2A` so the Markdown link holds. A space is `%20`, `#` is `%23`, `+` is `%2B`, `%` is `%25`. On Windows the drive leads: `/C:/Users/Sam/report.pdf`. A folder ends with `/`.
 - Several: `https://instrument.work/open#title=<work>&from=<you>&group=<work>&f=<path>&f=<path>`, each value encoded whole the same way (so `/` is `%2F`), the paths in the order you list them. One output with a group takes this form too, with one `f`. `left=` and `right=` in place of `f=` put a tab on that side, and take a web page's URL as well as a path.
+- A new chat: `https://instrument.work/open#new?text=<words>`, the words encoded whole the same way.
 
 Never write `instrument://` by hand: the app reads only `path`, `left`, `right` and `group`, so the website form's `f` opens nothing there.
 

@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  buildChatReply,
   buildReply,
   checkoutFolderOf,
   resolveLinks,
@@ -578,6 +579,40 @@ describe("the home folder shows as ~", () => {
         "**plan.html** · \`/opt/pages/plan.html\` · [Open in Instrument](instrument://file/opt/pages/plan.html)",
       ]
     `);
+  });
+});
+
+describe("a new chat", () => {
+  it("links a chat with the words typed, through the website or into the app", () => {
+    const words = "Plan my week: (1) gym, 2 calls & a 50% budget review";
+    expect({
+      web: buildChatReply({ words, title: "Weekly plan" }),
+      app: buildChatReply({ words, links: "app" }),
+      inside: buildChatReply({ words, insideInstrument: true }),
+      long: buildChatReply({ words: `${"word ".repeat(30)}\n\nmore` })
+        .markdown,
+    }).toMatchInlineSnapshot(`
+      {
+        "app": {
+          "markdown": "**New chat** · “Plan my week: (1) gym, 2 calls & a 50% budget review” · [Open in Instrument](instrument://new?text=Plan%20my%20week%3A%20%281%29%20gym%2C%202%20calls%20%26%20a%2050%25%20budget%20review)",
+          "warnings": [],
+        },
+        "inside": {
+          "markdown": "Plan my week: (1) gym, 2 calls & a 50% budget review",
+          "warnings": [],
+        },
+        "long": "**New chat** · “word word word word word word word word word word word word word word word word…” · [Open in Instrument](https://instrument.work/open#new?text=word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20%0A%0Amore)",
+        "web": {
+          "markdown": "**Weekly plan** · “Plan my week: (1) gym, 2 calls & a 50% budget review” · [Open in Instrument](https://instrument.work/open#new?text=Plan%20my%20week%3A%20%281%29%20gym%2C%202%20calls%20%26%20a%2050%25%20budget%20review)",
+          "warnings": [],
+        },
+      }
+    `);
+  });
+
+  it("warns past the words Instrument opens, and refuses none", () => {
+    expect(buildChatReply({ words: "a".repeat(2001) }).warnings).toHaveLength(1);
+    expect(() => buildChatReply({ words: "  " })).toThrow();
   });
 });
 
