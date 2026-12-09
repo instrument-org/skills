@@ -5,29 +5,42 @@
 #   scripts/land-checks.sh preview <target>  # printed before queuing; nothing here yet
 #   scripts/land-checks.sh all <target>      # what CI would fail on for the change
 #   scripts/land-checks.sh types <target>    # the types alone, after an unrelated move
+#   scripts/land-checks.sh moved <target> <file>...
+#                                            # after the target moved and changed these
+#                                            # files the change changes too
+#   scripts/land-checks.sh modes             # the modes above, for land.sh to ask
 #
 # What is checked is `git diff <target>...HEAD`, so a batch of branches is
 # checked as one change: the CI tasks of each skill, template, block or tool it
 # touches and of what depends on one, the root's types and scripts tests when it
 # touches a script or a skill those tests read, and the repo-wide checks that
-# take seconds. Exits nonzero on the first failing step.
+# take seconds. `moved` runs the per-path checks for the given files alone.
+# Exits nonzero on the first failing step.
 set -euo pipefail
 
 mode=${1:-}
 target=${2:-}
-[[ -n "$target" ]] || { echo "usage: scripts/land-checks.sh preview|all|types <target>" >&2; exit 1; }
+if [[ "$mode" == modes ]]; then
+  echo "preview all types moved"
+  exit 0
+fi
+[[ -n "$target" ]] || { echo "usage: scripts/land-checks.sh preview|all|types <target> | moved <target> <file>..." >&2; exit 1; }
 case "$mode" in
   preview)
     # A red main hides the next failure behind it, so every landing says so.
     status=$(gh run list --branch main --workflow CI --limit 1 --json conclusion,headSha -q '.[0] | .conclusion + " " + .headSha[0:7]' 2>/dev/null || true)
     [[ "$status" == failure* ]] && echo "land: CI is red on main at ${status#* }; gh run list --branch main" >&2
     exit 0 ;;
-  all) tasks=(check:types check:skill check:python test) ;;
+  all | moved) tasks=(check:types check:skill check:python test) ;;
   types) tasks=(check:types) ;;
-  *) echo "land: unknown check $mode; preview, all or types" >&2; exit 1 ;;
+  *) echo "land: unknown check $mode; preview, all, types or moved" >&2; exit 1 ;;
 esac
 
-changed=$(git diff --name-only "$target"...HEAD)
+if [[ "$mode" == moved ]]; then
+  changed=$(printf '%s\n' "${@:3}" | sed '/^$/d' | sort -u)
+else
+  changed=$(git diff --name-only "$target"...HEAD)
+fi
 
 # CI installs over an installed tree with CI's strict settings, which fail on
 # things a local install only warns about, such as a dependency's build that
@@ -44,8 +57,8 @@ done < <(grep -oE '^(skills|templates|blocks|tools)/[^/]+' <<< "$changed" | sort
 root=()
 if grep -qE '^[^/]+\.(ts|mts|mjs)$|^scripts/.*\.ts$|^tsconfig[^/]*\.json$|^package\.json$' <<< "$changed"; then
   root+=(//#check:types)
-  [[ "$mode" == all ]] && root+=(//#test:scripts)
-elif [[ "$mode" == all ]]; then
+  [[ "$mode" != types ]] && root+=(//#test:scripts)
+elif [[ "$mode" != types ]]; then
   # The scripts tests read skills' files as text, so a skill they name counts.
   while read -r dir; do
     if [[ -n "$dir" ]] && grep -qF "$dir" scripts/*.test.ts; then
