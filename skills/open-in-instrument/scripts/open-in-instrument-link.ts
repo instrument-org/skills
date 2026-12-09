@@ -133,12 +133,14 @@ function resolveOutput(
     cwd,
     home,
     platform,
+    realpath,
     stat,
     tempRoots,
   }: {
     cwd: string;
     home: string;
     platform: NodeJS.Platform;
+    realpath: (absolutePath: string) => string;
     stat: (absolutePath: string) => Kind;
     tempRoots: readonly string[];
   },
@@ -186,12 +188,31 @@ function resolveOutput(
     win
       ? child.toLowerCase().startsWith(parent.toLowerCase() + p.sep)
       : child.startsWith(parent + p.sep);
-  const fromHome =
-    homeRoot && under(full, homeRoot) ? full.slice(homeRoot.length) : undefined;
-  const display = fromHome === undefined ? full : "~" + fromHome;
+  const fromHomeOf = (target: string) =>
+    homeRoot && under(target, homeRoot)
+      ? target.slice(homeRoot.length)
+      : undefined;
+  const shownFromHome = fromHomeOf(full);
+  const display = shownFromHome === undefined ? full : "~" + shownFromHome;
+
+  // A file reached through a link into iCloud Drive (`~/wireframes` leading
+  // to `~/Library/Mobile Documents/com~apple~CloudDocs/…`) is linked at the
+  // path it really has, which is the same on each of the person's Macs
+  // whether or not the link is there, and which an iPhone can find in its
+  // own iCloud Drive. The reply still shows the path as written.
+  const real = platform === "darwin" && kind ? realpath(absolute) : absolute;
+  const linked =
+    real !== absolute &&
+    homeRoot &&
+    under(real, p.join(homeRoot, "Library", "Mobile Documents"))
+      ? kind === "folder" && !real.endsWith(p.sep)
+        ? real + p.sep
+        : real
+      : full;
+  const fromHome = fromHomeOf(linked);
 
   // The link's form of the path: forward slashes, and on Windows the drive leads: /C:/Users/Sam.
-  const slashed = win ? full.replaceAll("\\", "/") : full;
+  const slashed = win ? linked.replaceAll("\\", "/") : linked;
   const slashPath = drive ? `/${slashed}` : slashed;
   const segments = slashPath.split("/");
   const linkPath = segments
@@ -267,6 +288,7 @@ export function buildReply({
   workFolder = cwd,
   home = homedir(),
   platform = process.platform,
+  realpath = realpathOrSelf,
   stat = statKind,
   tempRoots = defaultTempRoots(platform),
 }: {
@@ -289,6 +311,8 @@ export function buildReply({
   workFolder?: string;
   home?: string;
   platform?: NodeJS.Platform;
+  /** Where a path really leads, links followed. */
+  realpath?: (absolutePath: string) => string;
   stat?: (absolutePath: string) => Kind;
   tempRoots?: readonly string[];
 }): { markdown: string; warnings: string[] } {
@@ -307,7 +331,14 @@ export function buildReply({
         : {
             kind: "path" as const,
             side,
-            ...resolveOutput(input, { cwd, home, platform, stat, tempRoots }),
+            ...resolveOutput(input, {
+              cwd,
+              home,
+              platform,
+              realpath,
+              stat,
+              tempRoots,
+            }),
           },
     )
     .filter((tab) => {
@@ -364,6 +395,7 @@ export function buildReply({
     cwd: workFolder,
     home,
     platform,
+    realpath: (absolutePath) => absolutePath,
     stat: () => "folder",
     tempRoots,
   }).appSlashPath.replace(/(?<=.)\/$/, "");

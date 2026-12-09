@@ -534,7 +534,7 @@ describe("the folder a link names as where its agent worked", () => {
 });
 
 describe("the home folder shows as ~", () => {
-  it("shortens what is shown and keeps the link absolute", () => {
+  it("shortens what is shown and in the link", () => {
     const stat = fakeFs({
       "/Users/sam/Projects/plan.html": "file",
       "/home/sam/Projects/plan.html": "file",
@@ -582,6 +582,47 @@ describe("the home folder shows as ~", () => {
   });
 });
 
+describe("a link into iCloud Drive", () => {
+  it("links the real path and shows the path as written", () => {
+    const icloud = "/Users/sam/Library/Mobile Documents/com~apple~CloudDocs";
+    const stat = fakeFs({
+      "/Users/sam/wireframes/board.html": "file",
+      "/Users/sam/wireframes": "folder",
+      "/Users/sam/notes/plan.md": "file",
+    });
+    const realpath = (absolutePath: string) =>
+      absolutePath.startsWith("/Users/sam/wireframes")
+        ? absolutePath.replace(
+            "/Users/sam/wireframes",
+            `${icloud}/HTML Pages/Wireframes`,
+          )
+        : absolutePath.replace("/Users/sam/notes", "/Volumes/Work/notes");
+    expect(
+      [
+        ["~/wireframes/board.html", mac],
+        ["~/wireframes", mac],
+        ["~/notes/plan.md", mac],
+        ["~/wireframes/board.html", { ...mac, platform: "linux" }],
+      ].map(
+        ([input, system]) =>
+          buildReply({
+            ...(system as typeof mac),
+            paths: [input as string],
+            realpath,
+            stat,
+          }).markdown,
+      ),
+    ).toMatchInlineSnapshot(`
+      [
+        "**board.html** · \`~/wireframes/board.html\` · [Open in Instrument](https://instrument.work/open#~/Library/Mobile%20Documents/com~apple~CloudDocs/HTML%20Pages/Wireframes/board.html)",
+        "**wireframes** · \`~/wireframes/\` · [Open in Instrument](https://instrument.work/open#~/Library/Mobile%20Documents/com~apple~CloudDocs/HTML%20Pages/Wireframes/)",
+        "**plan.md** · \`~/notes/plan.md\` · [Open in Instrument](https://instrument.work/open#~/notes/plan.md)",
+        "**board.html** · \`~/wireframes/board.html\` · [Open in Instrument](https://instrument.work/open#~/wireframes/board.html)",
+      ]
+    `);
+  });
+});
+
 describe("a new chat", () => {
   it("links a chat with the words typed, through the website or into the app", () => {
     const words = "Plan my week: (1) gym, 2 calls & a 50% budget review";
@@ -589,8 +630,7 @@ describe("a new chat", () => {
       web: buildChatReply({ words, title: "Weekly plan" }),
       app: buildChatReply({ words, links: "app" }),
       inside: buildChatReply({ words, insideInstrument: true }),
-      long: buildChatReply({ words: `${"word ".repeat(30)}\n\nmore` })
-        .markdown,
+      long: buildChatReply({ words: `${"word ".repeat(30)}\n\nmore` }).markdown,
     }).toMatchInlineSnapshot(`
       {
         "app": {
@@ -611,7 +651,9 @@ describe("a new chat", () => {
   });
 
   it("warns past the words Instrument opens, and refuses none", () => {
-    expect(buildChatReply({ words: "a".repeat(2001) }).warnings).toHaveLength(1);
+    expect(buildChatReply({ words: "a".repeat(2001) }).warnings).toHaveLength(
+      1,
+    );
     expect(() => buildChatReply({ words: "  " })).toThrow();
   });
 });
