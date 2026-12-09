@@ -881,6 +881,8 @@ html[data-guide-live] instrument-page {
 }
 .g-file-view {
   font-weight: 600;
+  /* Safari sizes the column before the web font loads and keeps it. */
+  white-space: nowrap;
   color: var(--ink-2);
 }
 .g-file:hover .g-file-view {

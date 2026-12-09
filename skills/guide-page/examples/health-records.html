@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- direction: reader="a parent whose spouse is in cancer treatment, not technical, opening a link someone sent, on a laptop in the evening, with a chat beside the guide in Instrument" after="this is a guide of six steps that ends with one folder of every treatment paper and a summary that names its sources" point="Keep every treatment record in one place you can ask" leave="real medical values, any advice, portal brand names, how the AI works, privacy promises the app does not make, text inside the drawings" unit="a step: number, where it happens, what to do, a small picture of the moment, its button" conflicts="none" -->
+<!-- direction: reader="someone looking after a family member in treatment, not technical, opening a link someone sent, on a laptop in the evening, with a chat beside the guide in Instrument" after="this is a guide of six steps that ends with one folder of every treatment paper and a summary that names its sources" point="Keep every treatment record in one place you can ask" leave="real medical values, any advice, portal brand names, how the AI works, privacy promises the app does not make, text inside the drawings" unit="a step: number, where it happens, what to do, a small picture of the moment, its button" conflicts="none" -->
 <html lang="en" data-layout="column" data-feel="minimal">
   <head>
 <!-- foundation:start (written by page.mjs; edit the page, not this block) -->
@@ -3446,6 +3446,8 @@ html[data-guide-live] instrument-page {
 }
 .g-file-view {
   font-weight: 600;
+  /* Safari sizes the column before the web font loads and keeps it. */
+  white-space: nowrap;
   color: var(--ink-2);
 }
 .g-file:hover .g-file-view {
@@ -3635,8 +3637,8 @@ html[data-guide-live] instrument-page {
               <path style="stroke: var(--paper)" d="M100 62v-8M96.5 57.5l3.5-3.5 3.5 3.5" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           </figure>
-          <p>Send the request in the chat beside this guide, then answer with your partner’s first name. The chat sets up the project and opens its Inbox folder, where new papers go.</p>
-          <template data-prompt>Make a project called "Treatment records" for keeping my partner's cancer treatment papers in one place, and file this chat under it. First ask me their first name.
+          <p>Send the request in the chat beside this guide, then answer with the patient’s first name. The chat sets up the project and opens its Inbox folder, where new papers go.</p>
+          <template data-prompt>Make a project called "Treatment records" for keeping a family member's treatment papers in one place, and file this chat under it. First ask me their first name.
 
 In the project's folder, make an Inbox folder where I'll drop new papers, and folders called Labs, Scans, Visits, Medications and Insurance. Make two files, Summary and Timeline, empty for now.
 
