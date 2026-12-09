@@ -7,7 +7,7 @@ Complete command-line usage for the scripts indexed in `SKILL.md`.
 Exports:
 
 - `buildChatReply({ words, title, links, insideInstrument, }: { words: string; title?: string; links?: Links; insideInstrument?: boolean; }): { markdown: string; warnings: string[]; }`
-- `buildReply({ paths, left, right, title, from, group, project, links, insideInstrument, cwd, workFolder, home, platform, stat, tempRoots, }: { paths: readonly string[]; left?: readonly string[]; right?: readonly string[]; title?: string; from?: string; group?: string; project?: string; links?: Links; insideInstrument?: boolean; cwd?: string; workFolder?: string; home?: string; platform?: NodeJS.Platform; stat?: (absolutePath: string) => Kind; tempRoots?: readonly string[]; }): { markdown: string; warnings: string[]; }`
+- `buildReply({ paths, left, right, title, from, group, project, links, insideInstrument, cwd, workFolder, home, platform, realpath, stat, tempRoots, }: { paths: readonly string[]; left?: readonly string[]; right?: readonly string[]; title?: string; from?: string; group?: string; project?: string; links?: Links; insideInstrument?: boolean; cwd?: string; workFolder?: string; home?: string; platform?: NodeJS.Platform; realpath?: (absolutePath: string) => string; stat?: (absolutePath: string) => Kind; tempRoots?: readonly string[]; }): { markdown: string; warnings: string[]; }`
 - `checkoutFolderOf(cwd: string): string`
 - `resolveLinks({ flag }: { flag?: string; }): { links: Links; warning?: string; }`
 

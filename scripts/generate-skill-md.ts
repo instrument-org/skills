@@ -55,14 +55,23 @@ interface ScriptDocumentation {
   scriptName: string;
 }
 
+// A skill with a pyproject.toml runs through its own locked environment, so
+// a script's --help reads the same whether or not its .venv exists, on the
+// Python CI checks with.
 function getPythonCommand(skillPath: string): [string, ...string[]] {
-  const venvPython = join(
-    skillPath,
-    ".venv",
-    process.platform === "win32" ? "Scripts/python.exe" : "bin/python",
-  );
-  if (existsSync(venvPython)) {
-    return [venvPython];
+  if (existsSync(join(skillPath, "pyproject.toml"))) {
+    return [
+      "uv",
+      "run",
+      "--quiet",
+      "--locked",
+      "--isolated",
+      "--python",
+      "3.12",
+      "--project",
+      skillPath,
+      "python",
+    ];
   }
 
   return ["uv", "run", "--python", "3.12", "--no-project", "python"];
