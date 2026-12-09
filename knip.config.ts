@@ -27,6 +27,9 @@ const config: KnipConfig = {
     // frames.mjs reads as files and writes into a page.
     "skills/wireframe/runtime.js",
     "skills/wireframe/pieces.js",
+    // The look and behavior guide-page fills into a guide, read as files.
+    "skills/guide-page/guide.css",
+    "skills/guide-page/kit.js",
     // The page lab's panel, which its HTML pages load by a script tag.
     "tools/page-lab/lab.js",
   ],

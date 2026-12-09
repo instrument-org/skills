@@ -1,0 +1,998 @@
+/* guide.css: the look of an Instrument guide page, over the instrument-page
+   foundation. Every class starts with g-. Parts: header, "You need", steps
+   (rail, number, place headings, the repeat line, picture, actions, status, the end), the
+   foot (files and how the guide works), and the pictogram fills. Colors are foundation tokens only. */
+:root {
+  --g-accent: light-dark(var(--brand-500), var(--brand-700));
+  --g-accent-wash: light-dark(var(--brand-25), var(--brand-50));
+  --g-brand: var(--brand-600);
+  --g-on-brand: light-dark(var(--paper), var(--ink));
+}
+/* Buttons and labels are rounded rectangles, as in the app. */
+.g-head,
+.g-step,
+.g-foot,
+.g-viewer {
+  --pill: 0.5rem;
+}
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+/* Header: the guide bar, the title, then "You need". A container sized by its
+   own width, so it lays out the same in a narrow pane as on a phone; that
+   takes it out of the foundation's subgrid, so it sits in the column itself. */
+.g-head {
+  grid-column: col;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 1.1rem;
+  container: g-head / inline-size;
+}
+/* Its parts fill its one column, whatever column the foundation names for a header's children. */
+.g-head > * {
+  grid-column: 1;
+}
+.g-head h1 {
+  margin: 0;
+  font-size: clamp(1.9rem, 1.3rem + 2.6cqi, 2.5rem);
+  line-height: 1.15;
+}
+.g-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.85rem;
+  line-height: 1.3;
+  color: var(--muted);
+}
+.g-top a {
+  color: inherit;
+  text-decoration: none;
+}
+.g-top a:hover {
+  color: var(--ink);
+}
+/* The wordmark's letters sit 19 of its 72 units above its foot; the word's
+   padding puts "Guide" on that baseline. */
+.g-top .g-lockup {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+  color: var(--ink);
+  font: 600 0.98rem/1 var(--sans);
+  letter-spacing: -0.01em;
+}
+.g-top .g-lockup:hover {
+  color: var(--ink);
+  opacity: 0.72;
+}
+.g-lockup img {
+  align-self: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 0.34rem;
+  display: block;
+}
+.g-wordmark {
+  height: 1.5rem;
+  width: auto;
+  display: block;
+}
+.g-lockup-sep {
+  align-self: center;
+  width: 1px;
+  height: 1.1rem;
+  background: var(--line-2);
+}
+.g-lockup-word {
+  padding-bottom: 0.27rem;
+  color: var(--g-accent);
+}
+.g-top-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+.g-top .g-get {
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--line-2);
+  border-radius: var(--pill);
+  color: var(--ink);
+  font-weight: 600;
+}
+.g-top .g-get:hover {
+  border-color: var(--ink);
+}
+.g-kicker {
+  margin: 0;
+  font: 500 0.88rem/1.4 var(--sans);
+  color: var(--muted);
+}
+.g-kicker a {
+  color: var(--g-accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+.g-kicker a:hover {
+  text-decoration: underline;
+}
+
+/* "You need": one line per thing, each with a small line icon. */
+.g-need {
+  margin: 0;
+  padding: 0.75rem 1rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.g-need-title {
+  margin: 0 0 0.55rem;
+  font: 600 max(11px, 0.78rem)/1.3 var(--sans);
+  color: var(--muted);
+}
+.g-need ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem 1.25rem;
+}
+.g-need li {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin: 0;
+  padding: 0;
+  font-size: 0.95rem;
+  line-height: 1.3;
+}
+.g-icon {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+  display: grid;
+  place-items: center;
+  background: var(--fill);
+  color: var(--ink-2);
+}
+.g-icon svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@container g-head (max-width: 34rem) {
+  .g-need {
+    padding: 0.65rem 0.85rem 0.75rem;
+  }
+  .g-need ul {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.45rem;
+  }
+  .g-icon {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+  .g-icon svg {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+}
+
+/* The result: one quiet picture under the header. */
+.g-hero {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem 2rem;
+  padding: 1rem;
+  background: var(--fill);
+  border-radius: var(--radius);
+}
+.g-hero figcaption {
+  font-size: 0.9rem;
+  color: var(--muted);
+  max-width: 13rem;
+}
+
+/* A step: its number on the rail beside the title, the picture at the side, words, buttons. */
+.g-step {
+  grid-column: col;
+  display: block;
+  container: g-step / inline-size;
+}
+.g-step-in {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto auto 1fr;
+  column-gap: 1rem;
+  align-items: start;
+}
+.g-step-in::before {
+  content: "";
+  position: absolute;
+  left: calc(1rem - 1px);
+  top: 2.25rem;
+  bottom: calc(var(--flow) * -2 + 0.25rem);
+  width: 2px;
+  background: var(--line);
+}
+.g-step:not(:has(~ .g-step:not([hidden]))) .g-step-in::before {
+  display: none;
+}
+.g-body {
+  display: contents;
+}
+.g-body > * {
+  grid-column: 2;
+}
+.g-body h2 {
+  margin: 0 0 0.3rem;
+  padding-top: 0.22rem;
+  font-size: 1.2rem;
+  line-height: 1.3;
+}
+.g-body > p {
+  margin: 0 0 0.65rem;
+}
+.g-num {
+  grid-column: 1;
+  grid-row: 1;
+  position: relative;
+  z-index: 1;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 650;
+  font-size: 0.95rem;
+  border: 2px solid var(--line-2);
+  color: var(--ink-2);
+  background: var(--ground);
+}
+/* Optional is a quiet word after a step's title. */
+.g-optional {
+  margin-left: 0.4rem;
+  font: 500 max(11px, 0.8rem)/1 var(--sans);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* Lines on the rail between steps, each with its icon where the numbers are: a place heading says where
+   the next steps happen, and a repeat line says which steps to do again. */
+.g-place .g-step-in,
+.g-loop .g-step-in {
+  grid-template-rows: auto;
+  align-items: center;
+}
+.g-place-mark,
+.g-loop-mark {
+  grid-column: 1;
+  justify-self: center;
+  position: relative;
+  z-index: 1;
+  width: 1.5rem;
+  height: 1.5rem;
+  display: grid;
+  place-items: center;
+  background: var(--ground);
+  color: var(--muted);
+}
+.g-place p,
+.g-loop p {
+  grid-column: 2 / -1;
+  margin: 0;
+  font: 600 0.9rem/1.4 var(--sans);
+  color: var(--ink-2);
+}
+/* A place heading sits close to the step under it, with no rail between them. */
+.g-place {
+  margin-bottom: calc(var(--flow) * -1.1);
+}
+.g-place .g-step-in::before {
+  display: none;
+}
+.g-place-mark svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+.g-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.g-loop .g-step-in::before {
+  top: 1.75rem;
+}
+.g-loop-mark svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The step's picture: a tile at the side, under the title on a phone. */
+.g-pic {
+  grid-column: 3;
+  grid-row: 1 / -1;
+  margin: 0.2rem 0 0;
+  width: 10rem;
+  min-height: 7rem;
+  padding: 0.7rem;
+  display: grid;
+  place-items: center;
+  background: var(--fill);
+  border-radius: var(--radius);
+}
+.g-pic.g-wide {
+  width: auto;
+}
+.g-pic svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Buttons and the step's status. The current step's button is the one filled
+   button on the page; a stopped step's is filled too, to try again. */
+.g-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+[data-current] .g-actions [data-start],
+[data-current] .g-actions [data-done],
+[data-status="stopped"] .g-actions [data-start] {
+  background: var(--g-brand);
+  border-color: var(--g-brand);
+  color: var(--g-on-brand);
+  font-weight: 600;
+}
+[data-current] .g-actions [data-start]:hover:not(:disabled),
+[data-current] .g-actions [data-done]:hover,
+[data-status="stopped"] .g-actions [data-start]:hover {
+  background: var(--brand-500);
+  border-color: var(--brand-500);
+}
+.g-actions [data-start]:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+[data-status-text] {
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+[data-status-text]:empty {
+  display: none;
+}
+/* A step whose request is in the chat's box: its button goes quiet and stays
+   pressable, and the line beside it says what is left to do. */
+[data-status="unsent"] .g-actions [data-start],
+[data-status="unsent"] .g-actions [data-start]:hover:not(:disabled) {
+  background: var(--paper);
+  border-color: var(--line-2);
+  color: var(--ink);
+  font-weight: 500;
+}
+[data-status="unsent"] .g-actions [data-start]:hover:not(:disabled) {
+  border-color: var(--ink);
+}
+[data-status-text][data-unsent] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--g-accent);
+}
+[data-status-text][data-unsent]::before {
+  content: "";
+  width: 0.95rem;
+  height: 0.95rem;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12h15M13.5 6l6 6-6 6'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+[data-current] .g-num {
+  border-color: var(--g-brand);
+  color: var(--ink);
+  box-shadow: 0 0 0 3px var(--g-accent-wash);
+}
+[data-status="waiting"] .g-num {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+[data-status="stopped"] .g-num {
+  border-style: dashed;
+  color: var(--muted);
+}
+/* A done step: a check where its number was, and the rail below it filled. */
+[data-status="done"] .g-num {
+  border-color: var(--g-brand);
+  background: var(--g-brand);
+  color: var(--g-on-brand);
+  font-size: 0;
+}
+[data-status="done"] .g-num::after,
+[data-done][aria-pressed="true"]::before {
+  content: "";
+  width: 1rem;
+  height: 1rem;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+/* Out of the grid, which still has a row for the hidden number, so the check sits in the circle's middle. */
+[data-status="done"] .g-num::after {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+[data-status="done"] .g-step-in::before {
+  background: var(--g-brand);
+}
+[data-done] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.g-actions [data-done][aria-pressed="true"] {
+  background: none;
+  border-color: var(--line-2);
+  color: var(--ink-2);
+  font-weight: 500;
+}
+[data-done][aria-pressed="true"]::before {
+  width: 0.9rem;
+  height: 0.9rem;
+  color: var(--g-accent);
+}
+
+/* A step with choices: one button each. The one whose request waits in the box
+   is lit and the line sits under the row; one the chat is working on has a
+   spinner; one already made is quiet and says "again". */
+.g-actions:has([data-choice]) [data-status-text] {
+  flex-basis: 100%;
+}
+[data-step] .g-actions [data-start][data-choice][data-unsent],
+[data-step]
+  .g-actions
+  [data-start][data-choice][data-unsent]:hover:not(:disabled) {
+  background: var(--g-accent-wash);
+  border-color: var(--g-brand);
+  color: var(--g-accent);
+  font-weight: 600;
+}
+[data-current] .g-actions [data-start][data-choice][data-made],
+[data-current] .g-actions [data-start][data-choice][data-busy] {
+  background: var(--paper);
+  border-color: var(--line-2);
+  color: var(--ink);
+  font-weight: 500;
+}
+[data-current] .g-actions [data-start][data-choice][data-made]:hover {
+  background: var(--paper);
+  border-color: var(--ink);
+}
+[data-start][data-busy]::before {
+  content: "";
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-right: 0.4rem;
+  vertical-align: -0.08rem;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: g-spin 0.8s linear infinite;
+}
+@keyframes g-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-start][data-busy]::before {
+    animation: none;
+  }
+}
+/* Steps that depend on a choice not made yet are one dimmed line on the rail,
+   and the steps after it are dimmed too, with no buttons, until a choice is sent. */
+.g-depends .g-step-in {
+  grid-template-rows: auto;
+  align-items: center;
+}
+.g-depends-mark {
+  grid-column: 1;
+  grid-row: 1;
+  position: relative;
+  z-index: 1;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--line-2);
+  background: var(--ground);
+  color: var(--muted);
+}
+.g-depends-mark svg {
+  width: 1.05rem;
+  height: 1.05rem;
+  fill: currentColor;
+}
+.g-depends p {
+  grid-column: 2 / -1;
+  margin: 0;
+}
+.g-depends,
+[data-later]:not([data-current]) {
+  opacity: 0.5;
+}
+[data-later]:not([data-current]) .g-actions {
+  display: none;
+}
+.g-end-body .g-actions {
+  margin-top: 0.75rem;
+}
+
+/* The end, on the rail under the last step, once every step that is not optional is done. */
+.g-end .g-step-in {
+  grid-template-rows: auto;
+}
+.g-end-mark {
+  grid-column: 1;
+  grid-row: 1;
+  position: relative;
+  z-index: 1;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--g-brand);
+  color: var(--g-on-brand);
+}
+.g-end-mark svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+.g-end-body {
+  grid-column: 2 / -1;
+}
+.g-end-body h2 {
+  margin: 0 0 0.3rem;
+  padding-top: 0.22rem;
+  font-size: 1.2rem;
+  line-height: 1.3;
+}
+.g-end-body p {
+  margin: 0;
+}
+/* Start over, Undo, Last used and the bar: only in Instrument, which keeps the progress.
+   Start over is quiet in the top row beside "2 of 4 done", and a plain button in the end block. */
+.g-top-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.g-reset,
+.g-reset-end {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.g-reset svg,
+.g-reset-end svg,
+.g-return-mark svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.g-top .g-reset {
+  padding: 0.3rem 0.65rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+/* "Last used Dec 7 · 2 of 4 done", with Start over and Continue. */
+.g-return {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.75rem;
+  padding: 0.7rem 0.75rem 0.7rem 1rem;
+  background: var(--fill);
+  border-radius: var(--radius);
+}
+.g-return-mark {
+  display: grid;
+  color: var(--muted);
+}
+.g-return-mark svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+.g-return p {
+  flex: 1 1 10rem;
+  margin: 0;
+  font-size: 0.95rem;
+}
+.g-return p span {
+  color: var(--muted);
+}
+.g-return-actions {
+  display: inline-flex;
+  gap: 0.5rem;
+}
+.g-return-actions button {
+  padding: 0.4rem 0.8rem;
+  font-size: 0.85rem;
+}
+.g-return-actions .primary {
+  background: var(--g-brand);
+  border-color: var(--g-brand);
+  color: var(--g-on-brand);
+}
+/* The undo line, at the window's foot. */
+.g-toast {
+  position: fixed;
+  z-index: 20;
+  left: 50%;
+  bottom: 1rem;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 2rem);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.55rem 0.55rem 0.55rem 1rem;
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.9rem;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.18);
+}
+.g-toast button {
+  padding: 0.35rem 0.75rem;
+  background: none;
+  border-color: color-mix(in srgb, var(--paper) 35%, transparent);
+  color: var(--paper);
+  font-size: 0.85rem;
+}
+.g-toast button:hover {
+  border-color: var(--paper);
+}
+/* The step the reader is on, lit a moment when the guide goes to it. */
+/* The card covers the rail where they cross, so the rail runs under it. */
+.g-step-in {
+  isolation: isolate;
+}
+.g-step-in::before {
+  z-index: -2;
+}
+.g-step-in::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -0.7rem -0.6rem;
+  border-radius: var(--radius);
+  background:
+    linear-gradient(var(--g-accent-wash), var(--g-accent-wash)), var(--ground);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--g-brand) 35%, transparent);
+  opacity: 0;
+  transition: opacity 0.6s;
+  pointer-events: none;
+}
+[data-lit] .g-step-in::after {
+  opacity: 1;
+  transition-duration: 0.2s;
+}
+/* The bar at the top: the current step, its state and its buttons, once the head scrolls away. */
+.g-here {
+  position: fixed;
+  z-index: 15;
+  inset: 0 0 auto;
+  padding: 0.55rem var(--gutter, 1.25rem);
+  background: color-mix(in srgb, var(--paper) 95%, transparent);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.05);
+  backdrop-filter: blur(8px);
+  --pill: 0.5rem;
+}
+.g-here-in {
+  max-width: var(--col, 42rem);
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.g-here .g-num {
+  flex: none;
+  position: relative;
+}
+.g-here-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  gap: 0.1rem;
+  justify-items: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font: inherit;
+  line-height: 1.25;
+  color: var(--ink);
+}
+.g-here-name:hover {
+  border: 0;
+}
+.g-here-name small {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.g-here-name b {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.9rem;
+}
+.g-here .g-actions {
+  flex: none;
+  flex-wrap: nowrap;
+  gap: 0.4rem;
+}
+.g-here .g-actions button {
+  padding: 0.4rem 0.7rem;
+  font-size: 0.82rem;
+}
+.g-here .g-actions [data-status-text] {
+  flex-basis: auto;
+  font-size: 0.82rem;
+}
+@media (max-width: 34rem) {
+  .g-here .g-actions [data-status-text] {
+    display: none;
+  }
+  .g-here-name small {
+    display: none;
+  }
+}
+/* Inside Instrument the app has its own theme and sharing, so the page's bar goes. */
+html[data-guide-live] instrument-page {
+  display: none !important;
+}
+
+@container g-step (max-width: 37.5rem) {
+  .g-step-in {
+    grid-template-columns: 2rem minmax(0, 1fr);
+    grid-template-rows: none;
+    column-gap: 0.75rem;
+  }
+  .g-pic {
+    grid-column: 2;
+    grid-row: auto;
+    justify-self: start;
+    margin: 0.1rem 0 0.7rem;
+    width: 8rem;
+    min-height: 0;
+    padding: 0.55rem;
+  }
+  .g-pic.g-wide {
+    width: auto;
+  }
+}
+@media (max-width: 600px) {
+  .g-hero {
+    flex-direction: column;
+  }
+  .g-hero figcaption {
+    max-width: none;
+    text-align: center;
+  }
+}
+
+/* The foot: the files the guide carries and how the guide works, open to read and quieter than the steps. */
+.g-foot {
+  container: g-foot / inline-size;
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 1.75rem;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.g-foot h2 {
+  margin: 0 0 0.1rem;
+  font: 600 0.95rem/1.3 var(--sans);
+  color: var(--ink-2);
+}
+.g-foot p {
+  margin: 0 0 0.6rem;
+}
+.g-foot ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.35rem;
+}
+.g-foot li {
+  margin: 0;
+}
+.g-foot code {
+  font-size: 0.92em;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.g-foot .g-file-list {
+  list-style: none;
+  padding: 0;
+  gap: 0;
+  border-top: 1px solid var(--line);
+}
+.g-file {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: 0.2rem 0.9rem;
+  width: 100%;
+  padding: 0.55rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.g-file-name {
+  font: 600 0.85rem/1.3 var(--mono);
+  color: var(--ink-2);
+}
+.g-file-facts {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.g-file-view {
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.g-file:hover .g-file-view {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+@container g-foot (max-width: 34rem) {
+  .g-file {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .g-file-about {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .g-file-facts {
+    display: none;
+  }
+}
+/* A file, opened from the foot. */
+.g-viewer {
+  margin: auto;
+  inset: 0;
+  width: min(56rem, calc(100vw - 2rem));
+  max-width: none;
+  height: min(44rem, calc(100vh - 2rem));
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+}
+.g-viewer::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+.g-viewer-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+}
+.g-viewer-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.6rem 0.6rem 1rem;
+  border-bottom: 1px solid var(--line);
+}
+.g-viewer-bar b {
+  font: 600 0.9rem/1.3 var(--mono);
+}
+.g-viewer-bar span {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin-right: auto;
+}
+.g-code {
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0.9rem 1rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  font: 0.8rem/1.5 var(--mono);
+  white-space: pre;
+  tab-size: 4;
+}
+
+/* Pictogram fills, in theme tokens. A device (iPad, phone) is drawn in fixed
+   colors instead, so it looks the same in both themes. */
+.g-sheet {
+  fill: var(--paper);
+  stroke: var(--line-2);
+  stroke-width: 1.5;
+}
+.g-bar {
+  fill: var(--line-2);
+}
+.g-ink {
+  fill: var(--ink-2);
+}
+.g-accent {
+  fill: var(--g-brand);
+}
+.g-accent-o {
+  fill: var(--g-accent-wash);
+  stroke: var(--g-accent);
+  stroke-width: 1.5;
+}
+.g-accent-line {
+  fill: none;
+  stroke: var(--g-accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.g-good {
+  fill: var(--good);
+}
+.g-good-o {
+  fill: var(--good-wash);
+  stroke: var(--good);
+  stroke-width: 1.5;
+}
+.g-warn-o {
+  fill: var(--warn-wash);
+  stroke: var(--warn);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 2;
+}
+.g-label {
+  fill: var(--g-on-brand);
+  font: 600 13px var(--sans);
+}

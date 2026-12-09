@@ -1,0 +1,4482 @@
+<!doctype html>
+<!-- direction: reader="someone choosing between three sellers for one job or purchase, not technical, with the quotes as PDFs in their email, with a chat beside the guide in Instrument" after="this is a guide of four steps that ends with one comparison table and a written pick with its reasons" point="Compare three price quotes and pick one with your reasons written down" leave="real sellers, real prices, advice on negotiating, how the AI works, text inside the drawings" unit="a step: number, where it happens, what to do, a small picture of the moment, its button" conflicts="none" -->
+<html lang="en" data-layout="column" data-feel="minimal">
+  <head>
+<!-- foundation:start (written by page.mjs; edit the page, not this block) -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 520 520'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23333'/%3E%3Cstop offset='1' stop-color='%23000'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='520' height='520' rx='136' fill='url(%23g)'/%3E%3Cpath transform='matrix(.86 0 0 .86 36.4 36.4)' d='M436.675 331.78C408.481 401.395 340.226 450.5 260.5 450.5C180.774 450.5 112.519 401.395 84.3252 331.78H436.675ZM446.977 223.906C449.287 235.748 450.5 247.982 450.5 260.5C450.5 274.88 448.899 288.886 445.872 302.352H314.801C293.139 302.351 275.578 284.791 275.578 263.129C275.578 241.467 293.139 223.906 314.801 223.906H446.977ZM210.199 223.906C231.861 223.906 249.422 241.467 249.422 263.129C249.422 284.791 231.861 302.352 210.199 302.352H75.1279C72.1008 288.886 70.5 274.88 70.5 260.5C70.5 247.982 71.7131 235.748 74.0234 223.906H210.199ZM260.5 70.5C342.227 70.5 411.9 122.101 438.721 194.5H82.2793C109.1 122.101 178.773 70.5 260.5 70.5Z' fill='%23fff'/%3E%3C/svg%3E">
+<script async src="https://instrument.work/page.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=JetBrains+Mono:wght@400;600&family=Roboto+Serif:ital,wght@0,400..700;1,400..700&display=swap">
+<style>
+/* foundation.css: the whole look of a page. Plain elements are styled, a few
+   layout classes exist, and two attributes on <html> switch everything:
+   data-feel (the token set) and data-layout (the width of the column).
+   Everything sits in one cascade layer, so any rule a page writes in its own
+   <style> wins without a fight over specificity. */
+
+@layer foundation {
+  /* The brand skin, verbatim values from instrument-page's skin block. */
+  :root {
+    color-scheme: light dark;
+    --gray-25: light-dark(#fdfdfc, #100e0d);
+    --gray-50: light-dark(#fafaf9, #141210);
+    --gray-100: light-dark(#f5f5f4, #1c1917);
+    --gray-200: light-dark(#e7e5e4, #292524);
+    --gray-300: light-dark(#d7d3d0, #3a3532);
+    --gray-400: light-dark(#a9a29d, #6a625c);
+    --gray-500: light-dark(#6d655f, #9a918a);
+    --gray-600: light-dark(#57534e, #b5aca5);
+    --gray-700: light-dark(#44403c, #d0c8c1);
+    --gray-800: light-dark(#292524, #e4ded9);
+    --gray-900: light-dark(#1c1917, #f1ede9);
+    --gray-950: light-dark(#171412, #faf8f6);
+    --brand-25: light-dark(#f1f4f2, #0d1615);
+    --brand-50: light-dark(#e2eae7, #102220);
+    --brand-100: light-dark(#c5d5d0, #143029);
+    --brand-200: light-dark(#9dbfb6, #1a463d);
+    --brand-400: #338c81;
+    --brand-500: #0e7869;
+    --brand-600: #0b6056;
+    --brand-700: light-dark(#0a4a42, #56c2b0);
+    --brand-800: light-dark(#093a34, #86d4c4);
+    --error-50: light-dark(#fbeef0, #26121a);
+    --error-100: light-dark(#f8e4e8, #331721);
+    --error-500: #b4324f;
+    --error-700: light-dark(#7a1f30, #ef8ba3);
+    --warning-50: light-dark(#fffaeb, #2a1c06);
+    --warning-100: light-dark(#fef0c7, #3a2608);
+    --warning-500: #f79009;
+    --warning-700: light-dark(#b54708, #f0b03f);
+    --success-50: light-dark(#e9f5eb, #0e2413);
+    --success-500: #29a845;
+    --success-700: light-dark(#176229, #6ddc85);
+    --yellow-50: light-dark(#fdf6e2, #241a09);
+    --yellow-500: #d58f4f;
+    --yellow-700: light-dark(#a25a3c, #e0a978);
+    --brown-100: light-dark(#f6f4f0, #1d1a16);
+    --brown-300: light-dark(#e8e3da, #2e2921);
+    --brown-700: light-dark(#7f6a4d, #c8b599);
+
+    --sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+    --serif: "Roboto Serif", ui-serif, Georgia, serif;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    /* Categorical: eight hues that hold in both themes, for people, teams,
+     households, trades, grades. data-c="1".."8" picks one. */
+    --c1: light-dark(#2f5fae, #7fa3e6);
+    --c2: light-dark(#c2410c, #f08a4b);
+    --c3: light-dark(#5a4fbf, #a097ee);
+    --c4: light-dark(#b4324f, #ec7c95);
+    --c5: light-dark(#a16207, #e0b04a);
+    --c6: light-dark(#0f766e, #4fbfae);
+    --c7: light-dark(#8a3fac, #cf8bea);
+    --c8: light-dark(#4d7c0f, #9ccc4a);
+
+    /* minimal, the default feel. Text, rules and labels are neutral; the accent
+       shows only where a page marks something with data-tone or data-c. */
+    --ground: light-dark(#ffffff, #141210);
+    --paper: light-dark(#ffffff, #1c1917);
+    --ink: var(--gray-950);
+    --ink-2: var(--gray-700);
+    --muted: var(--gray-500);
+    --line: light-dark(#ebe9e7, #2b2724);
+    --line-2: var(--gray-300);
+    --fill: light-dark(#f3f2f0, #26221f);
+    --accent: light-dark(#2b59c3, #86a5f0);
+    --accent-ink: light-dark(#ffffff, #10162a);
+    --accent-text: light-dark(#2549a8, #a6bdf5);
+    --wash: light-dark(#eef2fc, #1b2238);
+    --good: var(--success-700);
+    --good-wash: light-dark(var(--success-50), #143520);
+    --warn: var(--warning-700);
+    --warn-wash: light-dark(#fef3d2, #3b2a0a);
+    --bad: light-dark(#b4324f, #ef8ba3);
+    --bad-wash: light-dark(var(--error-50), #3a1824);
+    --body-font: var(--sans);
+    --head-font: var(--sans);
+    --label-font: var(--sans);
+    --head-weight: 600;
+    --head-track: -0.025em;
+    --head-case: none;
+    --head-style: normal;
+    --label-case: none;
+    --label-track: 0;
+    --radius: 0.6rem;
+    /* Buttons, tags, bars, dots and step numbers: round, unless a feel squares them. */
+    --pill: 999px;
+    /* The thickness of a bar; charts drawn in HTML size their bars from it. */
+    --bar: 0.5rem;
+    --rule: 1px;
+    --shadow: 0 0 0 1px var(--line);
+    --size: 16px;
+    --flow: 1rem;
+    /* The gutter between cards in a grid or rail; tight, so a set reads as one. */
+    --gap: 0.5rem;
+    --pad: 1.1rem;
+    --col: 42rem;
+    --wide: 76rem;
+    --gutter: 1.25rem;
+    --page-top: clamp(1.5rem, 5vw, 3.5rem);
+
+    --tone: var(--ink-2);
+    --tone-wash: var(--fill);
+    --accent-wash: var(--wash);
+  }
+  /* The share widget's theme switch writes data-theme on <html>. */
+  :root[data-theme="light"] {
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+  }
+
+  /* ---------- feels ----------
+     minimal is the :root block above. Each feel below overrides only what
+     differs from it. The old names still work: calm draws as minimal, warm as
+     editorial, urgent, festive and crew as bold, ledger as dense. */
+
+  [data-feel="editorial"],
+  [data-feel="warm"] {
+    --ground: light-dark(#fcfbf9, #131110);
+    --paper: light-dark(#f6f4f0, #1d1a17);
+    --line: light-dark(#e7e3dd, #2c2824);
+    --fill: light-dark(#efece6, #27231f);
+    --accent: light-dark(#a3302a, #ec8f84);
+    --accent-ink: light-dark(#fff, #2a100d);
+    --accent-text: light-dark(#8c2822, #f0a499);
+    --wash: light-dark(#f9ecea, #2d1715);
+    --body-font: var(--serif);
+    --head-font: var(--serif);
+    --head-weight: 400;
+    --head-track: -0.015em;
+    --size: 17px;
+    --flow: 1.15rem;
+    --radius: 0.25rem;
+    --shadow: none;
+  }
+  [data-feel="bold"],
+  [data-feel="urgent"],
+  [data-feel="festive"],
+  [data-feel="crew"] {
+    --ink: light-dark(#0a0908, #fff);
+    --ink-2: light-dark(#292524, #e4ded9);
+    --muted: var(--gray-600);
+    --line-2: var(--ink);
+    --accent: light-dark(#ff5a1f, #ff7a45);
+    --accent-ink: #120a06;
+    --accent-text: light-dark(#c2410c, #ff9a6b);
+    --wash: light-dark(#ffeadf, #3a1d10);
+    --head-weight: 800;
+    --head-track: -0.045em;
+    --radius: 0;
+    --pill: 0;
+    --rule: 2px;
+    --size: 17px;
+    --shadow: 0 0 0 1.5px var(--ink);
+  }
+  [data-feel="dense"],
+  [data-feel="ledger"] {
+    --label-font: var(--mono);
+    --head-weight: 650;
+    --head-track: -0.015em;
+    --radius: 0.2rem;
+    --bar: 0.3rem;
+    --size: 14px;
+    --flow: 0.6rem;
+    --gap: 0.4rem;
+    --pad: 0.6rem;
+    --page-top: clamp(1rem, 3vw, 2rem);
+  }
+
+  /* ---------- layouts ----------
+     column, the default, is the :root widths above: one reading column.
+     wide is one wider column for rosters, schedules and big tables. Prose in
+     it keeps a reading width on the same left edge, and it prints landscape.
+     The earlier data-shape names still draw: card and read as column, sheet
+     and wall as wide. */
+
+  :is([data-layout="wide"], [data-shape="sheet"], [data-shape="wall"]) {
+    --col: 76rem;
+    --wide: 76rem;
+  }
+  :is([data-layout="wide"], [data-shape="sheet"], [data-shape="wall"])
+    :is(
+      body > :is(header, main, section, article, footer),
+      body > main > :is(section, article)
+    )
+    > :is(p, hgroup, h1, h2, h3, blockquote, dl, aside, ul, ol):not(
+      .flow,
+      .grid,
+      .rail,
+      .cols
+    ) {
+    max-width: 44rem;
+  }
+
+  /* ---------- tones: data-c and data-tone feed --tone to whatever uses it ---------- */
+
+  [data-c="1"] {
+    --tone: var(--c1);
+  }
+  [data-c="2"] {
+    --tone: var(--c2);
+  }
+  [data-c="3"] {
+    --tone: var(--c3);
+  }
+  [data-c="4"] {
+    --tone: var(--c4);
+  }
+  [data-c="5"] {
+    --tone: var(--c5);
+  }
+  [data-c="6"] {
+    --tone: var(--c6);
+  }
+  [data-c="7"] {
+    --tone: var(--c7);
+  }
+  [data-c="8"] {
+    --tone: var(--c8);
+  }
+  [data-c] {
+    --tone-wash: color-mix(in oklab, var(--tone) 14%, var(--paper));
+  }
+  [data-tone="accent"] {
+    --tone: var(--accent);
+    --tone-wash: var(--wash);
+  }
+  [data-tone="good"] {
+    --tone: var(--good);
+    --tone-wash: var(--good-wash);
+  }
+  [data-tone="warn"] {
+    --tone: var(--warn);
+    --tone-wash: var(--warn-wash);
+  }
+  [data-tone="bad"] {
+    --tone: var(--bad);
+    --tone-wash: var(--bad-wash);
+  }
+  [data-tone="muted"] {
+    --tone: var(--muted);
+    --tone-wash: var(--fill);
+  }
+
+  /* ---------- the page frame: a breakout grid ----------
+   body and every top-level header/main/section/footer share three widths:
+   col (reading), wide (.bleed, and dense modules on their own) and full (.full). */
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  html {
+    font-size: var(--size);
+    -webkit-text-size-adjust: 100%;
+    background: var(--ground);
+  }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--ground);
+    color: var(--ink);
+    font: 400 1rem/1.55 var(--body-font);
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    /* A word longer than its line, such as a path or an address, breaks
+       inside rather than running past the column. */
+    overflow-wrap: break-word;
+    display: grid;
+    align-content: start;
+    row-gap: calc(var(--flow) * 2);
+    padding-block: var(--page-top) 5rem;
+    grid-template-columns:
+      [full-start] minmax(var(--gutter), 1fr)
+      [wide-start] minmax(0, calc((var(--wide) - var(--col)) / 2))
+      [col-start] min(var(--col), 100% - 2 * var(--gutter)) [col-end]
+      minmax(0, calc((var(--wide) - var(--col)) / 2)) [wide-end]
+      minmax(var(--gutter), 1fr) [full-end];
+  }
+  body > *,
+  :is(body > :is(header, main, section, footer, article)) > * {
+    grid-column: col;
+    min-width: 0;
+  }
+  body > :is(header, main, section, footer, article) {
+    grid-column: full;
+    display: grid;
+    grid-template-columns: subgrid;
+    row-gap: var(--flow);
+    align-content: start;
+  }
+  /* A footer is often one bare line of text, which a subgrid would drop into the gutter. */
+  body > footer {
+    grid-column: col;
+    display: block;
+  }
+  body > footer > * + * {
+    margin-top: 0.5rem;
+  }
+  body > main {
+    row-gap: calc(var(--flow) * 2);
+  }
+  body > main > :is(section, article, header) {
+    grid-column: full;
+    display: grid;
+    grid-template-columns: subgrid;
+    row-gap: var(--flow);
+  }
+  body > main > :is(section, article, header) > * {
+    grid-column: col;
+    min-width: 0;
+  }
+  /* A top-level section that is itself a layout (.split, .grid...) is one
+     block in the column. */
+  body
+    > :is(header, main, section, footer, article):is(
+      .split,
+      .grid,
+      .rail,
+      .row,
+      .stack,
+      .cols
+    ) {
+    grid-column: col;
+  }
+  body
+    > :is(header, main, section, footer, article):is(
+      .split,
+      .grid,
+      .rail,
+      .row,
+      .stack,
+      .cols
+    )
+    > * {
+    grid-column: auto;
+  }
+  /* Everything sits in the column, so a page has one left edge. .bleed is
+     the deliberate way out, for a table or drawing that needs the room. */
+  .bleed {
+    grid-column: wide !important;
+  }
+  body > :is(header, main, section, footer, article).bleed > *,
+  body > main > :is(section, article).bleed > * {
+    grid-column: wide;
+  }
+  .full {
+    grid-column: full !important;
+  }
+  body > script,
+  body > style,
+  body > template {
+    display: none;
+  }
+  :is(
+      body,
+      body > :is(header, main, section, footer, article),
+      body > main > :is(section, article, header)
+    )
+    > * {
+    margin-block: 0;
+  }
+  :is(body > :is(main, section, article), body > main > :is(section, article))
+    > :is(h2, h3):not(:first-child) {
+    margin-top: calc(var(--flow) * 0.9);
+  }
+  /* A faint rule above each section that opens with its heading, inside the
+     column, so a long page scans as parts. */
+  :is(body, body > main)
+    > :is(section, article):not(
+      .hero,
+      .split,
+      .grid,
+      .rail,
+      .row,
+      .stack,
+      .cols
+    ):has(> h2)::before {
+    content: "";
+    grid-column: col;
+    height: 1px;
+    margin-bottom: calc(var(--flow) * 0.8);
+    background: color-mix(in oklab, var(--ink) 10%, transparent);
+  }
+  /* A heading sits nearer what it heads than what came before it. */
+  :is(body > :is(main, section, article), body > main > :is(section, article))
+    > :is(h2, h3, hgroup)
+    + * {
+    margin-top: calc(var(--flow) * -0.35);
+  }
+
+  /* ---------- plain elements, made good ---------- */
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--head-font);
+    font-weight: var(--head-weight);
+    letter-spacing: var(--head-track);
+    text-transform: var(--head-case);
+    font-style: var(--head-style);
+    color: var(--ink);
+    text-wrap: balance;
+    margin: 0;
+  }
+  h1 {
+    font-size: clamp(1.9rem, 1.25rem + 2.6vw, 2.85rem);
+    line-height: 1.1;
+  }
+  h2 {
+    font-size: clamp(1.25rem, 1.05rem + 0.7vw, 1.5rem);
+    line-height: 1.2;
+    margin-top: calc(var(--flow) * 0.75);
+  }
+  h3 {
+    font-size: 1.12rem;
+    line-height: 1.25;
+  }
+  h4,
+  .label {
+    font: 500 max(11px, 0.8rem)/1.3 var(--label-font);
+    text-transform: var(--label-case);
+    letter-spacing: var(--label-track);
+    color: var(--muted);
+    font-style: normal;
+  }
+  p,
+  li,
+  dd,
+  figcaption,
+  td {
+    text-wrap: pretty;
+  }
+  p {
+    margin: 0;
+  }
+  * + p,
+  * + ul,
+  * + ol,
+  * + dl,
+  * + pre,
+  * + table,
+  * + figure,
+  * + blockquote,
+  * + details,
+  * + .scroll {
+    margin-top: calc(var(--flow) * 0.7);
+  }
+  hgroup {
+    display: grid;
+    gap: 0.55rem;
+  }
+  /* The kicker is a quiet line of context in sentence case, in every feel. */
+  hgroup > p:first-child,
+  .kicker {
+    font: 500 max(11px, 0.88rem)/1.4 var(--sans);
+    color: var(--muted);
+    margin: 0;
+  }
+  hgroup > :is(h1, h2) + p,
+  .lede {
+    font-size: 1.16rem;
+    line-height: 1.5;
+    color: var(--ink-2);
+    max-width: 40em;
+    margin: 0;
+  }
+  a {
+    color: inherit;
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+    text-decoration-color: var(--line-2);
+  }
+  a:hover {
+    text-decoration-color: currentColor;
+  }
+  strong,
+  b {
+    font-weight: 650;
+  }
+  small,
+  .muted {
+    color: var(--muted);
+  }
+  small {
+    font-size: 0.86em;
+  }
+  mark {
+    background: light-dark(#fbefc0, #3a2f10);
+    color: inherit;
+    padding: 0 0.15em;
+    border-radius: 3px;
+  }
+  mark:is([data-tone], [data-c]) {
+    background: var(--tone-wash);
+  }
+  ul,
+  ol {
+    padding-left: 1.25em;
+    margin-bottom: 0;
+  }
+  li + li {
+    margin-top: 0.3em;
+  }
+  li::marker {
+    color: var(--muted);
+  }
+  hr {
+    border: 0;
+    border-top: var(--rule) solid var(--line);
+    margin: var(--flow) 0;
+    width: 100%;
+  }
+  code,
+  kbd,
+  samp {
+    font-family: var(--mono);
+    font-size: 0.88em;
+    font-variant-ligatures: none;
+  }
+  :not(pre) > code {
+    background: var(--fill);
+    padding: 0.1em 0.35em;
+    border-radius: 4px;
+  }
+  /* An identifier in a table cell breaks anywhere, so one long name cannot hold its column wider than a phone. */
+  :is(td, th) code {
+    overflow-wrap: anywhere;
+  }
+  kbd {
+    border: 1px solid var(--line-2);
+    border-bottom-width: 2px;
+    padding: 0 0.35em;
+    border-radius: 4px;
+    background: var(--paper);
+  }
+  /* Code and terminal output sit on a quiet surface that follows the theme
+     and the feel. Lines wrap unless the block says data-wrap="off".
+     foundation.js puts each pre in a .code frame: data-file="path" becomes
+     the file's bar above it, and a copy icon shows while the pointer is over
+     the block. highlight.js colors a <code class="language-x"> inside one. */
+  pre,
+  .code {
+    --code-ground: color-mix(in oklab, var(--fill) 50%, var(--ground));
+    background: var(--code-ground);
+    border: 1px solid var(--line);
+    border-radius: calc(var(--radius) * 0.8);
+  }
+  pre {
+    color: var(--ink);
+    padding: 0.85rem 1rem;
+    font: 0.82rem/1.65 var(--mono);
+    font-variant-ligatures: none;
+    tab-size: 2;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    overflow-x: auto;
+    /* Never vertically: a horizontal scrollbar would leave the block
+       scrollable down by its own height, and the wheel would stop here. */
+    overflow-y: hidden;
+    scrollbar-color: var(--line-2) transparent;
+  }
+  pre[data-wrap="off"] {
+    white-space: pre;
+    overflow-wrap: normal;
+  }
+  /* As wide as its longest line needs, from the reading width up to the room
+     there is, so a short block does not run the width of a wide page. */
+  .code {
+    position: relative;
+    overflow: hidden;
+    width: fit-content;
+    min-width: min(100%, 44rem);
+    max-width: 100%;
+    justify-self: start;
+  }
+  * + .code {
+    margin-top: calc(var(--flow) * 0.7);
+  }
+  .code > pre {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  /* The file's bar: a document glyph, the folders in gray, the name in ink. */
+  .code-file {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.45rem 2.6rem 0.45rem 0.85rem;
+    border-bottom: 1px solid var(--line);
+    background: color-mix(in oklab, var(--fill) 85%, var(--ground));
+    color: var(--muted);
+    font: 0.76rem/1.4 var(--mono);
+    font-variant-ligatures: none;
+  }
+  .code-file::before {
+    content: "";
+    flex: none;
+    width: 0.85rem;
+    height: 0.85rem;
+    background: currentColor;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.25 1.75h-4.5c-.83 0-1.5.67-1.5 1.5v9.5c0 .83.67 1.5 1.5 1.5h6.5c.83 0 1.5-.67 1.5-1.5v-7.5z'/%3E%3Cpath d='M9.25 1.75v3.5h3.5'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+  }
+  .code-file > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .code-file b {
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .code-copy {
+    position: absolute;
+    top: 0.3rem;
+    right: 0.3rem;
+    display: grid;
+    place-items: center;
+    width: 1.7rem;
+    height: 1.7rem;
+    padding: 0;
+    border: 0;
+    border-radius: calc(var(--radius) * 0.5);
+    background: none;
+    color: var(--muted);
+    opacity: 0;
+    transition: opacity 120ms ease;
+  }
+  .code:hover > .code-copy,
+  .code-copy:focus-visible {
+    opacity: 1;
+  }
+  .code-copy:hover {
+    background: color-mix(in oklab, var(--ink) 9%, transparent);
+    color: var(--ink);
+  }
+  .code-copy svg {
+    width: 0.95rem;
+    height: 0.95rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  /* A touch screen has no hover to show it on. */
+  @media (hover: none) {
+    .code-copy {
+      display: none;
+    }
+  }
+  /* highlight.js tokens, a pair per theme. */
+  .hljs-comment,
+  .hljs-quote {
+    color: var(--muted);
+    font-style: italic;
+  }
+  .hljs-keyword,
+  .hljs-selector-tag,
+  .hljs-selector-pseudo,
+  .hljs-doctag {
+    color: light-dark(#4f46e5, #a5a6f8);
+  }
+  .hljs-built_in,
+  .hljs-type,
+  .hljs-literal {
+    color: light-dark(#7e22ce, #c99bfc);
+  }
+  .hljs-string,
+  .hljs-regexp,
+  .hljs-addition,
+  .hljs-template-tag {
+    color: light-dark(#4d7c0f, #a8d45e);
+  }
+  .hljs-number,
+  .hljs-attr,
+  .hljs-attribute,
+  .hljs-symbol,
+  .hljs-meta,
+  .hljs-variable.language_ {
+    color: light-dark(#a16207, #e6b95a);
+  }
+  .hljs-title,
+  .hljs-name,
+  .hljs-section,
+  .hljs-selector-id,
+  .hljs-selector-class {
+    color: light-dark(#0369a1, #6cbdea);
+  }
+  .hljs-deletion {
+    color: light-dark(#b4324f, #ef8ba3);
+  }
+  /* Terminal output marked by hand: <span data-tone="bad">. */
+  pre :is([data-tone], [data-c]) {
+    color: var(--tone);
+  }
+  .hljs-emphasis {
+    font-style: italic;
+  }
+  .hljs-strong {
+    font-weight: 600;
+  }
+  blockquote {
+    margin-inline: 0;
+    padding-left: 1rem;
+    border-left: 2px solid var(--line-2);
+    font-family: var(--serif);
+    font-size: 1.08rem;
+    color: var(--ink-2);
+  }
+  blockquote:is([data-tone], [data-c]) {
+    border-left-color: var(--tone);
+  }
+  figure {
+    margin-inline: 0;
+  }
+  figcaption {
+    font-size: 0.86rem;
+    color: var(--muted);
+    margin-top: 0.5rem;
+  }
+  /* Element defaults sit in :where(), weightless, so any rule naming a class outranks them
+     wherever it falls in this file. */
+  :where(img, svg, video, canvas) {
+    max-width: 100%;
+    height: auto;
+  }
+  img {
+    display: block;
+    border-radius: calc(var(--radius) * 0.6);
+  }
+  :where(svg) {
+    overflow: visible;
+  }
+  /* dt/dd pairs may be grouped in a <div> (valid HTML); the group must not become one grid cell. */
+  dl {
+    display: grid;
+    grid-template-columns: fit-content(40%) minmax(0, 1fr);
+    gap: 0.4rem 1.2rem;
+    margin-bottom: 0;
+  }
+  dl > div {
+    display: contents;
+  }
+  dt,
+  dd {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  dt {
+    color: var(--muted);
+    font-size: 0.9em;
+  }
+  dd {
+    margin: 0;
+  }
+  details {
+    border-top: 1px solid var(--line);
+    padding-top: 0.75rem;
+  }
+  details + details {
+    margin-top: 0.75rem;
+  }
+  /* Flowing text with the chevron hung beside its first line: as a flex box,
+     a link or a code in the summary would be an item of its own. */
+  summary {
+    position: relative;
+    padding-left: 0.9rem;
+    cursor: pointer;
+    font-weight: 600;
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary::before {
+    content: "";
+    position: absolute;
+    top: calc(0.5lh - 0.2rem);
+    left: 0;
+    width: 0.4rem;
+    height: 0.4rem;
+    border-right: 1.5px solid var(--muted);
+    border-bottom: 1.5px solid var(--muted);
+    rotate: -45deg;
+    transition: rotate 120ms ease;
+  }
+  details[open] > summary::before {
+    rotate: 45deg;
+  }
+  details[open] > summary {
+    margin-bottom: 0.6rem;
+  }
+  footer {
+    color: var(--muted);
+    font-size: 0.86rem;
+  }
+  /* :root raises this above the rule that zeroes margins on the page's top-level blocks. */
+  :root body > footer {
+    margin-top: var(--flow);
+    padding-top: calc(var(--flow) * 1.5);
+    border-top: 1px solid var(--line);
+  }
+  /* As wide as its columns need and no wider, so two short columns do not
+     sit a screen apart on a wide page. */
+  table {
+    width: auto;
+    justify-self: start;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+    font-size: 0.94rem;
+  }
+  th {
+    text-align: left;
+    font-weight: 650;
+    color: var(--ink);
+  }
+  /* Only column headers are labels; a row header (tbody th) reads as the row's name. */
+  :is(thead th, th[scope="col"]) {
+    font: 500 max(11px, 0.8rem)/1.3 var(--label-font);
+    text-transform: var(--label-case);
+    letter-spacing: var(--label-track);
+    color: var(--muted);
+    vertical-align: bottom;
+  }
+  th,
+  td {
+    padding: 0.5rem 0.9rem;
+    border-bottom: 1px solid var(--line);
+  }
+  td {
+    vertical-align: top;
+  }
+  :is(th, td):first-child {
+    padding-left: 0;
+  }
+  :is(th, td):last-child {
+    padding-right: 0;
+  }
+  thead th {
+    border-bottom: var(--rule) solid var(--line-2);
+  }
+  tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+  /* A toned cell or row is tinted, so a status or highlight is visible. */
+  :is(td, th):is([data-tone], [data-c]),
+  tr:is([data-tone], [data-c]) > :is(td, th) {
+    background: var(--tone-wash);
+  }
+  table:has(:is(tr, td, th):is([data-tone], [data-c]))
+    :is(th, td):is(:first-child, :last-child) {
+    padding-inline: 0.65rem;
+  }
+  caption {
+    caption-side: bottom;
+    text-align: left;
+    font-size: 0.86rem;
+    color: var(--muted);
+    padding-top: 0.5rem;
+  }
+  button,
+  .button {
+    font: 600 0.9rem/1 var(--body-font);
+    color: var(--ink);
+    background: var(--paper);
+    cursor: pointer;
+    border: 1px solid var(--line-2);
+    border-radius: var(--pill);
+    padding: 0.55rem 0.9rem;
+    text-decoration: none;
+    display: inline-flex;
+    gap: 0.4rem;
+    align-items: center;
+  }
+  button:hover,
+  .button:hover {
+    border-color: var(--ink);
+  }
+  :is(button, .button):is([aria-pressed="true"], .on, .primary) {
+    background: var(--tone);
+    color: var(--accent-ink);
+    border-color: var(--tone);
+  }
+  [data-c] :is(button, .button):is([aria-pressed="true"], .on),
+  :is(button, .button)[data-c]:is([aria-pressed="true"], .on) {
+    color: #fff;
+  }
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+    background: var(--paper);
+    border: 1px solid var(--line-2);
+    border-radius: calc(var(--radius) * 0.6);
+    padding: 0.45rem 0.6rem;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--accent) 25%, transparent);
+  }
+
+  /* ---------- layout primitives ---------- */
+
+  .stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
+  }
+  .stack > * {
+    margin: 0;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--gap);
+    align-items: center;
+  }
+  .row > * {
+    margin: 0;
+  }
+  .row.between {
+    justify-content: space-between;
+  }
+  .grid {
+    display: grid;
+    gap: var(--gap);
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(min(var(--min, 15rem), 100%), 1fr)
+    );
+  }
+  .grid > * {
+    margin: 0;
+    min-width: 0;
+  }
+  .split {
+    display: grid;
+    gap: calc(var(--gap) * 4);
+    grid-template-columns: minmax(0, 1fr) var(--side, 19rem);
+    align-items: start;
+  }
+  .split > * {
+    margin: 0;
+    min-width: 0;
+  }
+  .split.flip {
+    grid-template-columns: var(--side, 19rem) minmax(0, 1fr);
+  }
+  .rail {
+    display: grid;
+    gap: var(--gap);
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(min(var(--min, 14rem), 100%), 1fr)
+    );
+  }
+  .rail > * {
+    margin: 0;
+    min-width: 0;
+  }
+  .cols {
+    columns: var(--min, 16rem);
+    column-gap: calc(var(--gap) * 4);
+  }
+  .cols > * {
+    break-inside: avoid;
+  }
+  .panel {
+    background: var(--paper);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: var(--pad);
+  }
+  .inset {
+    background: var(--tone-wash);
+    border-radius: var(--radius);
+    padding: var(--pad);
+  }
+  .panel > * + *,
+  .inset > * + *,
+  aside > * + *,
+  li > * + *,
+  td > * + * {
+    margin-top: 0.5rem;
+  }
+  /* A panel with data-c or data-tone shows that color as a muted background. */
+  .panel:is([data-c], [data-tone]) {
+    background: var(--tone-wash);
+    box-shadow: none;
+  }
+  .hero {
+    margin-block: calc(var(--flow) * 0.5);
+  }
+  aside {
+    background: var(--tone-wash);
+    padding: 0.8rem 1rem;
+    border-radius: calc(var(--radius) * 0.6);
+    font-size: 0.95rem;
+  }
+  .scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .sticky {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--ground);
+    padding-block: 0.6rem;
+  }
+  .center {
+    text-align: center;
+    justify-items: center;
+  }
+
+  /* ---------- small pieces ---------- */
+
+  .stat {
+    display: grid;
+    gap: 0.2rem;
+    margin: 0;
+  }
+  /* A figure with its sentence: large, but always a step below the h1. */
+  .stat > :is(b, strong, data) {
+    font: var(--head-weight) clamp(1.9rem, 1.4rem + 1.6vw, 2.6rem)/1.05
+      var(--head-font);
+    letter-spacing: -0.03em;
+    color: var(--tone);
+    font-variant-numeric: tabular-nums;
+    font-style: var(--head-style);
+  }
+  .stat:not([data-tone], [data-c]) > :is(b, strong, data) {
+    color: var(--ink);
+  }
+  .stat > span,
+  .stat > small {
+    color: var(--ink-2);
+    font-size: 0.95rem;
+  }
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    font: 600 max(11px, 0.74rem)/1 var(--body-font);
+    padding: 0.3em 0.6em;
+    border-radius: var(--pill);
+    /* A tag is a label in its tone's own color, on a tint strong enough to show
+       against the ground in both themes; a dark ground needs about twice the
+       tint. Mixing the text toward ink darkens it on light grounds and
+       lightens it on dark ones. */
+    background: color-mix(
+      in oklab,
+      var(--tone) 16%,
+      light-dark(
+        var(--paper),
+        color-mix(in oklab, var(--tone) 22%, var(--paper))
+      )
+    );
+    color: color-mix(in oklab, var(--tone) 70%, var(--ink));
+    white-space: nowrap;
+  }
+  .dot::before {
+    content: "";
+    display: inline-block;
+    width: 0.62em;
+    height: 0.62em;
+    border-radius: var(--pill);
+    background: var(--tone);
+    margin-right: 0.4em;
+    vertical-align: 0.02em;
+  }
+  .bar {
+    --v: 50%;
+    display: block;
+    height: var(--bar);
+    border-radius: var(--pill);
+    background: var(--fill);
+    overflow: hidden;
+  }
+  /* An untoned bar is neutral, so data-tone="accent" (or any tone) on one bar stands out. */
+  .bar::before {
+    content: "";
+    display: block;
+    height: 100%;
+    width: var(--v);
+    background: var(--muted);
+    border-radius: inherit;
+  }
+  :is(.bar[data-tone], .bar[data-c], [data-tone] .bar, [data-c] .bar)::before {
+    background: var(--tone);
+  }
+  /* ul.bars: one row per item, label then .bar then value:
+     <li><span>Retries</span><span class="bar" style="--v:40%"></span><span class="n">12</span></li> */
+  ul.bars,
+  ul.lanes,
+  ul.legend {
+    list-style: none;
+    padding: 0;
+  }
+  ul.bars,
+  ul.lanes {
+    display: grid;
+    grid-template-columns: minmax(6rem, max-content) minmax(8rem, 1fr) auto;
+    gap: 0.55rem 0.9rem;
+    align-items: center;
+  }
+  :is(ul.bars, ul.lanes) > li {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: center;
+    margin: 0;
+  }
+  ul.bars .bar {
+    height: calc(var(--bar) * 1.3);
+  }
+  ul.bars > li > :last-child {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  /* ul.lanes: rows on one time axis. Each .lane holds <i> segments placed by
+     --at (start) and --w (length) as percents of the axis, so lanes line up;
+     a value after the lane is optional, and an li.axis row labels ticks. */
+  ul.lanes > li > :nth-child(3) {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .lane {
+    position: relative;
+    height: 1.25rem;
+    border-radius: min(4px, var(--radius));
+    background: var(--fill);
+  }
+  .lane > i {
+    position: absolute;
+    top: 0.2rem;
+    bottom: 0.2rem;
+    left: var(--at, 0%);
+    width: var(--w, 10%);
+    min-width: 2px;
+    border-radius: min(3px, var(--radius));
+    background: var(--tone, var(--muted));
+  }
+  ul.lanes > li.axis > .lane {
+    background: none;
+    height: 1rem;
+  }
+  ul.lanes > li.axis > .lane > b {
+    position: absolute;
+    left: var(--at, 0%);
+    transform: translateX(calc(var(--at, 0%) * -1));
+    font: 500 0.75rem/1 var(--body-font);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  @media (max-width: 520px) {
+    ul.bars {
+      grid-template-columns: 1fr auto;
+    }
+    ul.bars .bar {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+    ul.lanes {
+      grid-template-columns: 1fr auto;
+      row-gap: 0.25rem;
+    }
+    ul.lanes .lane {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+  }
+  /* ul.legend: a swatch per data-c or data-tone, in a row. */
+  ul.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.1rem;
+    font-size: 0.86rem;
+  }
+  ul.legend > li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0;
+  }
+  ul.legend > li::before {
+    content: "";
+    width: 0.8rem;
+    height: 0.8rem;
+    border-radius: min(3px, var(--radius));
+    background: var(--tone, var(--muted));
+  }
+  .n,
+  td.n,
+  th.n {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .mono {
+    font-family: var(--mono);
+    font-variant-ligatures: none;
+  }
+  ol.steps,
+  ol.letters {
+    list-style: none;
+    padding: 0;
+    counter-reset: s;
+    display: grid;
+    gap: calc(var(--flow) * 0.9);
+  }
+  /* An item is plain flowing text with its mark hung in the margin, as in
+     ul.ticks, so a link or a code in it wraps like any word. A grid would make
+     each of them a row of its own. */
+  :is(ol.steps, ol.letters) > li {
+    counter-increment: s;
+    position: relative;
+    padding-left: 2.8rem;
+    margin: 0;
+  }
+  :is(ol.steps, ol.letters) > li::before {
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+  :is(ol.steps, ol.letters) > li::before,
+  .key {
+    content: counter(s);
+    width: 1.75rem;
+    height: 1.75rem;
+    margin-top: -0.1rem;
+    border-radius: var(--pill);
+    display: grid;
+    place-items: center;
+    background: var(--tone-wash);
+    color: var(--ink);
+    font: 600 0.82rem/1 var(--body-font);
+    font-variant-numeric: tabular-nums;
+  }
+  ol.steps > li:is([data-tone], [data-c])::before {
+    color: var(--tone);
+  }
+  /* ol.letters: items keyed A, B, C so a reader can answer by letter, aloud or
+     in chat. .key is the same mark inline: <h2><span class="key">A</span>...</h2>. */
+  ol.letters > li::before {
+    content: counter(s, upper-alpha);
+  }
+  .key {
+    content: none;
+    display: inline-grid;
+    width: 1.6em;
+    height: 1.6em;
+    margin-right: 0.45em;
+    font-size: 0.75em;
+    vertical-align: 0.2em;
+  }
+  ul.plain,
+  ol.plain {
+    list-style: none;
+    padding: 0;
+  }
+  /* ul.ticks: a check mark per item, in --good, or the item's own data-tone;
+     data-tone="bad" draws a cross. ul.todo: an empty box per item, to tick. */
+  ul.ticks,
+  ul.todo {
+    list-style: none;
+    padding: 0;
+  }
+  :is(ul.ticks, ul.todo) > li {
+    padding-left: 1.7rem;
+    position: relative;
+  }
+  :is(ul.ticks, ul.todo) > li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.2em;
+    width: 1.05rem;
+    height: 1.05rem;
+  }
+  ul.ticks > li {
+    --mark: var(--good);
+  }
+  ul.ticks > li[data-tone] {
+    --mark: var(--tone);
+  }
+  ul.ticks > li::before {
+    background: var(--mark);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 8.5 3.25 3.25L13 5'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+  }
+  ul.ticks > li[data-tone="bad"]::before {
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='m4 4 8 8M12 4l-8 8'/%3E%3C/svg%3E");
+  }
+  ul.todo > li::before {
+    border: 1.5px solid var(--line-2);
+    border-radius: 4px;
+  }
+
+  /* A call path or pipeline: small boxes that wrap onto as many rows as they
+     need. foundation.js draws the connectors (a node on one box's edge, a fine
+     line, an arrowhead touching the next box, a loop down to the next row).
+     Each li is <b>name</b> then a short <span> note; a <code> in the name marks
+     an identifier; data-tone marks the box that matters. */
+  ol.flow {
+    --flow-gap: 2.25rem;
+    position: relative;
+    list-style: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), 1fr));
+    gap: 1.75rem var(--flow-gap);
+  }
+  ol.flow > li {
+    position: relative;
+    margin: 0;
+    padding: 0.6rem 0.75rem 0.65rem;
+    border: 1px solid var(--line);
+    border-radius: calc(var(--radius) * 0.7);
+    background: var(--paper);
+    font: 400 0.8rem/1.4 var(--sans);
+  }
+  ol.flow > li > b {
+    display: block;
+    font: 600 0.82rem/1.3 var(--sans);
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+  ol.flow > li > b code {
+    background: none;
+    padding: 0;
+    font-size: 0.92em;
+    font-weight: 500;
+  }
+  ol.flow > li > span {
+    display: block;
+    margin-top: 0.15rem;
+    color: var(--muted);
+  }
+  ol.flow > li:is([data-tone], [data-c]) {
+    border-color: transparent;
+    background: var(--tone-wash);
+  }
+  ol.flow > svg.flow-lines {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+    fill: none;
+    stroke: color-mix(in oklab, var(--muted) 75%, transparent);
+    stroke-width: 1.25;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  ol.flow > svg.flow-lines circle {
+    fill: color-mix(in oklab, var(--muted) 75%, transparent);
+    stroke: none;
+  }
+  /* With no script, and on paper, a plain arrow sits in the gap. */
+  ol.flow:not(.drawn) > li + li::before {
+    content: "\2192";
+    position: absolute;
+    left: calc(var(--flow-gap) * -0.5);
+    top: 50%;
+    translate: -50% -50%;
+    color: var(--muted);
+  }
+
+  /* SVG drawn by hand: data-c / data-tone fill a shape; .outline strokes it. */
+  /* Colors set on the svg, not on its shapes, so a fill= or font-size= written
+   on a shape still wins: CSS rules outrank SVG presentation attributes. */
+  :where(svg:not([fill])) {
+    fill: var(--ink);
+  }
+  :where(svg) {
+    font-family: var(--body-font);
+  }
+  svg [data-c],
+  svg [data-tone] {
+    fill: var(--tone);
+  }
+  svg .outline {
+    fill: none;
+    stroke: var(--tone, var(--ink));
+  }
+  svg .ink {
+    fill: var(--ink);
+  }
+  svg .muted {
+    fill: var(--muted);
+  }
+  svg .paper {
+    fill: var(--paper);
+  }
+  svg .ground {
+    fill: var(--ground);
+  }
+  svg .wash {
+    fill: var(--tone-wash);
+  }
+  svg .line {
+    fill: none;
+    stroke: var(--line-2);
+  }
+  svg .faint {
+    fill: none;
+    stroke: var(--line);
+  }
+  /* A line or polyline has no inside, so the fill classes color its stroke. */
+  svg :is(line, polyline):is([data-c], [data-tone]) {
+    fill: none;
+    stroke: var(--tone);
+  }
+  svg :is(line, polyline).ink {
+    fill: none;
+    stroke: var(--ink);
+  }
+  svg :is(line, polyline).muted {
+    fill: none;
+    stroke: var(--muted);
+  }
+
+  /* "Show me my part": data-who on things, buttons with data-show-who. */
+  .dim {
+    opacity: 0.22;
+    filter: grayscale(0.7);
+    transition: opacity 0.2s;
+  }
+  svg .dim {
+    opacity: 0.15;
+  }
+  .match {
+    transition: opacity 0.2s;
+  }
+  .today {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  /* Devices: each is a container, so its own container queries pick its phone layout. */
+  .dv {
+    container-type: inline-size;
+    min-width: 0;
+    max-width: 100%;
+    margin-inline: 0;
+  }
+  [data-device] {
+    min-width: 0;
+    max-width: 100%;
+  }
+  /* A link's first word, with its site's icon painted in the padding before
+     it. A line may break before or after an image, but never at the edge of
+     padding, so the icon stays with the word and with a "(" in front. */
+  .site-icon {
+    padding-left: calc(0.8em + min(0.3em, 10px));
+    background: var(--site-icon) left center / 0.8em no-repeat;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  @media print {
+    .site-icon {
+      background-image: var(--site-icon-print, var(--site-icon));
+    }
+  }
+
+  /* Pictures side by side. .frames: a numbered contact sheet whose cells are
+     one shape (--ratio, 3/2 unless set), each picture letterboxed, never
+     cropped. .pair: two or three at their own shapes, stacked on phones. */
+  .frames {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+    gap: 1.25rem;
+    counter-reset: frame;
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr));
+    gap: 1.25rem;
+    align-items: start;
+  }
+  :is(.frames, .pair) > figure {
+    margin: 0;
+    min-width: 0;
+  }
+  .frames > figure {
+    counter-increment: frame;
+  }
+  .frames > figure > img {
+    width: 100%;
+    aspect-ratio: var(--ratio, 3 / 2);
+    object-fit: contain;
+    background: var(--paper);
+    border: 1px solid var(--line);
+  }
+  figure > img,
+  .pinned > img {
+    border: 1px solid var(--line);
+  }
+  video {
+    display: block;
+    width: 100%;
+    border-radius: calc(var(--radius) * 0.6);
+    border: 1px solid var(--line);
+    background: var(--fill);
+  }
+  audio {
+    display: block;
+    width: 100%;
+  }
+  /* .chapters: buttons with data-at="1:05" under a video; foundation.js seeks
+     the video in the same figure (or data-video="id") and marks the chapter playing. */
+  .chapters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.6rem;
+    padding: 0;
+    list-style: none;
+  }
+  .chapters button {
+    font-size: 0.82rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* .pinned: a picture with numbered pins at --x/--y percent of its box, keyed
+     by an ol.pins list beside or under it. */
+  .pinned {
+    position: relative;
+    display: block;
+    margin: 0;
+  }
+  .pinned > img {
+    width: 100%;
+  }
+  .pin,
+  ol.pins > li::before {
+    display: inline-grid;
+    place-items: center;
+    width: 1.6rem;
+    height: 1.6rem;
+    border-radius: var(--pill);
+    background: var(--ink);
+    color: var(--paper);
+    font: 700 0.8rem/1 var(--body-font);
+  }
+  .pinned > .pin {
+    position: absolute;
+    left: var(--x, 50%);
+    top: var(--y, 50%);
+    transform: translate(-50%, -50%);
+    box-shadow: 0 0 0 3px var(--paper);
+    pointer-events: none;
+  }
+  ol.pins {
+    list-style: none;
+    padding: 0;
+    counter-reset: pin;
+    display: grid;
+    gap: 0.5rem;
+  }
+  ol.pins > li {
+    counter-increment: pin;
+    position: relative;
+    padding-left: 2.2rem;
+    margin: 0;
+  }
+  ol.pins > li::before {
+    content: counter(pin);
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+  .frames > figure > figcaption::before {
+    content: counter(frame);
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.35rem;
+    height: 1.35rem;
+    margin-right: 0.45rem;
+    border-radius: var(--pill);
+    background: var(--fill);
+    color: var(--ink);
+    font: 600 0.75rem/1 var(--body-font);
+    vertical-align: 0.1em;
+  }
+
+  /* The picture viewer foundation.js opens; dark in either theme. */
+  img.zoomable {
+    cursor: zoom-in;
+  }
+  img.zoomable:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  dialog.viewer {
+    width: 100vw;
+    height: 100vh;
+    max-width: 100vw;
+    max-height: 100vh;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    overflow: auto;
+    overscroll-behavior: contain;
+    color: #e7e5e4;
+  }
+  dialog.viewer::backdrop {
+    background: rgb(12 10 9 / 0.94);
+  }
+  dialog.viewer figure {
+    box-sizing: border-box;
+    min-height: 100%;
+    margin: 0;
+    padding: 3.5rem 4.5rem 1.25rem;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+  }
+  dialog.viewer figure:focus {
+    outline: none;
+  }
+  dialog.viewer img {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: calc(100vh - 7rem);
+    border-radius: calc(var(--radius) * 0.6);
+    cursor: zoom-out;
+  }
+  dialog.viewer img.tall {
+    max-height: none;
+  }
+  dialog.viewer figcaption {
+    max-width: 60ch;
+    margin-top: 0.75rem;
+    color: inherit;
+    text-align: center;
+    font-size: 0.9rem;
+  }
+  .viewer-count {
+    margin-right: 0.6em;
+    opacity: 0.7;
+    font-variant-numeric: tabular-nums;
+  }
+  dialog.viewer button {
+    position: fixed;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.14);
+    color: #fff;
+    cursor: pointer;
+  }
+  dialog.viewer button:hover {
+    background: rgb(255 255 255 / 0.26);
+  }
+  dialog.viewer button svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .viewer-prev {
+    left: 0.75rem;
+    top: calc(50% - 1.375rem);
+  }
+  .viewer-next {
+    right: 0.75rem;
+    top: calc(50% - 1.375rem);
+  }
+  .viewer-close {
+    right: 0.75rem;
+    top: 0.75rem;
+  }
+  dialog.viewer.single :is(.viewer-prev, .viewer-next) {
+    display: none;
+  }
+  @media (max-width: 640px) {
+    dialog.viewer figure {
+      padding: 3.5rem 0.5rem 4.5rem;
+    }
+    :is(.viewer-prev, .viewer-next) {
+      top: auto;
+      bottom: 0.75rem;
+    }
+  }
+
+  /* ---------- feel details: the few things a token cannot set ---------- */
+
+  :is([data-feel="editorial"], [data-feel="warm"]) body {
+    line-height: 1.65;
+  }
+  :is(
+      [data-feel="bold"],
+      [data-feel="urgent"],
+      [data-feel="festive"],
+      [data-feel="crew"]
+    )
+    h1 {
+    font-size: clamp(2.1rem, 1rem + 4.6vw, 4.4rem);
+    line-height: 1;
+  }
+  :is([data-feel="dense"], [data-feel="ledger"]) body {
+    line-height: 1.45;
+  }
+  :is([data-feel="dense"], [data-feel="ledger"]) :is(th, td) {
+    padding-block: 0.3rem;
+  }
+  :is([data-feel="dense"], [data-feel="ledger"]) h1 {
+    font-size: clamp(1.35rem, 1.1rem + 0.9vw, 1.75rem);
+    line-height: 1.15;
+  }
+  :is([data-feel="dense"], [data-feel="ledger"]) h2 {
+    font-size: 1.3rem;
+  }
+  :is([data-feel="dense"], [data-feel="ledger"]) h3 {
+    font-size: 1.05rem;
+  }
+  :is([data-feel="dense"], [data-feel="ledger"]) .lede {
+    font-size: 1rem;
+  }
+  :is([data-feel="dense"], [data-feel="ledger"]) hgroup > :is(h1, h2) + p {
+    font-size: 1rem;
+  }
+  :is([data-feel="dense"], [data-feel="ledger"]) .stat > :is(b, strong, data) {
+    font-size: 1.5rem;
+    letter-spacing: -0.02em;
+  }
+  :is([data-feel="dense"], [data-feel="ledger"]) .stat > :is(span, small) {
+    font-size: 0.85rem;
+  }
+  :is([data-feel="dense"], [data-feel="ledger"]) ol.flow {
+    --flow-gap: 1.6rem;
+    row-gap: 1.25rem;
+  }
+  :is([data-feel="dense"], [data-feel="ledger"]) ol.flow > li {
+    padding: 0.35rem 0.5rem 0.4rem;
+    font-size: 0.76rem;
+  }
+  :is([data-feel="dense"], [data-feel="ledger"]) ol.flow > li > b {
+    font-size: 0.78rem;
+  }
+  :is([data-feel="dense"], [data-feel="ledger"]) ol.steps > li::before {
+    width: 1.35rem;
+    height: 1.35rem;
+    font-size: 0.72rem;
+  }
+
+  /* ---------- phone: re-flow, not squeeze ---------- */
+
+  @media not (max-width: 40rem) {
+    .phone-only {
+      display: none !important;
+    }
+  }
+  @media (max-width: 40rem) {
+    :root {
+      --gutter: 1rem;
+      --pad: 0.95rem;
+    }
+    /* A dense feel (15px) is for wide screens and paper; a phone keeps
+     16px, so the rem sizes inside devices never fall under 11px. */
+    html {
+      font-size: max(var(--size), 16px);
+    }
+    .wide-only {
+      display: none !important;
+    }
+    th,
+    td {
+      padding-inline: 0.65rem;
+    }
+    .split,
+    .split.flip {
+      grid-template-columns: 1fr;
+    }
+    .rail {
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      padding-bottom: 0.4rem;
+      margin-inline: calc(-1 * var(--gutter));
+      padding-inline: var(--gutter);
+      scroll-padding-inline: var(--gutter);
+    }
+    .rail > * {
+      flex: 0 0 84%;
+      scroll-snap-align: start;
+    }
+    table.cards thead {
+      display: none;
+    }
+    table.cards,
+    table.cards tbody,
+    table.cards tr,
+    table.cards td {
+      display: block;
+      width: 100%;
+    }
+    table.cards tr {
+      padding: 0.7rem 0;
+      border-bottom: 1px solid var(--line);
+    }
+    table.cards td {
+      border: 0;
+      padding: 0.1rem 0;
+      text-align: left;
+    }
+    table.cards td[data-label]::before {
+      content: attr(data-label) "  ";
+      color: var(--muted);
+      font-size: 0.8em;
+    }
+    table.cards td:first-child {
+      font-weight: 650;
+    }
+    table.cards td:empty {
+      display: none;
+    }
+    dl {
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+    dd + dt {
+      margin-top: 0.5rem;
+    }
+    :root {
+      --page-top: 1.25rem;
+    }
+  }
+
+  /* ---------- print: paper has one theme ---------- */
+
+  @media screen {
+    .print-only {
+      display: none !important;
+    }
+  }
+  @page {
+    margin: 0.5in;
+  }
+  @page landscape {
+    size: landscape;
+  }
+  @media print {
+    :root {
+      color-scheme: only light !important;
+      --size: 12px;
+    }
+    html,
+    body {
+      background: #fff !important;
+    }
+    body {
+      padding: 0;
+      row-gap: 0.9rem;
+    }
+    :is([data-layout="wide"], [data-shape="sheet"], [data-shape="wall"]) body,
+    .print-landscape {
+      page: landscape;
+    }
+    .screen-only,
+    button:not(.keep),
+    .sticky:empty,
+    ol.flow > svg.flow-lines {
+      display: none !important;
+    }
+    ol.flow > li + li::before {
+      content: "\2192";
+      position: absolute;
+      left: calc(var(--flow-gap) * -0.5);
+      top: 50%;
+      translate: -50% -50%;
+      color: var(--muted);
+    }
+    pre {
+      white-space: pre-wrap !important;
+    }
+    .sticky {
+      position: static;
+    }
+    .rail {
+      display: grid !important;
+      grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    }
+    .phone-only {
+      display: none !important;
+    }
+    .panel,
+    .inset,
+    aside,
+    figure,
+    tr,
+    li,
+    .stat,
+    .avoid-break {
+      break-inside: avoid;
+    }
+    h2,
+    h3 {
+      break-after: avoid;
+    }
+    .panel {
+      box-shadow: 0 0 0 1px #d7d3d0;
+    }
+    .dim {
+      opacity: 1;
+      filter: none;
+    }
+    .today {
+      outline: none;
+    }
+    details::details-content {
+      content-visibility: visible;
+      display: block;
+    }
+    a {
+      color: inherit;
+    }
+    .page-break {
+      break-before: page;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+}
+
+</style>
+<script>
+// foundation.js: the few behaviors every page gets, all opt-in by attribute.
+//   data-show-who="maya"   a button that dims everything not marked data-who~="maya"
+//   data-copy="#id"        a button that copies that element's text (or the literal value)
+//   data-date="2026-10-13" gets class "today" on that date, in the reader's clock
+//   .chapters [data-at="1:05"] buttons that seek the figure's video, the playing one pressed
+//   <pre>                  a copy icon while the pointer is over it; data-file="path" puts the file's bar above it
+//   <code class="language-ts"> inside a pre is highlighted, once page.mjs's highlight.js loads
+//   <img> in a figure or on its own line, shown smaller than it is: opens full size,
+//                          the arrow keys step through the rest; data-gallery="off" opts one out
+// Plus the house contracts: the theme switch the share widget calls, and the
+// page as written, kept for the share widget before any script changes it.
+(function () {
+  const root = document.documentElement;
+  const KEY = "instrument:theme";
+  const theme = () => {
+    const s = getComputedStyle(root).colorScheme;
+    if (!s.includes("dark")) return "light";
+    if (!s.includes("light")) return "dark";
+    return matchMedia("(prefers-color-scheme: dark)").matches
+      ? "dark"
+      : "light";
+  };
+  const announce = () =>
+    document.dispatchEvent(
+      new CustomEvent("instrument:theme", { detail: theme() }),
+    );
+  window.__instrumentTheme = (choice) => {
+    if (choice !== undefined) {
+      if (choice) root.dataset.theme = choice;
+      else delete root.dataset.theme;
+      try {
+        choice
+          ? localStorage.setItem(KEY, choice)
+          : localStorage.removeItem(KEY);
+      } catch {}
+      announce();
+    }
+    return theme();
+  };
+  try {
+    const k = localStorage.getItem(KEY);
+    if (k === "light" || k === "dark") root.dataset.theme = k;
+  } catch {}
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+    if (!root.dataset.theme) announce();
+  });
+
+  // The page as its file has it, for the share widget. page.mjs places a
+  // one-line script calling this before each of the page's own scripts and
+  // before </body>. Each call copies what was parsed since the last one, each
+  // node into its place, before any script can change it.
+  let copy, live, held;
+  // Clones a node whose subtree holds `to` as an open shell, copying its
+  // children up to `to`. Returns the clone of `to`.
+  const into = (n, parent, to) => {
+    if (n === to) return parent.appendChild(n.cloneNode(true));
+    const shell = parent.appendChild(n.cloneNode(false));
+    for (const c of n.childNodes) {
+      if (c === to || c.contains(to)) return into(c, shell, to);
+      shell.append(c.cloneNode(true));
+    }
+  };
+  // Copies what follows the last call in document order, up to `to` (or to
+  // the end of the body when `to` is null).
+  const take = (to) => {
+    for (
+      let from = live, at = held;
+      from && at && from !== document.body;
+      from = from.parentNode, at = at.parentNode
+    )
+      for (let n = from.nextSibling; n; n = n.nextSibling) {
+        if (to && (n === to || n.contains(to)))
+          return into(n, at.parentNode, to);
+        at.parentNode.append(n.cloneNode(true));
+      }
+  };
+  window.__instrumentSnap = (here) => {
+    // An SVG script has no currentScript.
+    if (!here) return;
+    if (copy) held = take(here);
+    else {
+      copy = root.cloneNode(true);
+      delete copy.dataset.theme;
+      held = copy.querySelector("script[data-snap]");
+      document.addEventListener("DOMContentLoaded", () => {
+        take(null);
+        window.__instrumentSource = "<!doctype html>\n" + copy.outerHTML;
+      });
+    }
+    live = here;
+  };
+
+  const ready = (fn) =>
+    document.readyState === "loading"
+      ? document.addEventListener("DOMContentLoaded", fn)
+      : fn();
+  ready(() => {
+    // Card tables: on a phone each cell shows its column's label, read from
+    // the header row (a th's own data-label is a shorter form). A cell that
+    // names its own keeps it.
+    for (const table of document.querySelectorAll("table.cards")) {
+      const first = table.rows[0];
+      const head =
+        table.tHead?.rows[0] ??
+        ([...(first?.cells ?? [])].every((c) => c.tagName === "TH")
+          ? first
+          : null);
+      if (!head) continue;
+      const labels = [];
+      for (const th of head.cells)
+        for (let k = 0; k < th.colSpan; k++)
+          labels.push((th.dataset.label ?? th.textContent).trim());
+      for (const body of table.tBodies)
+        for (const row of body.rows) {
+          let col = 0;
+          for (const cell of row.cells) {
+            if (
+              cell.tagName === "TD" &&
+              !cell.hasAttribute("data-label") &&
+              labels[col]
+            )
+              cell.dataset.label = labels[col];
+            col += cell.colSpan;
+          }
+        }
+    }
+
+    // Show me my part.
+    const whoButtons = [...document.querySelectorAll("[data-show-who]")];
+    const show = (who) => {
+      for (const b of whoButtons)
+        b.setAttribute(
+          "aria-pressed",
+          String(b.dataset.showWho === who && !!who),
+        );
+      for (const el of document.querySelectorAll("[data-who]")) {
+        const hit = who && el.dataset.who.split(/\s+/).includes(who);
+        el.classList.toggle("match", !!hit);
+        el.classList.toggle("dim", !!who && !hit && el.dataset.who !== "all");
+      }
+      if (who) root.dataset.showing = who;
+      else delete root.dataset.showing;
+      history.replaceState(
+        null,
+        "",
+        who ? "#who=" + who : location.pathname + location.search,
+      );
+    };
+    for (const b of whoButtons)
+      b.addEventListener("click", () =>
+        show(
+          b.getAttribute("aria-pressed") === "true" ? "" : b.dataset.showWho,
+        ),
+      );
+    const fromHash = location.hash.match(/^#who=([\w-]+)/);
+    if (fromHash) show(fromHash[1]);
+
+    // Copy.
+    const copyText = async (text) => {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        // Not every engine grants the clipboard API to a file:// page.
+        const ta = document.body.appendChild(
+          document.createElement("textarea"),
+        );
+        ta.value = text;
+        ta.style.cssText = "position:fixed;top:0;opacity:0";
+        ta.select();
+        const ok = document.execCommand("copy");
+        ta.remove();
+        return ok;
+      }
+    };
+    for (const b of document.querySelectorAll("[data-copy]")) {
+      b.addEventListener("click", async () => {
+        const v = b.dataset.copy;
+        const target = v.startsWith("#") ? document.querySelector(v) : null;
+        if (!(await copyText(target ? target.innerText.trim() : v))) return;
+        const was = b.innerHTML;
+        b.textContent = "Copied";
+        setTimeout(() => (b.innerHTML = was), 1400);
+      });
+    }
+
+    // Code blocks: each pre in a frame, the file it came from in a bar above
+    // it, a copy icon over its corner.
+    const ICON = {
+      copy: '<path d="M5.5 5.5V3.25c0-.97.78-1.75 1.75-1.75h5.5c.97 0 1.75.78 1.75 1.75v5.5c0 .97-.78 1.75-1.75 1.75H10.5"/><rect x="1.5" y="5.5" width="9" height="9" rx="1.75"/>',
+      check: '<path d="m3 8.5 3.25 3.25L13 5"/>',
+    };
+    const icon = (name) =>
+      `<svg viewBox="0 0 16 16" aria-hidden="true">${ICON[name]}</svg>`;
+    for (const pre of document.querySelectorAll("pre")) {
+      if (pre.closest(".code, [data-zoom], svg")) continue;
+      const block = document.createElement("div");
+      block.className = "code";
+      pre.replaceWith(block);
+      if (pre.dataset.file) {
+        const path = pre.dataset.file;
+        const cut = path.lastIndexOf("/") + 1;
+        const file = document.createElement("div");
+        file.className = "code-file";
+        const name = document.createElement("b");
+        name.textContent = path.slice(cut);
+        const words = document.createElement("span");
+        words.append(path.slice(0, cut), name);
+        file.append(words);
+        block.append(file);
+      }
+      block.append(pre);
+      const copy = document.createElement("button");
+      copy.type = "button";
+      copy.className = "code-copy";
+      copy.title = "Copy";
+      copy.setAttribute("aria-label", "Copy");
+      copy.innerHTML = icon("copy");
+      let settle;
+      copy.addEventListener("click", async () => {
+        if (!(await copyText(pre.textContent.replace(/\s+$/, "")))) return;
+        copy.innerHTML = icon("check");
+        clearTimeout(settle);
+        settle = setTimeout(() => (copy.innerHTML = icon("copy")), 1600);
+      });
+      block.append(copy);
+    }
+
+    // Highlighting. A block with markup of its own was marked by hand and stays as written.
+    const code = [
+      ...document.querySelectorAll("pre > code[class*='language-']"),
+    ].filter((el) => !el.children.length);
+    const highlight = () => {
+      if (!window.hljs) return;
+      window.hljs.configure({ ignoreUnescapedHTML: true });
+      for (const el of code) window.hljs.highlightElement(el);
+    };
+    if (code.length) {
+      if (window.hljs) highlight();
+      else
+        document
+          .querySelector("script[data-highlight]")
+          ?.addEventListener("load", highlight);
+    }
+
+    // Flow connectors: a node on one box's edge, a fine line, an arrowhead that
+    // touches the next box. Where the next box starts a new row, the line drops
+    // from the bottom of one box, runs along the gap and turns down into the next.
+    const NS = "http://www.w3.org/2000/svg";
+    const drawFlow = (ol) => {
+      ol.querySelector(":scope > svg.flow-lines")?.remove();
+      const boxes = [...ol.children].filter((el) => el.tagName === "LI");
+      if (boxes.length < 2 || !ol.offsetParent) return;
+      const o = ol.getBoundingClientRect();
+      const r = boxes.map((li) => {
+        const b = li.getBoundingClientRect();
+        return {
+          l: b.left - o.left,
+          r: b.right - o.left,
+          t: b.top - o.top,
+          b: b.bottom - o.top,
+          cx: (b.left + b.right) / 2 - o.left,
+          cy: (b.top + b.bottom) / 2 - o.top,
+        };
+      });
+      let d = "";
+      const dots = [];
+      for (let i = 1; i < r.length; i++) {
+        const a = r[i - 1];
+        const b = r[i];
+        if (b.t < a.b - 2 && b.l >= a.r - 2) {
+          const y = a.cy;
+          d += `M${a.r} ${y}H${b.l}M${b.l - 5} ${y - 3.5}L${b.l} ${y}L${b.l - 5} ${y + 3.5}`;
+          dots.push([a.r, y]);
+        } else {
+          const mid = (a.b + b.t) / 2;
+          const turn = Math.min(
+            10,
+            (b.t - a.b) / 2 - 1,
+            Math.abs(b.cx - a.cx) / 2,
+          );
+          const s = Math.sign(b.cx - a.cx);
+          d += `M${a.cx} ${a.b}`;
+          d += s
+            ? `V${mid - turn}Q${a.cx} ${mid} ${a.cx + s * turn} ${mid}H${b.cx - s * turn}Q${b.cx} ${mid} ${b.cx} ${mid + turn}V${b.t}`
+            : `V${b.t}`;
+          d += `M${b.cx - 3.5} ${b.t - 5}L${b.cx} ${b.t}L${b.cx + 3.5} ${b.t - 5}`;
+          dots.push([a.cx, a.b]);
+        }
+      }
+      const svg = document.createElementNS(NS, "svg");
+      svg.setAttribute("class", "flow-lines");
+      svg.setAttribute("aria-hidden", "true");
+      svg.setAttribute("fill", "none");
+      const path = document.createElementNS(NS, "path");
+      path.setAttribute("d", d);
+      svg.append(path);
+      for (const [x, y] of dots) {
+        const c = document.createElementNS(NS, "circle");
+        c.setAttribute("cx", x);
+        c.setAttribute("cy", y);
+        c.setAttribute("r", 2.25);
+        svg.append(c);
+      }
+      ol.append(svg);
+      ol.classList.add("drawn");
+    };
+    const flows = [...document.querySelectorAll("ol.flow")];
+    if (flows.length) {
+      const redraw = () => flows.forEach(drawFlow);
+      redraw();
+      document.fonts?.ready.then(redraw);
+      if (window.ResizeObserver) {
+        const watch = new ResizeObserver(() => requestAnimationFrame(redraw));
+        for (const ol of flows) watch.observe(ol);
+      }
+    }
+
+    {
+      // The viewer: a picture shown smaller than it is opens full size, and the
+      // arrow keys step through every other such picture on the page. A picture
+      // inside a link, a control or a line of text, or marked alt="", is not one,
+      // and a page that brings its own picture dialog keeps it.
+      const NOT_SHOT =
+        "a, button, label, summary, nav, svg, [data-zoom], [data-gallery='off']";
+      const blockImage = (img) =>
+        img.closest("figure") ||
+        ![...img.parentNode.childNodes].some(
+          (n) => n.nodeType === 3 && n.data.trim(),
+        );
+      const shots = [...document.querySelectorAll("img")].filter(
+        (img) =>
+          root.dataset.gallery !== "off" &&
+          !document.querySelector("dialog img") &&
+          img.getAttribute("alt") !== "" &&
+          !img.closest(NOT_SHOT) &&
+          blockImage(img),
+      );
+      // Worth opening: at least 160px wide on the page, with a quarter more
+      // detail in the file than the page shows.
+      const worth = (img) => {
+        const r = img.getBoundingClientRect();
+        return r.width >= 160 && img.naturalWidth >= r.width * 1.25;
+      };
+      const mark = (img) => {
+        const on = img.complete && img.naturalWidth > 0 && worth(img);
+        img.classList.toggle("zoomable", on);
+        if (on) {
+          img.tabIndex = 0;
+          img.setAttribute("role", "button");
+        } else {
+          img.removeAttribute("tabindex");
+          img.removeAttribute("role");
+        }
+      };
+      // Sizes change with the window, a details opening, or a late load.
+      const resized = new ResizeObserver((entries) =>
+        entries.forEach((e) => mark(e.target)),
+      );
+      for (const img of shots) {
+        resized.observe(img);
+        img.addEventListener("load", () => mark(img));
+      }
+      let viewer, at, list, opener;
+      const caption = (img) =>
+        img
+          .closest("figure")
+          ?.querySelector("figcaption")
+          ?.textContent.trim() || img.alt;
+      // Built on first use, so the page as written never carries it.
+      const build = () => {
+        viewer = document.createElement("dialog");
+        viewer.className = "viewer";
+        viewer.setAttribute("aria-label", "Picture viewer");
+        const arrow = (d) =>
+          `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${d}"/></svg>`;
+        viewer.innerHTML =
+          '<figure tabindex="-1" autofocus><img alt=""><figcaption><span class="viewer-count"></span><span class="viewer-caption"></span></figcaption></figure>' +
+          `<button type="button" class="viewer-prev" aria-label="Previous picture">${arrow("m10 3-5 5 5 5")}</button>` +
+          `<button type="button" class="viewer-next" aria-label="Next picture">${arrow("m6 3 5 5-5 5")}</button>` +
+          `<button type="button" class="viewer-close" aria-label="Close">${arrow("m4 4 8 8M12 4l-8 8")}</button>`;
+        document.body.append(viewer);
+        viewer.querySelector("img").draggable = false;
+        viewer.querySelector(".viewer-prev").onclick = () => step(-1);
+        viewer.querySelector(".viewer-next").onclick = () => step(1);
+        viewer.querySelector(".viewer-close").onclick = () => viewer.close();
+        let swiped = false;
+        viewer.addEventListener("click", (e) => {
+          if (swiped) swiped = false;
+          else if (!e.target.closest("button")) viewer.close();
+        });
+        viewer.addEventListener("keydown", (e) => {
+          if (e.key === "ArrowRight") step(1);
+          else if (e.key === "ArrowLeft") step(-1);
+          else return;
+          e.preventDefault();
+        });
+        let x0, y0;
+        viewer.addEventListener("pointerdown", (e) => {
+          x0 = e.clientX;
+          y0 = e.clientY;
+        });
+        viewer.addEventListener("pointerup", (e) => {
+          const dx = e.clientX - x0,
+            dy = e.clientY - y0;
+          if (Math.abs(dx) >= 48 && Math.abs(dx) > 1.5 * Math.abs(dy)) {
+            step(dx < 0 ? 1 : -1);
+            swiped = true;
+          }
+        });
+        viewer.addEventListener("close", () => opener?.focus());
+      };
+      const show = () => {
+        const img = list[at];
+        const big = viewer.querySelector("img");
+        big.src = img.currentSrc || img.src;
+        big.alt = img.alt;
+        big.classList.toggle("tall", img.naturalHeight > 2 * img.naturalWidth);
+        viewer.querySelector(".viewer-caption").textContent = caption(img);
+        viewer.querySelector(".viewer-count").textContent =
+          list.length > 1 ? `${at + 1} / ${list.length}` : "";
+        viewer.classList.toggle("single", list.length < 2);
+        viewer.scrollTop = 0;
+        const next = list[(at + 1) % list.length];
+        if (next !== img) new Image().src = next.currentSrc || next.src;
+      };
+      const step = (by) => {
+        at = (at + by + list.length) % list.length;
+        show();
+      };
+      const open = (img) => {
+        if (!viewer) build();
+        const seen = new Set();
+        list = shots.filter(
+          (s) =>
+            s.classList.contains("zoomable") &&
+            !seen.has(s.src) &&
+            seen.add(s.src),
+        );
+        at = Math.max(
+          0,
+          list.findIndex((s) => s.src === img.src),
+        );
+        opener = img;
+        show();
+        viewer.showModal();
+      };
+      document.addEventListener("click", (e) => {
+        const img = e.target.closest?.("img.zoomable");
+        if (img && !e.defaultPrevented) open(img);
+      });
+      document.addEventListener("keydown", (e) => {
+        if (
+          (e.key === "Enter" || e.key === " ") &&
+          e.target.matches?.("img.zoomable")
+        ) {
+          e.preventDefault();
+          open(e.target);
+        }
+      });
+    }
+
+    // Chapters: buttons with data-at="1:05" seek the video in the same figure,
+    // or the one data-video names, and the chapter playing is marked.
+    const seconds = (s) =>
+      String(s)
+        .split(":")
+        .reduce((n, part) => n * 60 + Number(part), 0);
+    for (const list of document.querySelectorAll(".chapters")) {
+      const video = list.dataset.video
+        ? document.getElementById(list.dataset.video)
+        : list.closest("figure")?.querySelector("video");
+      const marks = [...list.querySelectorAll("[data-at]")];
+      if (!video || !marks.length) continue;
+      const mark = () => {
+        let on = null;
+        for (const b of marks)
+          if (seconds(b.dataset.at) <= video.currentTime + 0.25) on = b;
+        for (const b of marks) b.setAttribute("aria-pressed", String(b === on));
+      };
+      for (const b of marks)
+        b.addEventListener("click", () => {
+          video.currentTime = seconds(b.dataset.at);
+          video.play().catch(() => {});
+          mark();
+        });
+      video.addEventListener("timeupdate", mark);
+      mark();
+    }
+
+    // Today.
+    const d = new Date();
+    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    for (const el of document.querySelectorAll(`[data-date="${today}"]`))
+      el.classList.add("today");
+
+    // A link wears the icon of the site it goes to, painted beside its first
+    // word by a span around that word (.site-icon), as it is made for the
+    // theme shown. Only a public site's name is sent. A link that is a button
+    // (a background of its own) or has a mark of its own wears none.
+    const PRIVATE =
+      /^(?:[^.]*|[\d.]+|.*\.(?:localhost|local|internal|lan|home\.arpa))$/;
+    const icons = [];
+    const addressOf = (site, shown = theme()) =>
+      `https://icons.instrument.work/v1/${site}?theme=${shown}`;
+    const paint = ({ host, site }) => {
+      host.style.setProperty("--site-icon", `url("${addressOf(site)}")`);
+      host.style.setProperty(
+        "--site-icon-print",
+        `url("${addressOf(site, "light")}")`,
+      );
+      // Fetched ahead, since a page printed from dark has no time to.
+      if (theme() === "dark") new Image().src = addressOf(site, "light");
+    };
+    document.addEventListener("instrument:theme", () => icons.forEach(paint));
+    const textIn = (el) => {
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      let text = walker.nextNode();
+      while (text && !text.data.trim()) text = walker.nextNode();
+      return text;
+    };
+    for (const a of document.querySelectorAll(
+      'a[href^="https://"]:not(.no-icon)',
+    )) {
+      // A link in an SVG is another kind of element, whose text holds no span.
+      if (!(a instanceof HTMLAnchorElement) || a.querySelector("img, svg"))
+        continue;
+      const site = a.hostname;
+      if (PRIVATE.test(site)) continue;
+      const style = getComputedStyle(a);
+      const before = getComputedStyle(a, "::before").content;
+      if (
+        !/^(?:transparent|rgba\(.*, 0\))$/.test(style.backgroundColor) ||
+        style.backgroundImage !== "none" ||
+        !/^(?:none|normal|"")$/.test(before)
+      )
+        continue;
+      // A card wears it on its title, whatever comes first.
+      const first = textIn(a);
+      const title =
+        first?.parentElement !== a &&
+        a.querySelector("h1, h2, h3, h4, h5, h6, strong, b");
+      const text = (title && textIn(title)) || first;
+      if (!text) continue;
+      const src = addressOf(site);
+      const at = text.data.search(/\S/);
+      const word = at > 0 ? text.splitText(at) : text;
+      const space = word.data.search(/\s/);
+      // In a flex or grid box each piece of text is an item, so it stays whole.
+      const isItem = /flex|grid/.test(
+        getComputedStyle(text.parentElement).display,
+      );
+      if (space > 0 && !isItem) word.splitText(space);
+      const host = document.createElement("span");
+      host.className = "site-icon";
+      host.style.setProperty("--site-icon", `url("${src}")`);
+      // A short word, such as a file name, stays whole; a long one, such as
+      // an address, may still break so it never runs past the column.
+      if (word.data.length <= 20) host.style.whiteSpace = "nowrap";
+      word.replaceWith(host);
+      host.append(word);
+      const i = new Image();
+      i.onload = () => {
+        icons.push({ host, site });
+        paint({ host, site });
+      };
+      i.onerror = () => host.replaceWith(...host.childNodes);
+      i.src = src;
+    }
+  });
+})();
+
+</script>
+<!-- foundation:end -->
+    <title>Compare three price quotes and pick one</title>
+    <meta name="description" content="A guide in four steps: a comparison table from three PDF quotes, questions for what a quote leaves out, and a written pick with its reasons." />
+    <script type="application/json" id="instrument-page">
+      { "kind": "guide", "id": "price-quotes", "version": 1 }
+    </script>
+  </head>
+  <body>
+    <style data-guide-css>
+/* guide.css: the look of an Instrument guide page, over the instrument-page
+   foundation. Every class starts with g-. Parts: header, "You need", steps
+   (rail, number, place headings, the repeat line, picture, actions, status, the end), the
+   foot (files and how the guide works), and the pictogram fills. Colors are foundation tokens only. */
+:root {
+  --g-accent: light-dark(var(--brand-500), var(--brand-700));
+  --g-accent-wash: light-dark(var(--brand-25), var(--brand-50));
+  --g-brand: var(--brand-600);
+  --g-on-brand: light-dark(var(--paper), var(--ink));
+}
+/* Buttons and labels are rounded rectangles, as in the app. */
+.g-head,
+.g-step,
+.g-foot,
+.g-viewer {
+  --pill: 0.5rem;
+}
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+/* Header: the guide bar, the title, then "You need". A container sized by its
+   own width, so it lays out the same in a narrow pane as on a phone; that
+   takes it out of the foundation's subgrid, so it sits in the column itself. */
+.g-head {
+  grid-column: col;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 1.1rem;
+  container: g-head / inline-size;
+}
+/* Its parts fill its one column, whatever column the foundation names for a header's children. */
+.g-head > * {
+  grid-column: 1;
+}
+.g-head h1 {
+  margin: 0;
+  font-size: clamp(1.9rem, 1.3rem + 2.6cqi, 2.5rem);
+  line-height: 1.15;
+}
+.g-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.85rem;
+  line-height: 1.3;
+  color: var(--muted);
+}
+.g-top a {
+  color: inherit;
+  text-decoration: none;
+}
+.g-top a:hover {
+  color: var(--ink);
+}
+/* The wordmark's letters sit 19 of its 72 units above its foot; the word's
+   padding puts "Guide" on that baseline. */
+.g-top .g-lockup {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+  color: var(--ink);
+  font: 600 0.98rem/1 var(--sans);
+  letter-spacing: -0.01em;
+}
+.g-top .g-lockup:hover {
+  color: var(--ink);
+  opacity: 0.72;
+}
+.g-lockup img {
+  align-self: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 0.34rem;
+  display: block;
+}
+.g-wordmark {
+  height: 1.5rem;
+  width: auto;
+  display: block;
+}
+.g-lockup-sep {
+  align-self: center;
+  width: 1px;
+  height: 1.1rem;
+  background: var(--line-2);
+}
+.g-lockup-word {
+  padding-bottom: 0.27rem;
+  color: var(--g-accent);
+}
+.g-top-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+.g-top .g-get {
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--line-2);
+  border-radius: var(--pill);
+  color: var(--ink);
+  font-weight: 600;
+}
+.g-top .g-get:hover {
+  border-color: var(--ink);
+}
+.g-kicker {
+  margin: 0;
+  font: 500 0.88rem/1.4 var(--sans);
+  color: var(--muted);
+}
+.g-kicker a {
+  color: var(--g-accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+.g-kicker a:hover {
+  text-decoration: underline;
+}
+
+/* "You need": one line per thing, each with a small line icon. */
+.g-need {
+  margin: 0;
+  padding: 0.75rem 1rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.g-need-title {
+  margin: 0 0 0.55rem;
+  font: 600 max(11px, 0.78rem)/1.3 var(--sans);
+  color: var(--muted);
+}
+.g-need ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem 1.25rem;
+}
+.g-need li {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin: 0;
+  padding: 0;
+  font-size: 0.95rem;
+  line-height: 1.3;
+}
+.g-icon {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+  display: grid;
+  place-items: center;
+  background: var(--fill);
+  color: var(--ink-2);
+}
+.g-icon svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@container g-head (max-width: 34rem) {
+  .g-need {
+    padding: 0.65rem 0.85rem 0.75rem;
+  }
+  .g-need ul {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.45rem;
+  }
+  .g-icon {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+  .g-icon svg {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+}
+
+/* The result: one quiet picture under the header. */
+.g-hero {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem 2rem;
+  padding: 1rem;
+  background: var(--fill);
+  border-radius: var(--radius);
+}
+.g-hero figcaption {
+  font-size: 0.9rem;
+  color: var(--muted);
+  max-width: 13rem;
+}
+
+/* A step: its number on the rail beside the title, the picture at the side, words, buttons. */
+.g-step {
+  grid-column: col;
+  display: block;
+  container: g-step / inline-size;
+}
+.g-step-in {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto auto 1fr;
+  column-gap: 1rem;
+  align-items: start;
+}
+.g-step-in::before {
+  content: "";
+  position: absolute;
+  left: calc(1rem - 1px);
+  top: 2.25rem;
+  bottom: calc(var(--flow) * -2 + 0.25rem);
+  width: 2px;
+  background: var(--line);
+}
+.g-step:not(:has(~ .g-step:not([hidden]))) .g-step-in::before {
+  display: none;
+}
+.g-body {
+  display: contents;
+}
+.g-body > * {
+  grid-column: 2;
+}
+.g-body h2 {
+  margin: 0 0 0.3rem;
+  padding-top: 0.22rem;
+  font-size: 1.2rem;
+  line-height: 1.3;
+}
+.g-body > p {
+  margin: 0 0 0.65rem;
+}
+.g-num {
+  grid-column: 1;
+  grid-row: 1;
+  position: relative;
+  z-index: 1;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 650;
+  font-size: 0.95rem;
+  border: 2px solid var(--line-2);
+  color: var(--ink-2);
+  background: var(--ground);
+}
+/* Optional is a quiet word after a step's title. */
+.g-optional {
+  margin-left: 0.4rem;
+  font: 500 max(11px, 0.8rem)/1 var(--sans);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* Lines on the rail between steps, each with its icon where the numbers are: a place heading says where
+   the next steps happen, and a repeat line says which steps to do again. */
+.g-place .g-step-in,
+.g-loop .g-step-in {
+  grid-template-rows: auto;
+  align-items: center;
+}
+.g-place-mark,
+.g-loop-mark {
+  grid-column: 1;
+  justify-self: center;
+  position: relative;
+  z-index: 1;
+  width: 1.5rem;
+  height: 1.5rem;
+  display: grid;
+  place-items: center;
+  background: var(--ground);
+  color: var(--muted);
+}
+.g-place p,
+.g-loop p {
+  grid-column: 2 / -1;
+  margin: 0;
+  font: 600 0.9rem/1.4 var(--sans);
+  color: var(--ink-2);
+}
+/* A place heading sits close to the step under it, with no rail between them. */
+.g-place {
+  margin-bottom: calc(var(--flow) * -1.1);
+}
+.g-place .g-step-in::before {
+  display: none;
+}
+.g-place-mark svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+.g-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.g-loop .g-step-in::before {
+  top: 1.75rem;
+}
+.g-loop-mark svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The step's picture: a tile at the side, under the title on a phone. */
+.g-pic {
+  grid-column: 3;
+  grid-row: 1 / -1;
+  margin: 0.2rem 0 0;
+  width: 10rem;
+  min-height: 7rem;
+  padding: 0.7rem;
+  display: grid;
+  place-items: center;
+  background: var(--fill);
+  border-radius: var(--radius);
+}
+.g-pic.g-wide {
+  width: auto;
+}
+.g-pic svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Buttons and the step's status. The current step's button is the one filled
+   button on the page; a stopped step's is filled too, to try again. */
+.g-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+[data-current] .g-actions [data-start],
+[data-current] .g-actions [data-done],
+[data-status="stopped"] .g-actions [data-start] {
+  background: var(--g-brand);
+  border-color: var(--g-brand);
+  color: var(--g-on-brand);
+  font-weight: 600;
+}
+[data-current] .g-actions [data-start]:hover:not(:disabled),
+[data-current] .g-actions [data-done]:hover,
+[data-status="stopped"] .g-actions [data-start]:hover {
+  background: var(--brand-500);
+  border-color: var(--brand-500);
+}
+.g-actions [data-start]:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+[data-status-text] {
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+[data-status-text]:empty {
+  display: none;
+}
+/* A step whose request is in the chat's box: its button goes quiet and stays
+   pressable, and the line beside it says what is left to do. */
+[data-status="unsent"] .g-actions [data-start],
+[data-status="unsent"] .g-actions [data-start]:hover:not(:disabled) {
+  background: var(--paper);
+  border-color: var(--line-2);
+  color: var(--ink);
+  font-weight: 500;
+}
+[data-status="unsent"] .g-actions [data-start]:hover:not(:disabled) {
+  border-color: var(--ink);
+}
+[data-status-text][data-unsent] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--g-accent);
+}
+[data-status-text][data-unsent]::before {
+  content: "";
+  width: 0.95rem;
+  height: 0.95rem;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12h15M13.5 6l6 6-6 6'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+[data-current] .g-num {
+  border-color: var(--g-brand);
+  color: var(--ink);
+  box-shadow: 0 0 0 3px var(--g-accent-wash);
+}
+[data-status="waiting"] .g-num {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+[data-status="stopped"] .g-num {
+  border-style: dashed;
+  color: var(--muted);
+}
+/* A done step: a check where its number was, and the rail below it filled. */
+[data-status="done"] .g-num {
+  border-color: var(--g-brand);
+  background: var(--g-brand);
+  color: var(--g-on-brand);
+  font-size: 0;
+}
+[data-status="done"] .g-num::after,
+[data-done][aria-pressed="true"]::before {
+  content: "";
+  width: 1rem;
+  height: 1rem;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+/* Out of the grid, which still has a row for the hidden number, so the check sits in the circle's middle. */
+[data-status="done"] .g-num::after {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+[data-status="done"] .g-step-in::before {
+  background: var(--g-brand);
+}
+[data-done] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.g-actions [data-done][aria-pressed="true"] {
+  background: none;
+  border-color: var(--line-2);
+  color: var(--ink-2);
+  font-weight: 500;
+}
+[data-done][aria-pressed="true"]::before {
+  width: 0.9rem;
+  height: 0.9rem;
+  color: var(--g-accent);
+}
+
+/* A step with choices: one button each. The one whose request waits in the box
+   is lit and the line sits under the row; one the chat is working on has a
+   spinner; one already made is quiet and says "again". */
+.g-actions:has([data-choice]) [data-status-text] {
+  flex-basis: 100%;
+}
+[data-step] .g-actions [data-start][data-choice][data-unsent],
+[data-step]
+  .g-actions
+  [data-start][data-choice][data-unsent]:hover:not(:disabled) {
+  background: var(--g-accent-wash);
+  border-color: var(--g-brand);
+  color: var(--g-accent);
+  font-weight: 600;
+}
+[data-current] .g-actions [data-start][data-choice][data-made],
+[data-current] .g-actions [data-start][data-choice][data-busy] {
+  background: var(--paper);
+  border-color: var(--line-2);
+  color: var(--ink);
+  font-weight: 500;
+}
+[data-current] .g-actions [data-start][data-choice][data-made]:hover {
+  background: var(--paper);
+  border-color: var(--ink);
+}
+[data-start][data-busy]::before {
+  content: "";
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-right: 0.4rem;
+  vertical-align: -0.08rem;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: g-spin 0.8s linear infinite;
+}
+@keyframes g-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-start][data-busy]::before {
+    animation: none;
+  }
+}
+/* Steps that depend on a choice not made yet are one dimmed line on the rail,
+   and the steps after it are dimmed too, with no buttons, until a choice is sent. */
+.g-depends .g-step-in {
+  grid-template-rows: auto;
+  align-items: center;
+}
+.g-depends-mark {
+  grid-column: 1;
+  grid-row: 1;
+  position: relative;
+  z-index: 1;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--line-2);
+  background: var(--ground);
+  color: var(--muted);
+}
+.g-depends-mark svg {
+  width: 1.05rem;
+  height: 1.05rem;
+  fill: currentColor;
+}
+.g-depends p {
+  grid-column: 2 / -1;
+  margin: 0;
+}
+.g-depends,
+[data-later]:not([data-current]) {
+  opacity: 0.5;
+}
+[data-later]:not([data-current]) .g-actions {
+  display: none;
+}
+.g-end-body .g-actions {
+  margin-top: 0.75rem;
+}
+
+/* The end, on the rail under the last step, once every step that is not optional is done. */
+.g-end .g-step-in {
+  grid-template-rows: auto;
+}
+.g-end-mark {
+  grid-column: 1;
+  grid-row: 1;
+  position: relative;
+  z-index: 1;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--g-brand);
+  color: var(--g-on-brand);
+}
+.g-end-mark svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+.g-end-body {
+  grid-column: 2 / -1;
+}
+.g-end-body h2 {
+  margin: 0 0 0.3rem;
+  padding-top: 0.22rem;
+  font-size: 1.2rem;
+  line-height: 1.3;
+}
+.g-end-body p {
+  margin: 0;
+}
+/* Start over, Undo, Last used and the bar: only in Instrument, which keeps the progress.
+   Start over is quiet in the top row beside "2 of 4 done", and a plain button in the end block. */
+.g-top-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.g-reset,
+.g-reset-end {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.g-reset svg,
+.g-reset-end svg,
+.g-return-mark svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.g-top .g-reset {
+  padding: 0.3rem 0.65rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+/* "Last used Dec 7 · 2 of 4 done", with Start over and Continue. */
+.g-return {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.75rem;
+  padding: 0.7rem 0.75rem 0.7rem 1rem;
+  background: var(--fill);
+  border-radius: var(--radius);
+}
+.g-return-mark {
+  display: grid;
+  color: var(--muted);
+}
+.g-return-mark svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+.g-return p {
+  flex: 1 1 10rem;
+  margin: 0;
+  font-size: 0.95rem;
+}
+.g-return p span {
+  color: var(--muted);
+}
+.g-return-actions {
+  display: inline-flex;
+  gap: 0.5rem;
+}
+.g-return-actions button {
+  padding: 0.4rem 0.8rem;
+  font-size: 0.85rem;
+}
+.g-return-actions .primary {
+  background: var(--g-brand);
+  border-color: var(--g-brand);
+  color: var(--g-on-brand);
+}
+/* The undo line, at the window's foot. */
+.g-toast {
+  position: fixed;
+  z-index: 20;
+  left: 50%;
+  bottom: 1rem;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 2rem);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.55rem 0.55rem 0.55rem 1rem;
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.9rem;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.18);
+}
+.g-toast button {
+  padding: 0.35rem 0.75rem;
+  background: none;
+  border-color: color-mix(in srgb, var(--paper) 35%, transparent);
+  color: var(--paper);
+  font-size: 0.85rem;
+}
+.g-toast button:hover {
+  border-color: var(--paper);
+}
+/* The step the reader is on, lit a moment when the guide goes to it. */
+/* The card covers the rail where they cross, so the rail runs under it. */
+.g-step-in {
+  isolation: isolate;
+}
+.g-step-in::before {
+  z-index: -2;
+}
+.g-step-in::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -0.7rem -0.6rem;
+  border-radius: var(--radius);
+  background:
+    linear-gradient(var(--g-accent-wash), var(--g-accent-wash)), var(--ground);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--g-brand) 35%, transparent);
+  opacity: 0;
+  transition: opacity 0.6s;
+  pointer-events: none;
+}
+[data-lit] .g-step-in::after {
+  opacity: 1;
+  transition-duration: 0.2s;
+}
+/* The bar at the top: the current step, its state and its buttons, once the head scrolls away. */
+.g-here {
+  position: fixed;
+  z-index: 15;
+  inset: 0 0 auto;
+  padding: 0.55rem var(--gutter, 1.25rem);
+  background: color-mix(in srgb, var(--paper) 95%, transparent);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.05);
+  backdrop-filter: blur(8px);
+  --pill: 0.5rem;
+}
+.g-here-in {
+  max-width: var(--col, 42rem);
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.g-here .g-num {
+  flex: none;
+  position: relative;
+}
+.g-here-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  gap: 0.1rem;
+  justify-items: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font: inherit;
+  line-height: 1.25;
+  color: var(--ink);
+}
+.g-here-name:hover {
+  border: 0;
+}
+.g-here-name small {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.g-here-name b {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.9rem;
+}
+.g-here .g-actions {
+  flex: none;
+  flex-wrap: nowrap;
+  gap: 0.4rem;
+}
+.g-here .g-actions button {
+  padding: 0.4rem 0.7rem;
+  font-size: 0.82rem;
+}
+.g-here .g-actions [data-status-text] {
+  flex-basis: auto;
+  font-size: 0.82rem;
+}
+@media (max-width: 34rem) {
+  .g-here .g-actions [data-status-text] {
+    display: none;
+  }
+  .g-here-name small {
+    display: none;
+  }
+}
+/* Inside Instrument the app has its own theme and sharing, so the page's bar goes. */
+html[data-guide-live] instrument-page {
+  display: none !important;
+}
+
+@container g-step (max-width: 37.5rem) {
+  .g-step-in {
+    grid-template-columns: 2rem minmax(0, 1fr);
+    grid-template-rows: none;
+    column-gap: 0.75rem;
+  }
+  .g-pic {
+    grid-column: 2;
+    grid-row: auto;
+    justify-self: start;
+    margin: 0.1rem 0 0.7rem;
+    width: 8rem;
+    min-height: 0;
+    padding: 0.55rem;
+  }
+  .g-pic.g-wide {
+    width: auto;
+  }
+}
+@media (max-width: 600px) {
+  .g-hero {
+    flex-direction: column;
+  }
+  .g-hero figcaption {
+    max-width: none;
+    text-align: center;
+  }
+}
+
+/* The foot: the files the guide carries and how the guide works, open to read and quieter than the steps. */
+.g-foot {
+  container: g-foot / inline-size;
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 1.75rem;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.g-foot h2 {
+  margin: 0 0 0.1rem;
+  font: 600 0.95rem/1.3 var(--sans);
+  color: var(--ink-2);
+}
+.g-foot p {
+  margin: 0 0 0.6rem;
+}
+.g-foot ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.35rem;
+}
+.g-foot li {
+  margin: 0;
+}
+.g-foot code {
+  font-size: 0.92em;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.g-foot .g-file-list {
+  list-style: none;
+  padding: 0;
+  gap: 0;
+  border-top: 1px solid var(--line);
+}
+.g-file {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: 0.2rem 0.9rem;
+  width: 100%;
+  padding: 0.55rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.g-file-name {
+  font: 600 0.85rem/1.3 var(--mono);
+  color: var(--ink-2);
+}
+.g-file-facts {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.g-file-view {
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.g-file:hover .g-file-view {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+@container g-foot (max-width: 34rem) {
+  .g-file {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .g-file-about {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .g-file-facts {
+    display: none;
+  }
+}
+/* A file, opened from the foot. */
+.g-viewer {
+  margin: auto;
+  inset: 0;
+  width: min(56rem, calc(100vw - 2rem));
+  max-width: none;
+  height: min(44rem, calc(100vh - 2rem));
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+}
+.g-viewer::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+.g-viewer-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+}
+.g-viewer-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.6rem 0.6rem 1rem;
+  border-bottom: 1px solid var(--line);
+}
+.g-viewer-bar b {
+  font: 600 0.9rem/1.3 var(--mono);
+}
+.g-viewer-bar span {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin-right: auto;
+}
+.g-code {
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0.9rem 1rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  font: 0.8rem/1.5 var(--mono);
+  white-space: pre;
+  tab-size: 4;
+}
+
+/* Pictogram fills, in theme tokens. A device (iPad, phone) is drawn in fixed
+   colors instead, so it looks the same in both themes. */
+.g-sheet {
+  fill: var(--paper);
+  stroke: var(--line-2);
+  stroke-width: 1.5;
+}
+.g-bar {
+  fill: var(--line-2);
+}
+.g-ink {
+  fill: var(--ink-2);
+}
+.g-accent {
+  fill: var(--g-brand);
+}
+.g-accent-o {
+  fill: var(--g-accent-wash);
+  stroke: var(--g-accent);
+  stroke-width: 1.5;
+}
+.g-accent-line {
+  fill: none;
+  stroke: var(--g-accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.g-good {
+  fill: var(--good);
+}
+.g-good-o {
+  fill: var(--good-wash);
+  stroke: var(--good);
+  stroke-width: 1.5;
+}
+.g-warn-o {
+  fill: var(--warn-wash);
+  stroke: var(--warn);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 2;
+}
+.g-label {
+  fill: var(--g-on-brand);
+  font: 600 13px var(--sans);
+}
+</style>
+    <style>
+      /* This guide's own picture: the hero. */
+      .pq-hero { width: 19rem; max-width: 100%; height: auto; display: block; }
+      @media (max-width: 600px) { .pq-hero { width: 15rem; } }
+    </style>
+    <header class="g-head">
+      <div class="g-top">
+        <a class="g-lockup" href="https://instrument.work"><svg class="g-wordmark" viewBox="0 0 400 72" role="img" aria-label="Instrument"><path fill="currentColor" d="M69.379 49.505C64.035 62.695 51.106 72 36 72 20.896 72 7.965 62.696 2.623 49.505h66.756ZM71.331 29.067A36.18 36.18 0 0 1 72 36c0 2.724-.304 5.377-.877 7.928H46.288a7.431 7.431 0 1 1 0-14.862h25.042ZM26.47 29.067a7.432 7.432 0 0 1 0 14.862H.878A36.12 36.12 0 0 1 0 36.001c0-2.372.232-4.69.67-6.934h25.8ZM36 0c15.485 0 28.686 9.777 33.768 23.494H2.232C7.314 9.777 20.516 0 36.001 0ZM389.705 53.226c-2.355 0-4.29-.354-5.804-1.06-1.514-.707-2.658-1.75-3.432-3.13-.74-1.379-1.11-3.094-1.11-5.147V23.501l5.299-2.423v22.76c0 1.616.421 2.844 1.262 3.685.875.841 2.136 1.262 3.785 1.262 1.749 0 3.028-.455 3.835-1.363.808-.908 1.211-2.322 1.211-4.24v-2.825H400v2.927c0 2.086-.387 3.869-1.161 5.35-.774 1.48-1.934 2.623-3.482 3.43-1.548.775-3.432 1.162-5.652 1.162Zm-16.25-25.183H400v4.44h-26.545v-4.44ZM344.672 28.043h5.299l-1.262 7.166h.807c.572-1.85 1.346-3.364 2.322-4.542 1.009-1.211 2.22-2.103 3.633-2.675 1.414-.572 3.028-.858 4.845-.858 2.456 0 4.509.438 6.157 1.313a8.252 8.252 0 0 1 3.785 3.785c.841 1.648 1.262 3.684 1.262 6.106v13.98h-5.299V38.791c0-2.288-.639-4.02-1.918-5.198-1.245-1.211-3.078-1.817-5.501-1.817-1.85 0-3.431.354-4.744 1.06-1.278.673-2.287 1.666-3.028 2.978-.706 1.278-1.059 2.792-1.059 4.542v11.96h-5.299V28.043ZM326.843 53.226c-2.018 0-3.869-.202-5.551-.606-1.649-.404-3.095-.992-4.34-1.766a10.739 10.739 0 0 1-2.978-2.927 11.53 11.53 0 0 1-1.615-3.432c-.336-1.279-.504-2.675-.504-4.189 0-1.043.084-2.018.252-2.927.202-.942.471-1.817.807-2.624a16.51 16.51 0 0 1 1.262-2.271 10.123 10.123 0 0 1 2.978-2.877c1.244-.807 2.641-1.413 4.188-1.816 1.548-.438 3.197-.657 4.946-.657 3.028 0 5.585.505 7.671 1.514 2.12.976 3.718 2.406 4.794 4.29 1.077 1.884 1.615 4.121 1.615 6.712V41.568h-25.536V37.58h19.985c-.135-1.985-.925-3.499-2.372-4.542-1.413-1.077-3.465-1.615-6.157-1.615-1.682.034-3.196.337-4.542.909-1.346.571-2.389 1.379-3.129 2.422a7.968 7.968 0 0 0-.807 1.514 10.104 10.104 0 0 0-.455 1.867c-.067.673-.1 1.38-.1 2.12 0 1.076.117 2.069.353 2.977.235.909.589 1.7 1.06 2.372.74 1.043 1.783 1.85 3.129 2.423 1.379.572 3.028.84 4.945.807 1.413 0 2.658-.135 3.735-.404 1.11-.302 2.035-.74 2.775-1.312.774-.605 1.363-1.312 1.767-2.12h5.349c-.37 1.615-1.194 3.045-2.473 4.29-1.244 1.212-2.809 2.17-4.693 2.877-1.884.706-4.004 1.06-6.359 1.06ZM265.147 28.043h5.299l-1.261 7.116h.757c.538-1.783 1.228-3.264 2.069-4.441.875-1.178 1.934-2.07 3.179-2.675 1.245-.606 2.675-.909 4.29-.909 1.548 0 2.944.32 4.189.96a7.316 7.316 0 0 1 3.028 2.775c.74 1.211 1.144 2.641 1.211 4.29h.757c.774-2.793 1.985-4.828 3.633-6.107 1.649-1.278 3.701-1.918 6.157-1.918 2.086 0 3.853.404 5.299 1.212 1.447.807 2.54 2.018 3.281 3.633.74 1.615 1.11 3.583 1.11 5.905v14.433h-5.299V38.641c0-2.22-.505-3.92-1.514-5.097-1.009-1.178-2.507-1.767-4.492-1.767-1.615 0-2.977.354-4.087 1.06-1.111.673-1.969 1.632-2.574 2.877-.572 1.245-.858 2.725-.858 4.44v12.163h-5.299V38.691c0-2.22-.538-3.92-1.615-5.097-1.077-1.211-2.574-1.817-4.492-1.817-2.388 0-4.239.757-5.551 2.271-1.278 1.48-1.918 3.516-1.918 6.107v12.162h-5.299V28.043ZM243.173 53.226c-2.423 0-4.441-.42-6.056-1.262a8.418 8.418 0 0 1-3.634-3.785c-.807-1.682-1.211-3.735-1.211-6.157v-13.98h5.299v13.576c0 2.288.589 4.02 1.766 5.198 1.178 1.178 2.961 1.767 5.35 1.767 1.783 0 3.314-.337 4.592-1.01a7.13 7.13 0 0 0 2.927-2.977c.707-1.312 1.06-2.843 1.06-4.593v-11.96h5.299v24.274h-5.299l1.262-7.166h-.757c-.606 1.817-1.413 3.33-2.423 4.542-.975 1.178-2.136 2.052-3.482 2.624-1.346.606-2.91.909-4.693.909ZM205.78 28.043h5.299l-1.413 7.57h.808c.471-1.918 1.144-3.5 2.018-4.744.909-1.279 1.985-2.22 3.23-2.826 1.245-.606 2.709-.909 4.391-.909 2.018 0 3.701.37 5.046 1.11 1.346.707 2.339 1.733 2.978 3.08.639 1.345.959 3.01.959 4.995v4.038h-5.451v-2.725c0-1.952-.454-3.399-1.362-4.34-.909-.976-2.372-1.464-4.391-1.464-1.446 0-2.691.336-3.734 1.01-1.01.638-1.783 1.58-2.322 2.825-.504 1.245-.757 2.742-.757 4.492v12.162h-5.299V28.043ZM191.298 53.226c-2.355 0-4.289-.354-5.803-1.06-1.514-.707-2.658-1.75-3.432-3.13-.74-1.379-1.11-3.094-1.11-5.147V23.501l5.299-2.423v22.76c0 1.616.42 2.844 1.261 3.685.875.841 2.137 1.262 3.785 1.262 1.75 0 3.028-.455 3.836-1.363.807-.908 1.211-2.322 1.211-4.24v-2.825h5.249v2.927c0 2.086-.387 3.869-1.161 5.35-.774 1.48-1.935 2.623-3.482 3.43-1.548.775-3.432 1.162-5.653 1.162Zm-16.25-25.183h26.546v4.44h-26.546v-4.44ZM161.394 53.226c-2.524 0-4.694-.337-6.51-1.01-1.817-.673-3.213-1.648-4.189-2.927-.976-1.278-1.464-2.792-1.464-4.542v-.302h5.35v.302c0 1.413.605 2.49 1.817 3.23 1.211.707 2.927 1.06 5.147 1.06 1.413 0 2.608-.118 3.583-.353.976-.236 1.699-.572 2.17-1.01.269-.269.455-.555.555-.858a2.82 2.82 0 0 0 .202-1.06c0-.571-.134-1.06-.403-1.463-.27-.404-.724-.74-1.363-1.01-.639-.268-1.514-.487-2.624-.655l-5.854-.656c-2.86-.404-4.946-1.195-6.258-2.372-1.312-1.178-1.968-2.76-1.968-4.744 0-.64.067-1.245.201-1.817a7.084 7.084 0 0 1 .656-1.615c.27-.47.623-.925 1.06-1.363.942-.942 2.271-1.665 3.987-2.17 1.716-.504 3.751-.757 6.107-.757 2.557 0 4.743.354 6.56 1.06 1.851.673 3.247 1.649 4.189 2.927.942 1.279 1.413 2.793 1.413 4.542v.252h-5.349v-.252c0-1.413-.589-2.49-1.767-3.23-1.144-.74-2.893-1.11-5.248-1.11-1.413 0-2.608.118-3.583.353-.976.236-1.683.59-2.12 1.06a2.224 2.224 0 0 0-.606.858 3.01 3.01 0 0 0-.151.959c0 .538.135 1.026.404 1.464.303.403.774.74 1.413 1.009.639.235 1.497.437 2.574.605l5.753.657c1.985.269 3.583.723 4.794 1.362 1.245.606 2.137 1.396 2.675 2.372.538.976.807 2.12.807 3.432 0 .673-.067 1.312-.202 1.917a5.805 5.805 0 0 1-.605 1.565 6.505 6.505 0 0 1-1.06 1.363c-.942.942-2.288 1.665-4.037 2.17-1.716.504-3.735.757-6.056.757ZM118.134 28.043h5.299l-1.262 7.166h.808c.572-1.85 1.346-3.364 2.321-4.542 1.01-1.211 2.221-2.103 3.634-2.675 1.413-.572 3.028-.858 4.845-.858 2.456 0 4.508.438 6.157 1.313a8.257 8.257 0 0 1 3.785 3.785c.841 1.648 1.261 3.684 1.261 6.106v13.98h-5.299V38.791c0-2.288-.639-4.02-1.917-5.198-1.245-1.211-3.079-1.817-5.501-1.817-1.851 0-3.432.354-4.744 1.06-1.279.673-2.288 1.666-3.028 2.978-.707 1.278-1.06 2.792-1.06 4.542v11.96h-5.299V28.043ZM106.217 28.043h5.299v24.274h-5.299V28.043ZM105.864 18h6.106v6.006h-6.106V18Z"/></svg><span class="g-lockup-sep" aria-hidden="true"></span><span class="g-lockup-word">Guide</span></a>
+        <span>4 steps</span>
+      </div>
+      <h1>Compare three price quotes and pick one</h1>
+      <div class="g-need">
+        <p class="g-need-title">You need</p>
+        <ul>
+          <li><span class="g-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg></span>Instrument on your computer</li>
+          <li><span class="g-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3h7.5l4 4v14H6.5z"/><path d="M14 3v4h4M9.5 12h5.5M9.5 15.5h5.5"/></svg></span>Three quotes for the same job, as PDFs</li>
+        </ul>
+      </div>
+    </header>
+
+    <section class="hero">
+      <figure class="g-hero">
+        <svg class="pq-hero" viewBox="0 0 300 170" role="img" aria-label="Three quotes, and beside them a table with one column picked">
+          <rect class="g-sheet" x="8" y="22" width="56" height="74" rx="3" transform="rotate(-6 36 59)" />
+          <rect class="g-sheet" x="44" y="14" width="56" height="74" rx="3" />
+          <rect class="g-bar" x="52" y="26" width="34" height="4" rx="2" /><rect class="g-bar" x="52" y="35" width="26" height="4" rx="2" /><rect class="g-ink" x="52" y="70" width="22" height="6" rx="3" />
+          <rect class="g-sheet" x="82" y="24" width="56" height="74" rx="3" transform="rotate(6 110 61)" />
+          <path class="g-accent-line" d="M150 120h30M172 112l8 8-8 8" />
+          <rect class="g-sheet" x="194" y="40" width="100" height="120" rx="5" />
+          <rect class="g-accent-o" x="258" y="46" width="30" height="108" rx="4" />
+          <rect class="g-ink" x="202" y="52" width="16" height="6" rx="3" /><rect class="g-ink" x="232" y="52" width="16" height="6" rx="3" /><rect class="g-ink" x="264" y="52" width="16" height="6" rx="3" />
+          <rect class="g-bar" x="202" y="72" width="16" height="4" rx="2" /><rect class="g-bar" x="232" y="72" width="16" height="4" rx="2" /><rect class="g-accent" x="264" y="71" width="18" height="6" rx="3" />
+          <rect class="g-bar" x="202" y="90" width="16" height="4" rx="2" /><rect class="g-bar" x="232" y="90" width="12" height="4" rx="2" /><rect class="g-accent" x="264" y="89" width="14" height="6" rx="3" />
+          <rect class="g-bar" x="202" y="108" width="12" height="4" rx="2" /><rect class="g-warn-o" x="230" y="104" width="20" height="12" rx="3" /><rect class="g-accent" x="264" y="107" width="18" height="6" rx="3" />
+          <rect class="g-bar" x="202" y="126" width="16" height="4" rx="2" /><rect class="g-bar" x="232" y="126" width="16" height="4" rx="2" /><rect class="g-accent" x="264" y="125" width="12" height="6" rx="3" />
+          <circle class="g-accent" cx="273" cy="30" r="10" />
+          <path style="stroke: var(--paper)" d="M268 30.5l3.5 3.5 6.5-7" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <figcaption>One table for the three quotes, and the pick with its reasons beside it</figcaption>
+      </figure>
+    </section>
+
+    <section class="g-step g-place">
+      <div class="g-step-in">
+        <span class="g-place-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><rect class="g-line" x="3" y="5.5" width="18" height="13" rx="2"/><path class="g-line" d="M3.5 7l8.5 6 8.5-6"/></svg></span>
+        <p>In your email</p>
+      </div>
+    </section>
+
+    <section data-step="quotes" class="g-step">
+      <div class="g-step-in">
+        <span class="g-num">1</span>
+        <div class="g-body">
+          <h2>Get three quotes as PDFs</h2>
+          <figure class="g-pic">
+            <svg viewBox="0 0 120 80" role="img" aria-label="An email with three PDF attachments">
+              <rect class="g-sheet" x="1" y="1" width="118" height="78" rx="8" />
+              <rect class="g-ink" x="12" y="12" width="40" height="6" rx="3" />
+              <rect class="g-bar" x="12" y="24" width="88" height="4" rx="2" />
+              <rect class="g-bar" x="12" y="32" width="64" height="4" rx="2" />
+              <rect class="g-accent-o" x="12" y="48" width="28" height="20" rx="4" /><rect class="g-accent" x="18" y="56" width="16" height="4" rx="2" />
+              <rect class="g-accent-o" x="46" y="48" width="28" height="20" rx="4" /><rect class="g-accent" x="52" y="56" width="16" height="4" rx="2" />
+              <rect class="g-accent-o" x="80" y="48" width="28" height="20" rx="4" /><rect class="g-accent" x="86" y="56" width="16" height="4" rx="2" />
+            </svg>
+          </figure>
+          <p>Ask three sellers to quote the same job, and save each quote as a PDF. A quote that came in the body of an email works too: print it to PDF.</p>
+          <p class="g-actions"><button data-done>I have them</button> <span data-status-text></span></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="g-step g-place">
+      <div class="g-step-in">
+        <span class="g-place-mark"><svg viewBox="0 0 72 72" aria-hidden="true"><path fill="currentColor" d="M69.379 49.505C64.035 62.695 51.106 72 36 72 20.896 72 7.965 62.696 2.623 49.505h66.756ZM71.331 29.067A36.18 36.18 0 0 1 72 36c0 2.724-.304 5.377-.877 7.928H46.288a7.431 7.431 0 1 1 0-14.862h25.042ZM26.47 29.067a7.432 7.432 0 0 1 0 14.862H.878A36.12 36.12 0 0 1 0 36.001c0-2.372.232-4.69.67-6.934h25.8ZM36 0c15.485 0 28.686 9.777 33.768 23.494H2.232C7.314 9.777 20.516 0 36.001 0Z"/></svg></span>
+        <p>In Instrument</p>
+      </div>
+    </section>
+
+    <section data-step="compare" class="g-step">
+      <div class="g-step-in">
+        <span class="g-num">2</span>
+        <div class="g-body">
+          <h2>Make the comparison table</h2>
+          <figure class="g-pic">
+            <svg viewBox="0 0 120 80" role="img" aria-label="A table with a column for each quote and one empty cell marked">
+              <rect class="g-sheet" x="1" y="1" width="118" height="78" rx="6" />
+              <line style="stroke: var(--line-2)" x1="1" y1="20" x2="119" y2="20" stroke-width="1.5" />
+              <rect class="g-ink" x="40" y="9" width="18" height="5" rx="2.5" /><rect class="g-ink" x="66" y="9" width="18" height="5" rx="2.5" /><rect class="g-ink" x="92" y="9" width="18" height="5" rx="2.5" />
+              <rect class="g-bar" x="10" y="29" width="22" height="4" rx="2" /><rect class="g-bar" x="40" y="29" width="16" height="4" rx="2" /><rect class="g-bar" x="66" y="29" width="18" height="4" rx="2" /><rect class="g-bar" x="92" y="29" width="14" height="4" rx="2" />
+              <rect class="g-bar" x="10" y="43" width="18" height="4" rx="2" /><rect class="g-bar" x="40" y="43" width="18" height="4" rx="2" /><rect class="g-warn-o" x="64" y="39" width="22" height="12" rx="3" /><rect class="g-bar" x="92" y="43" width="16" height="4" rx="2" />
+              <rect class="g-bar" x="10" y="57" width="24" height="4" rx="2" /><rect class="g-accent" x="40" y="56" width="16" height="6" rx="3" /><rect class="g-accent" x="66" y="56" width="18" height="6" rx="3" /><rect class="g-accent" x="92" y="56" width="14" height="6" rx="3" />
+            </svg>
+          </figure>
+          <p>Drag the three PDFs into the message box with the request, then send it. The table opens beside the chat, with an empty cell wherever a quote says nothing.</p>
+          <template data-prompt>Three price quotes for the same job are attached as PDFs, with quote-comparison.csv, the rows to compare them on.
+
+Read each quote and fill in the table: one column per quote, in the rows of the file, in its order. Copy each price exactly as the quote gives it, with its currency and whether tax is included. Leave a cell empty where a quote says nothing, and add a row only for a charge no row covers.
+
+Save the table as quote-comparison.xlsx and open it beside this chat. Then tell me in a few lines how the quotes differ, and list the empty cells by quote.</template>
+          <p class="g-actions"><button data-start>Make the table</button> <span data-status-text></span></p>
+        </div>
+      </div>
+    </section>
+
+    <section data-step="missing" data-continues="compare" data-optional class="g-step">
+      <div class="g-step-in">
+        <span class="g-num">3</span>
+        <div class="g-body">
+          <h2>Ask about what a quote leaves out <span class="g-optional">Optional</span></h2>
+          <figure class="g-pic">
+            <svg viewBox="0 0 120 80" role="img" aria-label="A short message with a question, ready to send">
+              <rect class="g-sheet" x="1" y="1" width="118" height="78" rx="8" />
+              <rect class="g-bar" x="12" y="14" width="80" height="4" rx="2" />
+              <rect class="g-bar" x="12" y="24" width="60" height="4" rx="2" />
+              <rect class="g-warn-o" x="10" y="36" width="86" height="14" rx="4" />
+              <circle class="g-accent" cx="100" cy="64" r="8" />
+              <path style="stroke: var(--paper)" d="M96 64h8M101 60.5l3.5 3.5-3.5 3.5" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </figure>
+          <p>This goes to the chat from step 2. It writes a short message to each seller whose quote has empty cells, for you to send yourself. Add the answers to the chat when they come.</p>
+          <template data-prompt>For each quote with empty cells in the table, write a short, polite message to that seller asking only for what's missing. Name their quote by its date or number. Show the messages here for me to send; send nothing yourself. When I paste a seller's answer into this chat later, fill in their cells and save the table again.</template>
+          <p class="g-actions"><button data-start>Write the messages</button> <span data-status-text></span></p>
+        </div>
+      </div>
+    </section>
+
+    <section data-step="pick" data-continues="compare" class="g-step">
+      <div class="g-step-in">
+        <span class="g-num">4</span>
+        <div class="g-body">
+          <h2>Pick one and write down why</h2>
+          <figure class="g-pic">
+            <svg viewBox="0 0 120 80" role="img" aria-label="A page with one quote checked and its reasons listed">
+              <rect class="g-sheet" x="1" y="1" width="118" height="78" rx="6" />
+              <circle class="g-accent" cx="18" cy="18" r="8" />
+              <path style="stroke: var(--paper)" d="M14 18.5l3 3 5.5-6" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+              <rect class="g-ink" x="32" y="15" width="46" height="6" rx="3" />
+              <circle class="g-bar" cx="14" cy="40" r="2.5" /><rect class="g-bar" x="22" y="38" width="70" height="4" rx="2" />
+              <circle class="g-bar" cx="14" cy="52" r="2.5" /><rect class="g-bar" x="22" y="50" width="56" height="4" rx="2" />
+              <circle class="g-bar" cx="14" cy="64" r="2.5" /><rect class="g-bar" x="22" y="62" width="76" height="4" rx="2" />
+            </svg>
+          </figure>
+          <p>This goes to the same chat. It asks what matters most to you, suggests a quote from what the quotes say, and writes your pick and its reasons on one page.</p>
+          <template data-prompt>Help me pick one of the quotes. First ask me, in one question, what matters most to me: the total, the timing, what's included, or the seller. Then suggest one quote in a few lines, using only what the quotes say and what I told you.
+
+Once I agree, write decision.md: the quote I picked and its total, today's date, my reasons, what the other two offered, and anything to confirm with the seller before I accept. Open it beside this chat.</template>
+          <p class="g-actions"><button data-start>Help me pick</button> <span data-status-text></span></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="g-step g-end" data-guide-end hidden>
+      <div class="g-step-in">
+        <span class="g-end-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="g-line" d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+        <div class="g-end-body">
+          <h2>You picked a quote and wrote down why</h2>
+          <p>The table and your decision are in the chat. Send the decision to anyone who shares the cost, or keep it with the quotes.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="g-foot">
+        <div data-files hidden>
+          <h2>Files in this guide</h2>
+          <p>These go with the first request you send.</p>
+          <ul class="g-file-list"></ul>
+        </div>
+        <div>
+          <h2>How this guide works</h2>
+          <p>Each button writes that step’s request in the chat’s message box. Read it, change anything you like, and send it. The chat also gets this page.</p>
+          <ul>
+            <li>Steps 3 and 4 go to the chat from step 2, which has the quotes and the table.</li>
+            <li><code>quote-comparison.csv</code> comes with the step 2 request. It has the table’s rows; the chat keeps them in order and saves the filled table as a spreadsheet.</li>
+            <li>The chat copies each price exactly as the quote gives it, with its currency and tax, and never rounds or converts it. A sum it works out itself is marked as its own.</li>
+            <li>The chat suggests a quote only from what the quotes say and what the reader tells it, and says which reasons came from the reader.</li>
+            <li>The chat sends nothing to a seller. Its messages stay in the chat for the reader to send.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+    <script type="application/octet-stream" data-guide-file="quote-comparison.csv" data-encoding="gzip-base64" data-sha256="4e137f6e8d3b9fb19828bb0832a175f7652737eae7b65633574bb1b07113ff78" data-about="The rows to compare the quotes on">
+H4sIAAAAAAACE1WNwQrCMBBE737F3rzkov6HVCp6XptRA2kC24nYv5ekRfQ0M4/HrjuVTMjOLblf87DpESPMObdZiFeirovG4KUkhlhnZ2GA3HDPBqG+KzuvkanNuT6V20lCGmLx8D8oZf7hnmqUbOIRwws2f992Oo9IFMLGqV1QM02cq/0oWjuaecxEMz5hXgvy2wAAAA==
+    </script>
+<script data-snap>__instrumentSnap(document.currentScript)</script>
+<script data-guide-kit>
+// Guide kit: filled, unchanged, into the empty script at the end of a guide's
+// body (the guide-page skill's SKILL.md has the command).
+// Wires [data-step] sections: [data-start] writes the step's request, its
+// <template data-prompt> words, into the box of the chat beside the guide for
+// the reader to send; [data-done] marks a step done. One step is current, the
+// first that is not done and not [data-optional]; [data-guide-end] shows once
+// none is left. A step can offer choices, one [data-start][data-choice] button
+// each with its own <template data-prompt="choice">; what is marked
+// [data-path="step:choice"] shows while that choice is the one last sent, and
+// [data-depends="step"] until one is. In Instrument it also offers Start over
+// (in the top row once a step has progress, and in the end block) with an
+// Undo, says when a guide left for over a day was last used, scrolls to the
+// current step and lights it on load and when the guide comes back up, and
+// keeps a bar naming the current step at the top once the head scrolls away.
+// Each step's place is #step-<its data-step>, the id it gets unless it has one
+// of its own; in Instrument a link to one scrolls to that step and lights it.
+// Without Instrument, a [data-start] button copies the words.
+(() => {
+  const guide = window.instrument?.guide;
+  const sections = [...document.querySelectorAll("[data-step]")];
+  const ends = [...document.querySelectorAll("[data-guide-end]")];
+  // A button's words: the template named for its choice, else the step's.
+  const wordsOf = (section, button) => {
+    const templates = [...section.querySelectorAll("template[data-prompt]")];
+    const own =
+      templates.find(
+        (each) => each.dataset.prompt === (button.dataset.choice ?? ""),
+      ) ?? templates[0];
+    return (own?.content.textContent ?? "").trim();
+  };
+  // What a step's request is sent under: "Step 2 · Make the comparison".
+  const titleOf = (section) => {
+    if (section.dataset.title) {
+      return section.dataset.title;
+    }
+    const heading = section.querySelector("h2")?.cloneNode(true);
+    heading?.querySelector(".g-optional")?.remove();
+    const name = heading?.textContent.replace(/\s+/g, " ").trim() ?? "";
+    const number = section.querySelector(".g-num")?.textContent.trim();
+    return [number && "Step " + number, name].filter(Boolean).join(" · ");
+  };
+  for (const button of document.querySelectorAll("[data-start], [data-done]")) {
+    button.dataset.label = button.textContent.trim();
+  }
+  for (const section of sections) {
+    section.dataset.stepTitle = titleOf(section);
+    section.id ||= "step-" + section.dataset.step;
+  }
+  let steps = {};
+  // The order a step's latest request was sent in, 0 before any was.
+  const sentOf = (step) => steps[step]?.sentOrder ?? 0;
+  // A step with choices the reader went back to with Try another, and the
+  // order its latest request had then: it is open until another is sent.
+  let reopened;
+  // The choice of a step the reader is on: the one sent last, or none before
+  // any was sent and after Try another.
+  const pickOf = (step) => {
+    if (reopened?.step === step && reopened.sentOrder === sentOf(step)) {
+      return undefined;
+    }
+    const sent = Object.entries(steps[step]?.choices ?? {}).filter(
+      ([, mark]) => mark.sentOrder !== undefined,
+    );
+    sent.sort(([, a], [, b]) => b.sentOrder - a.sentOrder);
+    return sent[0]?.[0];
+  };
+  // Whether what is marked data-path="step:choice …" is on the reader's path.
+  const isOnPath = (element) =>
+    element.dataset.path
+      .trim()
+      .split(/\s+/)
+      .some((each) => {
+        const at = each.indexOf(":");
+        return pickOf(each.slice(0, at)) === each.slice(at + 1);
+      });
+  // Where a step or a choice stands on the reader's path: one done before
+  // the latest choice above it (`after`, that choice's order) is yet to do.
+  const standing = (mark, after) => {
+    const status = mark?.status ?? "not-started";
+    return status === "done" && mark.sentOrder < after ? "not-started" : status;
+  };
+  const draw = () => {
+    for (const element of document.querySelectorAll("[data-path]")) {
+      element.hidden = !isOnPath(element);
+    }
+    for (const element of document.querySelectorAll("[data-depends]")) {
+      element.hidden = pickOf(element.dataset.depends) !== undefined;
+    }
+    // Steps under a "depends on what you pick" line that is showing wait.
+    let isLater = false;
+    for (const each of document.querySelectorAll(
+      "[data-step], [data-depends]",
+    )) {
+      if ("depends" in each.dataset) {
+        isLater ||= !each.hidden;
+      } else {
+        each.toggleAttribute("data-later", isLater);
+      }
+    }
+    let current;
+    let after = 0;
+    for (const section of sections) {
+      if (section.hidden) {
+        section.removeAttribute("data-current");
+        continue;
+      }
+      const step = section.dataset.step;
+      const status = standing(steps[step], after);
+      const starts = [...section.querySelectorAll("[data-start]")];
+      const hasChoices = starts.some((button) => "choice" in button.dataset);
+      section.dataset.status = status;
+      const isOpen =
+        hasChoices && sentOf(step) > 0 && pickOf(step) === undefined;
+      if (
+        !current &&
+        (status !== "done" || isOpen) &&
+        !("optional" in section.dataset)
+      ) {
+        current = section;
+      }
+      const owns = starts.map((button) =>
+        "choice" in button.dataset
+          ? standing(steps[step]?.choices?.[button.dataset.choice], after)
+          : status,
+      );
+      starts.forEach((button, at) => {
+        const own = owns[at];
+        const isChoice = "choice" in button.dataset;
+        button.disabled = own === "working" || own === "waiting";
+        button.toggleAttribute("data-unsent", own === "unsent");
+        button.toggleAttribute("data-busy", isChoice && own === "working");
+        button.toggleAttribute("data-made", own === "done");
+        button.dataset.standing = own;
+        button.textContent =
+          own === "working" && !isChoice
+            ? "Working…"
+            : own === "stopped"
+              ? "Try again"
+              : own === "done"
+                ? button.dataset.again || button.dataset.label + " again"
+                : button.dataset.label;
+      });
+      for (const label of section.querySelectorAll("[data-status-text]")) {
+        const isUnsent = owns.includes("unsent");
+        label.toggleAttribute("data-unsent", isUnsent);
+        label.textContent = isUnsent
+          ? "Review and send in the chat"
+          : owns.includes("waiting")
+            ? "Answer in the chat"
+            : "";
+      }
+      for (const button of section.querySelectorAll("[data-done]")) {
+        button.textContent = status === "done" ? "Done" : button.dataset.label;
+        button.setAttribute("aria-pressed", String(status === "done"));
+      }
+      if (hasChoices) {
+        after = Math.max(after, sentOf(step));
+      }
+    }
+    for (const section of sections) {
+      section.toggleAttribute("data-current", section === current);
+    }
+    for (const end of ends) {
+      end.hidden = current !== undefined;
+    }
+    if (guide) {
+      drawLive(current);
+    }
+  };
+  const take = (next) => {
+    steps = next ?? {};
+    draw();
+  };
+  // A press still being answered: a second one waits for it.
+  const asking = new Set();
+  for (const section of sections) {
+    const step = section.dataset.step;
+    for (const button of section.querySelectorAll("[data-start]")) {
+      button.addEventListener("click", async () => {
+        const words = wordsOf(section, button);
+        if (!guide) {
+          await navigator.clipboard.writeText(words);
+          const label = button.textContent;
+          button.textContent = "Copied";
+          setTimeout(() => (button.textContent = label), 1500);
+          return;
+        }
+        if (asking.has(section)) {
+          return;
+        }
+        asking.add(section);
+        try {
+          // A stopped step is asked again in its own chat.
+          const continues =
+            button.dataset.continues ??
+            section.dataset.continues ??
+            (button.dataset.standing === "stopped" && steps[step]?.chat
+              ? step
+              : undefined);
+          await guide.start(step, words, {
+            ...(button.dataset.choice ? { choice: button.dataset.choice } : {}),
+            ...(continues ? { continues } : {}),
+            title: section.dataset.stepTitle,
+          });
+          take(await guide.steps());
+        } catch (error) {
+          console.warn("guide: start failed", error);
+        } finally {
+          asking.delete(section);
+        }
+      });
+    }
+    for (const button of section.querySelectorAll("[data-done]")) {
+      if (!guide) {
+        button.hidden = true;
+        continue;
+      }
+      button.addEventListener("click", () => {
+        guide
+          .check(step, section.dataset.status !== "done")
+          .catch((error) => console.warn("guide: check failed", error));
+      });
+    }
+  }
+  if (!guide) {
+    for (const button of document.querySelectorAll("[data-start]")) {
+      button.textContent =
+        "choice" in button.dataset
+          ? button.dataset.label + ": copy prompt"
+          : "Copy prompt";
+    }
+    // With no chat to follow, every path's steps show and nothing waits on a choice.
+    for (const element of document.querySelectorAll("[data-depends]")) {
+      element.hidden = true;
+    }
+    for (const button of document.querySelectorAll("[data-try-another]")) {
+      button.hidden = true;
+    }
+    // Keeps the guide open where it is, in a browser or another app. In
+    // Instrument a link opens beside the guide.
+    for (const link of document.querySelectorAll('a[href]:not([href^="#"])')) {
+      link.target = "_blank";
+      link.rel = "noopener";
+    }
+    return;
+  }
+  // Try another goes back to a step's choices: nothing is sent, the step is
+  // the one to do again, and the steps of the path just finished step aside.
+  for (const button of document.querySelectorAll("[data-try-another]")) {
+    button.addEventListener("click", () => {
+      const step = button.dataset.tryAnother;
+      reopened = { sentOrder: sentOf(step), step };
+      draw();
+      sections
+        .find((section) => section.dataset.step === step)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  }
+  // In Instrument the page has the app's own chrome around it.
+  document.documentElement.dataset.guideLive = "";
+  const icon = (path) =>
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' +
+    path +
+    '"/></svg>';
+  const RESET_ICON = icon("M4 4v5h5M4.6 13a7.5 7.5 0 1 0 1.9-6.6L4 9");
+  const CLOCK_ICON = icon(
+    "M12 7v5l3 2M4 4v5h5M4.6 13a7.5 7.5 0 1 0 1.9-6.6L4 9",
+  );
+  const resetButton = (className) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = className;
+    button.innerHTML = RESET_ICON + "<span>Start over</span>";
+    button.addEventListener("click", () =>
+      startOver({ go: className === "g-reset-end" }),
+    );
+    return button;
+  };
+  // Whether any step has moved: sent, waiting in the box, or ticked.
+  const hasProgress = () =>
+    Object.values(steps).some(
+      (mark) => mark?.status && mark.status !== "not-started",
+    );
+  // The numbered steps on the reader's path, and how many of them are done.
+  const counted = () =>
+    sections.filter(
+      (section) => !section.hidden && section.querySelector(".g-num"),
+    );
+  const doneOf = () =>
+    counted().filter((section) => section.dataset.status === "done").length;
+  // The top row: the step count becomes "2 of 4 done" with Start over beside it.
+  const top = document.querySelector(".g-top");
+  const count =
+    top?.querySelector("[data-guide-count]") ??
+    [...(top?.children ?? [])].findLast((each) => each.tagName === "SPAN");
+  const countText = count?.textContent ?? "";
+  const topReset = resetButton("g-reset");
+  topReset.hidden = true;
+  if (count) {
+    const progress = document.createElement("span");
+    progress.className = "g-top-progress";
+    count.replaceWith(progress);
+    progress.append(count, topReset);
+  }
+  // The end block offers Start over too.
+  for (const end of ends) {
+    const body = end.querySelector(".g-end-body") ?? end;
+    let actions = body.querySelector(".g-actions");
+    if (!actions) {
+      actions = document.createElement("p");
+      actions.className = "g-actions";
+      body.append(actions);
+    }
+    actions.append(resetButton("g-reset-end"));
+  }
+  // The undo line, at the foot of the window while a cleared guide can be put back.
+  const toast = document.createElement("div");
+  toast.className = "g-toast";
+  toast.setAttribute("role", "status");
+  toast.hidden = true;
+  toast.innerHTML = '<span></span><button type="button">Undo</button>';
+  document.body.append(toast);
+  let toastTimer;
+  const say = (words, { undo = false, ms = 8000 } = {}) => {
+    toast.querySelector("span").textContent = words;
+    toast.querySelector("button").hidden = !undo;
+    toast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => (toast.hidden = true), ms);
+  };
+  toast.querySelector("button").addEventListener("click", async () => {
+    toast.hidden = true;
+    try {
+      const back = await guide.restore();
+      if (back) {
+        take(back);
+        goToCurrent({ force: true });
+      } else {
+        say("Couldn’t undo", { ms: 3000 });
+      }
+    } catch (error) {
+      console.warn("guide: undo failed", error);
+    }
+  });
+  // From the end block the guide goes back up to step 1; from the top it stays put.
+  async function startOver({ go = false } = {}) {
+    try {
+      const next = await guide.reset();
+      if (!next) {
+        return;
+      }
+      reopened = undefined;
+      returnLine.hidden = true;
+      take(next);
+      say("Guide progress cleared", { undo: true });
+      if (go) {
+        goToCurrent({ force: true });
+      }
+    } catch (error) {
+      console.warn("guide: start over failed", error);
+    }
+  }
+  // "Last used Dec 7 · 2 of 4 done", under the title of a guide whose
+  // progress last moved over a day ago, with Start over and Continue.
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const returnLine = document.createElement("div");
+  returnLine.className = "g-return";
+  returnLine.hidden = true;
+  returnLine.innerHTML =
+    '<span class="g-return-mark">' +
+    CLOCK_ICON +
+    '</span><p><b></b><span></span></p><span class="g-return-actions"></span>';
+  const continueButton = document.createElement("button");
+  continueButton.type = "button";
+  continueButton.className = "primary";
+  continueButton.textContent = "Continue";
+  continueButton.addEventListener("click", () => {
+    returnLine.hidden = true;
+    draw();
+    goToCurrent({ force: true });
+  });
+  const returnReset = document.createElement("button");
+  returnReset.type = "button";
+  returnReset.textContent = "Start over";
+  returnReset.addEventListener("click", () => startOver());
+  returnLine
+    .querySelector(".g-return-actions")
+    .append(returnReset, continueButton);
+  document.querySelector(".g-head h1")?.after(returnLine);
+  const dayOf = (at) => {
+    const date = new Date(at);
+    return date.toLocaleDateString(undefined, {
+      day: "numeric",
+      month: "short",
+      ...(date.getFullYear() === new Date().getFullYear()
+        ? {}
+        : { year: "numeric" }),
+    });
+  };
+  // A press on a step's button is the reader going on, so the line goes.
+  document.addEventListener("click", (event) => {
+    if (event.target.closest?.("[data-start], [data-done]")) {
+      returnLine.hidden = true;
+      toast.hidden = true;
+      draw();
+    }
+  });
+  // The bar at the top: the current step's number, name, state and buttons,
+  // shown once the head has scrolled away.
+  const bar = document.createElement("div");
+  bar.className = "g-here";
+  bar.hidden = true;
+  bar.innerHTML =
+    '<div class="g-here-in"><span class="g-num"></span><button type="button" class="g-here-name"><small></small><b></b></button><span class="g-actions"></span></div>';
+  document.body.append(bar);
+  let headInView = true;
+  const head = document.querySelector(".g-head");
+  if (head && "IntersectionObserver" in window) {
+    new IntersectionObserver(([entry]) => {
+      headInView = entry.isIntersecting;
+      bar.hidden = headInView || !bar.dataset.hereStep;
+    }).observe(head);
+  }
+  bar.querySelector(".g-here-name").addEventListener("click", () => {
+    goToCurrent({ force: true });
+  });
+  const drawBar = (current) => {
+    if (!current) {
+      bar.dataset.hereStep = "";
+      bar.hidden = true;
+      return;
+    }
+    const all = counted();
+    const number = current.querySelector(".g-num")?.textContent.trim() ?? "";
+    bar.dataset.hereStep = current.dataset.step;
+    bar.dataset.status = current.dataset.status;
+    bar.toggleAttribute("data-current", true);
+    bar.querySelector(".g-num").textContent = number;
+    bar.querySelector("small").textContent = number
+      ? "Step " + number + " of " + all.length
+      : "";
+    const heading = current.querySelector("h2")?.cloneNode(true);
+    heading?.querySelector(".g-optional")?.remove();
+    bar.querySelector("b").textContent =
+      heading?.textContent.replace(/\s+/g, " ").trim() ?? "";
+    const actions = bar.querySelector(".g-actions");
+    actions.replaceChildren();
+    // A choice waiting in the box is the one the bar keeps.
+    const waiting = current.querySelector(
+      ".g-actions [data-start][data-unsent]",
+    );
+    for (const original of current.querySelectorAll(
+      ".g-actions [data-start], .g-actions [data-done], .g-actions [data-status-text]",
+    )) {
+      if (
+        waiting &&
+        original !== waiting &&
+        original.matches("[data-start][data-choice]")
+      ) {
+        continue;
+      }
+      const copy = original.cloneNode(true);
+      if (copy.tagName === "BUTTON") {
+        copy.addEventListener("click", () => original.click());
+      }
+      actions.append(copy);
+    }
+    bar.hidden = headInView;
+  };
+  // Where the reader is: the page is never moved while they scroll it.
+  const QUIET_MS = 4000;
+  let readAt = 0;
+  let movingUntil = 0;
+  addEventListener(
+    "scroll",
+    () => {
+      if (Date.now() > movingUntil) {
+        readAt = Date.now();
+      }
+    },
+    { passive: true },
+  );
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let litTimer;
+  // Scrolls so the current step is in view, below the done step before it
+  // where both fit, and lights it a moment.
+  function goToCurrent({ force = false } = {}) {
+    const current = sections.find((section) => "current" in section.dataset);
+    if (!current || (!force && Date.now() - readAt < QUIET_MS)) {
+      return;
+    }
+    shownStep = current.dataset.step;
+    goTo(current);
+  }
+  // The step a #step-<id> address names, when it shows.
+  const stepOfHash = () => {
+    const named = /^#step-(.+)$/.exec(location.hash)?.[1];
+    if (!named) {
+      return undefined;
+    }
+    let step;
+    try {
+      step = decodeURIComponent(named);
+    } catch {
+      return undefined;
+    }
+    return sections.find(
+      (section) => section.dataset.step === step && !section.hidden,
+    );
+  };
+  // A link to a step goes there and lights it, and the page then stays where
+  // the reader is until the current step moves on.
+  function goToLinked() {
+    const linked = stepOfHash();
+    if (!linked) {
+      return false;
+    }
+    returnLine.hidden = true;
+    draw();
+    shownStep = sections.find((section) => "current" in section.dataset)
+      ?.dataset.step;
+    readAt = Date.now();
+    goTo(linked);
+    return true;
+  }
+  addEventListener("hashchange", () => {
+    requestAnimationFrame(goToLinked);
+  });
+  function goTo(current) {
+    const room = (bar.offsetHeight || 56) + 16;
+    // A place heading right above the step goes with it.
+    const place = current.previousElementSibling?.matches(".g-place")
+      ? current.previousElementSibling
+      : current;
+    const box = current.getBoundingClientRect();
+    const start = place.getBoundingClientRect().top;
+    const before = sections
+      .slice(0, sections.indexOf(current))
+      .findLast((section) => !section.hidden);
+    const above = before?.getBoundingClientRect();
+    const inView = start >= room && box.bottom <= innerHeight;
+    if (!inView) {
+      const to =
+        above && box.bottom - above.top + room < innerHeight
+          ? Math.min(above.top, start)
+          : start;
+      movingUntil = Date.now() + 1200;
+      scrollTo({
+        behavior: reduced.matches ? "auto" : "smooth",
+        top: scrollY + to - room,
+      });
+    }
+    for (const section of sections) {
+      section.removeAttribute("data-lit");
+    }
+    current.toggleAttribute("data-lit", true);
+    clearTimeout(litTimer);
+    litTimer = setTimeout(() => current.removeAttribute("data-lit"), 2600);
+  }
+  // The current step the reader last had in view, so a guide brought back
+  // up after its step moved on goes to the new one.
+  let shownStep;
+  function drawLive(current) {
+    const moved = hasProgress();
+    // While the Last used line asks, the top row stays as the guide wrote it.
+    const asking = !returnLine.hidden;
+    if (count) {
+      count.textContent =
+        moved && !asking
+          ? doneOf() + " of " + counted().length + " done"
+          : countText;
+    }
+    topReset.hidden = !moved || asking;
+    drawBar(current);
+    if (!returnLine.hidden) {
+      returnLine.querySelector("p span").textContent =
+        " · " + doneOf() + " of " + counted().length + " done";
+    }
+  }
+  const comeBack = () => {
+    const current = sections.find((section) => "current" in section.dataset);
+    if (current && hasProgress() && current.dataset.step !== shownStep) {
+      goToCurrent();
+    }
+  };
+  const leave = () => {
+    shownStep = sections.find((section) => "current" in section.dataset)
+      ?.dataset.step;
+  };
+  // A guide in a tab put behind another stays visible to the page and only
+  // loses focus, so focus counts as coming back too, except focus a press in
+  // the page brings, which the page must not move under.
+  let pressedAt = 0;
+  addEventListener("pointerdown", () => (pressedAt = Date.now()), true);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      comeBack();
+    } else {
+      leave();
+    }
+  });
+  addEventListener("blur", leave);
+  addEventListener("focus", () => {
+    if (Date.now() - pressedAt > 500) {
+      comeBack();
+    }
+  });
+  addEventListener("pageshow", comeBack);
+  draw();
+  guide.on("steps", take);
+  Promise.all([guide.steps(), guide.changedAt?.().catch(() => null)]).then(
+    ([first, changedAt]) => {
+      take(first);
+      if (stepOfHash()) {
+        requestAnimationFrame(goToLinked);
+        return;
+      }
+      const current = sections.find((section) => "current" in section.dataset);
+      if (!hasProgress() || !current) {
+        shownStep = current?.dataset.step;
+        return;
+      }
+      if (typeof changedAt === "number" && Date.now() - changedAt > DAY_MS) {
+        returnLine.querySelector("b").textContent =
+          "Last used " + dayOf(changedAt);
+        returnLine.hidden = false;
+        drawLive(current);
+        shownStep = current.dataset.step;
+        return;
+      }
+      // Laid out first, so the step is measured where it shows.
+      requestAnimationFrame(() => goToCurrent());
+    },
+    () => {},
+  );
+})();
+
+// Files the guide comes with: lists each <script data-guide-file> block in the
+// foot's [data-files] part, and shows one when its row is pressed.
+(() => {
+  const blocks = [...document.querySelectorAll("script[data-guide-file]")];
+  const list = document.querySelector("[data-files]");
+  if (!blocks.length || !list) {
+    return;
+  }
+  const viewer = document.createElement("dialog");
+  viewer.className = "g-viewer";
+  viewer.setAttribute("aria-label", "A file this guide comes with");
+  viewer.innerHTML =
+    '<div class="g-viewer-in"><div class="g-viewer-bar"><b></b><span></span><button data-viewer-copy>Copy</button><button data-viewer-close>Close</button></div><div class="g-code"></div></div>';
+  document.body.append(viewer);
+  const code = viewer.querySelector(".g-code");
+  const unpack = async (block) => {
+    const bytes = Uint8Array.from(
+      atob(block.textContent.replace(/\s+/g, "")),
+      (c) => c.charCodeAt(0),
+    );
+    if (block.dataset.encoding !== "gzip-base64") {
+      return bytes;
+    }
+    const stream = new Blob([bytes])
+      .stream()
+      .pipeThrough(new DecompressionStream("gzip"));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  };
+  const isText = (bytes) => !bytes.subarray(0, 4096).includes(0);
+  const size = (n) =>
+    n < 1000
+      ? n + " bytes"
+      : n < 1e6
+        ? Math.round(n / 1000) + " KB"
+        : (n / 1e6).toFixed(1) + " MB";
+  const lines = (bytes) =>
+    bytes.reduce((n, byte) => n + (byte === 10), 1).toLocaleString() + " lines";
+  const show = async (block) => {
+    const bytes = await unpack(block);
+    const text = isText(bytes);
+    viewer.querySelector("b").textContent = block.dataset.guideFile;
+    viewer.querySelector("span").textContent = [
+      block.dataset.about,
+      text && lines(bytes),
+      size(bytes.length),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    code.textContent = text
+      ? new TextDecoder().decode(bytes)
+      : "This file is not text.";
+    viewer.querySelector("[data-viewer-copy]").hidden = !text;
+    viewer.showModal();
+    code.scrollTop = 0;
+  };
+  for (const block of blocks) {
+    const item = document.createElement("li");
+    const button = document.createElement("button");
+    button.className = "g-file";
+    button.innerHTML =
+      '<span class="g-file-name"></span><span class="g-file-about"></span><span class="g-file-facts"></span><span class="g-file-view">View</span>';
+    button.querySelector(".g-file-name").textContent = block.dataset.guideFile;
+    button.querySelector(".g-file-about").textContent =
+      block.dataset.about ?? "";
+    button.addEventListener("click", () => show(block));
+    unpack(block).then(
+      (bytes) => {
+        button.querySelector(".g-file-facts").textContent =
+          (isText(bytes) ? lines(bytes) + " · " : "") + size(bytes.length);
+      },
+      () => {},
+    );
+    item.append(button);
+    list.querySelector("ul").append(item);
+  }
+  list.hidden = false;
+  viewer
+    .querySelector("[data-viewer-close]")
+    .addEventListener("click", () => viewer.close());
+  viewer.addEventListener(
+    "click",
+    (event) => event.target === viewer && viewer.close(),
+  );
+  viewer
+    .querySelector("[data-viewer-copy]")
+    .addEventListener("click", async (event) => {
+      await navigator.clipboard.writeText(code.textContent);
+      event.target.textContent = "Copied";
+      setTimeout(() => (event.target.textContent = "Copy"), 1500);
+    });
+})();
+</script>
+<script data-snap>__instrumentSnap(document.currentScript)</script>
+</body>
+</html>
