@@ -115,5 +115,5 @@ describe.each(EXAMPLES)("%s", (name) => {
 });
 
 it("finds the two examples", () => {
-  expect(EXAMPLES).toEqual(["health-records.html", "price-quotes.html"]);
+  expect(EXAMPLES).toEqual(["health-records.html", "tidy-downloads.html"]);
 });

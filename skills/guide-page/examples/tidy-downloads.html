@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- direction: reader="someone choosing between three sellers for one job or purchase, not technical, with the quotes as PDFs in their email, with a chat beside the guide in Instrument" after="this is a guide of four steps that ends with one comparison table and a written pick with its reasons" point="Compare three price quotes and pick one with your reasons written down" leave="real sellers, real prices, advice on negotiating, how the AI works, text inside the drawings" unit="a step: number, where it happens, what to do, a small picture of the moment, its button" conflicts="none" -->
+<!-- direction: reader="someone whose Downloads folder is a long mess of files, not technical, on a laptop with ten minutes to spare, with a chat beside the guide in Instrument" after="this is a guide of three steps that ends with every download in a folder for its kind and month, and the unwanted ones in the Trash" point="Tidy your Downloads folder" leave="real file names from anyone's computer, how the AI works, deleting outright, text inside the drawings" unit="a step: number, what to do, a small picture of the moment, its button" conflicts="none" -->
 <html lang="en" data-layout="column" data-feel="minimal">
   <head>
 <!-- foundation:start (written by page.mjs; edit the page, not this block) -->
@@ -2320,7 +2320,7 @@
           blockImage(img),
       );
       // Worth opening: at least 160px wide on the page, with a quarter more
-      // detail in the file than the page shows.
+      // pixels in the file than the page shows.
       const worth = (img) => {
         const r = img.getBoundingClientRect();
         return r.width >= 160 && img.naturalWidth >= r.width * 1.25;
@@ -2555,10 +2555,10 @@
 
 </script>
 <!-- foundation:end -->
-    <title>Compare three price quotes and pick one</title>
-    <meta name="description" content="A guide in four steps: a comparison table from three PDF quotes, questions for what a quote leaves out, and a written pick with its reasons." />
+    <title>Tidy your Downloads folder</title>
+    <meta name="description" content="A guide in three steps: see what’s in Downloads, sort it into folders by kind and month, and move what you don’t need to the Trash." />
     <script type="application/json" id="instrument-page">
-      { "kind": "guide", "id": "price-quotes", "version": 1 }
+      { "kind": "guide", "id": "tidy-downloads", "version": 1 }
     </script>
   </head>
   <body>
@@ -3564,151 +3564,139 @@ html[data-guide-live] instrument-page {
 </style>
     <style>
       /* This guide's own picture: the hero. */
-      .pq-hero { width: 19rem; max-width: 100%; height: auto; display: block; }
-      @media (max-width: 600px) { .pq-hero { width: 15rem; } }
+      .td-hero { width: 19rem; max-width: 100%; height: auto; display: block; }
+      @media (max-width: 600px) { .td-hero { width: 15rem; } }
     </style>
     <header class="g-head">
       <div class="g-top">
         <a class="g-lockup" href="https://instrument.work"><svg class="g-wordmark" viewBox="0 0 400 72" role="img" aria-label="Instrument"><path fill="currentColor" d="M69.379 49.505C64.035 62.695 51.106 72 36 72 20.896 72 7.965 62.696 2.623 49.505h66.756ZM71.331 29.067A36.18 36.18 0 0 1 72 36c0 2.724-.304 5.377-.877 7.928H46.288a7.431 7.431 0 1 1 0-14.862h25.042ZM26.47 29.067a7.432 7.432 0 0 1 0 14.862H.878A36.12 36.12 0 0 1 0 36.001c0-2.372.232-4.69.67-6.934h25.8ZM36 0c15.485 0 28.686 9.777 33.768 23.494H2.232C7.314 9.777 20.516 0 36.001 0ZM389.705 53.226c-2.355 0-4.29-.354-5.804-1.06-1.514-.707-2.658-1.75-3.432-3.13-.74-1.379-1.11-3.094-1.11-5.147V23.501l5.299-2.423v22.76c0 1.616.421 2.844 1.262 3.685.875.841 2.136 1.262 3.785 1.262 1.749 0 3.028-.455 3.835-1.363.808-.908 1.211-2.322 1.211-4.24v-2.825H400v2.927c0 2.086-.387 3.869-1.161 5.35-.774 1.48-1.934 2.623-3.482 3.43-1.548.775-3.432 1.162-5.652 1.162Zm-16.25-25.183H400v4.44h-26.545v-4.44ZM344.672 28.043h5.299l-1.262 7.166h.807c.572-1.85 1.346-3.364 2.322-4.542 1.009-1.211 2.22-2.103 3.633-2.675 1.414-.572 3.028-.858 4.845-.858 2.456 0 4.509.438 6.157 1.313a8.252 8.252 0 0 1 3.785 3.785c.841 1.648 1.262 3.684 1.262 6.106v13.98h-5.299V38.791c0-2.288-.639-4.02-1.918-5.198-1.245-1.211-3.078-1.817-5.501-1.817-1.85 0-3.431.354-4.744 1.06-1.278.673-2.287 1.666-3.028 2.978-.706 1.278-1.059 2.792-1.059 4.542v11.96h-5.299V28.043ZM326.843 53.226c-2.018 0-3.869-.202-5.551-.606-1.649-.404-3.095-.992-4.34-1.766a10.739 10.739 0 0 1-2.978-2.927 11.53 11.53 0 0 1-1.615-3.432c-.336-1.279-.504-2.675-.504-4.189 0-1.043.084-2.018.252-2.927.202-.942.471-1.817.807-2.624a16.51 16.51 0 0 1 1.262-2.271 10.123 10.123 0 0 1 2.978-2.877c1.244-.807 2.641-1.413 4.188-1.816 1.548-.438 3.197-.657 4.946-.657 3.028 0 5.585.505 7.671 1.514 2.12.976 3.718 2.406 4.794 4.29 1.077 1.884 1.615 4.121 1.615 6.712V41.568h-25.536V37.58h19.985c-.135-1.985-.925-3.499-2.372-4.542-1.413-1.077-3.465-1.615-6.157-1.615-1.682.034-3.196.337-4.542.909-1.346.571-2.389 1.379-3.129 2.422a7.968 7.968 0 0 0-.807 1.514 10.104 10.104 0 0 0-.455 1.867c-.067.673-.1 1.38-.1 2.12 0 1.076.117 2.069.353 2.977.235.909.589 1.7 1.06 2.372.74 1.043 1.783 1.85 3.129 2.423 1.379.572 3.028.84 4.945.807 1.413 0 2.658-.135 3.735-.404 1.11-.302 2.035-.74 2.775-1.312.774-.605 1.363-1.312 1.767-2.12h5.349c-.37 1.615-1.194 3.045-2.473 4.29-1.244 1.212-2.809 2.17-4.693 2.877-1.884.706-4.004 1.06-6.359 1.06ZM265.147 28.043h5.299l-1.261 7.116h.757c.538-1.783 1.228-3.264 2.069-4.441.875-1.178 1.934-2.07 3.179-2.675 1.245-.606 2.675-.909 4.29-.909 1.548 0 2.944.32 4.189.96a7.316 7.316 0 0 1 3.028 2.775c.74 1.211 1.144 2.641 1.211 4.29h.757c.774-2.793 1.985-4.828 3.633-6.107 1.649-1.278 3.701-1.918 6.157-1.918 2.086 0 3.853.404 5.299 1.212 1.447.807 2.54 2.018 3.281 3.633.74 1.615 1.11 3.583 1.11 5.905v14.433h-5.299V38.641c0-2.22-.505-3.92-1.514-5.097-1.009-1.178-2.507-1.767-4.492-1.767-1.615 0-2.977.354-4.087 1.06-1.111.673-1.969 1.632-2.574 2.877-.572 1.245-.858 2.725-.858 4.44v12.163h-5.299V38.691c0-2.22-.538-3.92-1.615-5.097-1.077-1.211-2.574-1.817-4.492-1.817-2.388 0-4.239.757-5.551 2.271-1.278 1.48-1.918 3.516-1.918 6.107v12.162h-5.299V28.043ZM243.173 53.226c-2.423 0-4.441-.42-6.056-1.262a8.418 8.418 0 0 1-3.634-3.785c-.807-1.682-1.211-3.735-1.211-6.157v-13.98h5.299v13.576c0 2.288.589 4.02 1.766 5.198 1.178 1.178 2.961 1.767 5.35 1.767 1.783 0 3.314-.337 4.592-1.01a7.13 7.13 0 0 0 2.927-2.977c.707-1.312 1.06-2.843 1.06-4.593v-11.96h5.299v24.274h-5.299l1.262-7.166h-.757c-.606 1.817-1.413 3.33-2.423 4.542-.975 1.178-2.136 2.052-3.482 2.624-1.346.606-2.91.909-4.693.909ZM205.78 28.043h5.299l-1.413 7.57h.808c.471-1.918 1.144-3.5 2.018-4.744.909-1.279 1.985-2.22 3.23-2.826 1.245-.606 2.709-.909 4.391-.909 2.018 0 3.701.37 5.046 1.11 1.346.707 2.339 1.733 2.978 3.08.639 1.345.959 3.01.959 4.995v4.038h-5.451v-2.725c0-1.952-.454-3.399-1.362-4.34-.909-.976-2.372-1.464-4.391-1.464-1.446 0-2.691.336-3.734 1.01-1.01.638-1.783 1.58-2.322 2.825-.504 1.245-.757 2.742-.757 4.492v12.162h-5.299V28.043ZM191.298 53.226c-2.355 0-4.289-.354-5.803-1.06-1.514-.707-2.658-1.75-3.432-3.13-.74-1.379-1.11-3.094-1.11-5.147V23.501l5.299-2.423v22.76c0 1.616.42 2.844 1.261 3.685.875.841 2.137 1.262 3.785 1.262 1.75 0 3.028-.455 3.836-1.363.807-.908 1.211-2.322 1.211-4.24v-2.825h5.249v2.927c0 2.086-.387 3.869-1.161 5.35-.774 1.48-1.935 2.623-3.482 3.43-1.548.775-3.432 1.162-5.653 1.162Zm-16.25-25.183h26.546v4.44h-26.546v-4.44ZM161.394 53.226c-2.524 0-4.694-.337-6.51-1.01-1.817-.673-3.213-1.648-4.189-2.927-.976-1.278-1.464-2.792-1.464-4.542v-.302h5.35v.302c0 1.413.605 2.49 1.817 3.23 1.211.707 2.927 1.06 5.147 1.06 1.413 0 2.608-.118 3.583-.353.976-.236 1.699-.572 2.17-1.01.269-.269.455-.555.555-.858a2.82 2.82 0 0 0 .202-1.06c0-.571-.134-1.06-.403-1.463-.27-.404-.724-.74-1.363-1.01-.639-.268-1.514-.487-2.624-.655l-5.854-.656c-2.86-.404-4.946-1.195-6.258-2.372-1.312-1.178-1.968-2.76-1.968-4.744 0-.64.067-1.245.201-1.817a7.084 7.084 0 0 1 .656-1.615c.27-.47.623-.925 1.06-1.363.942-.942 2.271-1.665 3.987-2.17 1.716-.504 3.751-.757 6.107-.757 2.557 0 4.743.354 6.56 1.06 1.851.673 3.247 1.649 4.189 2.927.942 1.279 1.413 2.793 1.413 4.542v.252h-5.349v-.252c0-1.413-.589-2.49-1.767-3.23-1.144-.74-2.893-1.11-5.248-1.11-1.413 0-2.608.118-3.583.353-.976.236-1.683.59-2.12 1.06a2.224 2.224 0 0 0-.606.858 3.01 3.01 0 0 0-.151.959c0 .538.135 1.026.404 1.464.303.403.774.74 1.413 1.009.639.235 1.497.437 2.574.605l5.753.657c1.985.269 3.583.723 4.794 1.362 1.245.606 2.137 1.396 2.675 2.372.538.976.807 2.12.807 3.432 0 .673-.067 1.312-.202 1.917a5.805 5.805 0 0 1-.605 1.565 6.505 6.505 0 0 1-1.06 1.363c-.942.942-2.288 1.665-4.037 2.17-1.716.504-3.735.757-6.056.757ZM118.134 28.043h5.299l-1.262 7.166h.808c.572-1.85 1.346-3.364 2.321-4.542 1.01-1.211 2.221-2.103 3.634-2.675 1.413-.572 3.028-.858 4.845-.858 2.456 0 4.508.438 6.157 1.313a8.257 8.257 0 0 1 3.785 3.785c.841 1.648 1.261 3.684 1.261 6.106v13.98h-5.299V38.791c0-2.288-.639-4.02-1.917-5.198-1.245-1.211-3.079-1.817-5.501-1.817-1.851 0-3.432.354-4.744 1.06-1.279.673-2.288 1.666-3.028 2.978-.707 1.278-1.06 2.792-1.06 4.542v11.96h-5.299V28.043ZM106.217 28.043h5.299v24.274h-5.299V28.043ZM105.864 18h6.106v6.006h-6.106V18Z"/></svg><span class="g-lockup-sep" aria-hidden="true"></span><span class="g-lockup-word">Guide</span></a>
-        <span>4 steps</span>
+        <span>3 steps</span>
       </div>
-      <h1>Compare three price quotes and pick one</h1>
+      <h1>Tidy your Downloads folder</h1>
       <div class="g-need">
         <p class="g-need-title">You need</p>
         <ul>
           <li><span class="g-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg></span>Instrument on your computer</li>
-          <li><span class="g-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3h7.5l4 4v14H6.5z"/><path d="M14 3v4h4M9.5 12h5.5M9.5 15.5h5.5"/></svg></span>Three quotes for the same job, as PDFs</li>
+          <li><span class="g-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>About ten minutes</li>
         </ul>
       </div>
     </header>
 
     <section class="hero">
       <figure class="g-hero">
-        <svg class="pq-hero" viewBox="0 0 300 170" role="img" aria-label="Three quotes, and beside them a table with one column picked">
-          <rect class="g-sheet" x="8" y="22" width="56" height="74" rx="3" transform="rotate(-6 36 59)" />
-          <rect class="g-sheet" x="44" y="14" width="56" height="74" rx="3" />
-          <rect class="g-bar" x="52" y="26" width="34" height="4" rx="2" /><rect class="g-bar" x="52" y="35" width="26" height="4" rx="2" /><rect class="g-ink" x="52" y="70" width="22" height="6" rx="3" />
-          <rect class="g-sheet" x="82" y="24" width="56" height="74" rx="3" transform="rotate(6 110 61)" />
-          <path class="g-accent-line" d="M150 120h30M172 112l8 8-8 8" />
-          <rect class="g-sheet" x="194" y="40" width="100" height="120" rx="5" />
-          <rect class="g-accent-o" x="258" y="46" width="30" height="108" rx="4" />
-          <rect class="g-ink" x="202" y="52" width="16" height="6" rx="3" /><rect class="g-ink" x="232" y="52" width="16" height="6" rx="3" /><rect class="g-ink" x="264" y="52" width="16" height="6" rx="3" />
-          <rect class="g-bar" x="202" y="72" width="16" height="4" rx="2" /><rect class="g-bar" x="232" y="72" width="16" height="4" rx="2" /><rect class="g-accent" x="264" y="71" width="18" height="6" rx="3" />
-          <rect class="g-bar" x="202" y="90" width="16" height="4" rx="2" /><rect class="g-bar" x="232" y="90" width="12" height="4" rx="2" /><rect class="g-accent" x="264" y="89" width="14" height="6" rx="3" />
-          <rect class="g-bar" x="202" y="108" width="12" height="4" rx="2" /><rect class="g-warn-o" x="230" y="104" width="20" height="12" rx="3" /><rect class="g-accent" x="264" y="107" width="18" height="6" rx="3" />
-          <rect class="g-bar" x="202" y="126" width="16" height="4" rx="2" /><rect class="g-bar" x="232" y="126" width="16" height="4" rx="2" /><rect class="g-accent" x="264" y="125" width="12" height="6" rx="3" />
-          <circle class="g-accent" cx="273" cy="30" r="10" />
-          <path style="stroke: var(--paper)" d="M268 30.5l3.5 3.5 6.5-7" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        <svg class="td-hero" viewBox="0 0 300 170" role="img" aria-label="A pile of mixed files, and beside it three folders with the files sorted into them">
+          <rect class="g-sheet" x="14" y="26" width="36" height="46" rx="3" transform="rotate(-12 32 49)" />
+          <rect class="g-accent" x="21" y="34" width="22" height="16" rx="2" transform="rotate(-12 32 49)" />
+          <rect class="g-sheet" x="56" y="16" width="36" height="46" rx="3" transform="rotate(8 74 39)" />
+          <rect class="g-bar" x="63" y="25" width="22" height="4" rx="2" transform="rotate(8 74 39)" /><rect class="g-bar" x="63" y="34" width="16" height="4" rx="2" transform="rotate(8 74 39)" /><rect class="g-bar" x="63" y="43" width="20" height="4" rx="2" transform="rotate(8 74 39)" />
+          <rect class="g-sheet" x="96" y="34" width="36" height="46" rx="3" transform="rotate(-5 114 57)" />
+          <rect class="g-ink" x="103" y="44" width="16" height="6" rx="3" transform="rotate(-5 114 57)" /><rect class="g-bar" x="103" y="56" width="22" height="4" rx="2" transform="rotate(-5 114 57)" />
+          <rect class="g-sheet" x="20" y="88" width="36" height="46" rx="3" transform="rotate(6 38 111)" />
+          <rect class="g-bar" x="27" y="97" width="22" height="4" rx="2" transform="rotate(6 38 111)" /><rect class="g-bar" x="27" y="106" width="14" height="4" rx="2" transform="rotate(6 38 111)" />
+          <rect class="g-sheet" x="62" y="96" width="36" height="46" rx="3" transform="rotate(-9 80 119)" />
+          <rect class="g-accent" x="69" y="104" width="22" height="16" rx="2" transform="rotate(-9 80 119)" />
+          <rect class="g-sheet" x="100" y="104" width="36" height="46" rx="3" transform="rotate(11 118 127)" />
+          <rect class="g-ink" x="107" y="114" width="16" height="6" rx="3" transform="rotate(11 118 127)" /><rect class="g-bar" x="107" y="126" width="20" height="4" rx="2" transform="rotate(11 118 127)" />
+          <path class="g-accent-line" d="M148 85h30M170 77l8 8-8 8" />
+          <path class="g-accent-o" d="M196 18l2 -5h18l2 5h74v36H196z" />
+          <rect class="g-sheet" x="226" y="8" width="24" height="22" rx="2" /><rect class="g-accent" x="230" y="12" width="16" height="10" rx="1.5" />
+          <path class="g-accent-o" d="M193 28h102l-3 26H196z" />
+          <path class="g-accent-o" d="M196 70l2 -5h18l2 5h74v36H196z" />
+          <rect class="g-sheet" x="226" y="60" width="24" height="22" rx="2" /><rect class="g-bar" x="230" y="65" width="14" height="3" rx="1.5" /><rect class="g-bar" x="230" y="71" width="10" height="3" rx="1.5" />
+          <path class="g-accent-o" d="M193 80h102l-3 26H196z" />
+          <path class="g-accent-o" d="M196 122l2 -5h18l2 5h74v36H196z" />
+          <rect class="g-sheet" x="226" y="112" width="24" height="22" rx="2" /><rect class="g-ink" x="230" y="117" width="12" height="4" rx="2" />
+          <path class="g-accent-o" d="M193 132h102l-3 26H196z" />
         </svg>
-        <figcaption>One table for the three quotes, and the pick with its reasons beside it</figcaption>
+        <figcaption>Every download in a folder for its kind, by month</figcaption>
       </figure>
     </section>
 
-    <section class="g-step g-place">
-      <div class="g-step-in">
-        <span class="g-place-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><rect class="g-line" x="3" y="5.5" width="18" height="13" rx="2"/><path class="g-line" d="M3.5 7l8.5 6 8.5-6"/></svg></span>
-        <p>In your email</p>
-      </div>
-    </section>
-
-    <section data-step="quotes" class="g-step">
+    <section data-step="look" class="g-step">
       <div class="g-step-in">
         <span class="g-num">1</span>
         <div class="g-body">
-          <h2>Get three quotes as PDFs</h2>
+          <h2>See what’s in Downloads</h2>
           <figure class="g-pic">
-            <svg viewBox="0 0 120 80" role="img" aria-label="An email with three PDF attachments">
+            <svg viewBox="0 0 120 80" role="img" aria-label="A list of files with their sizes, the biggest one marked">
               <rect class="g-sheet" x="1" y="1" width="118" height="78" rx="8" />
-              <rect class="g-ink" x="12" y="12" width="40" height="6" rx="3" />
-              <rect class="g-bar" x="12" y="24" width="88" height="4" rx="2" />
-              <rect class="g-bar" x="12" y="32" width="64" height="4" rx="2" />
-              <rect class="g-accent-o" x="12" y="48" width="28" height="20" rx="4" /><rect class="g-accent" x="18" y="56" width="16" height="4" rx="2" />
-              <rect class="g-accent-o" x="46" y="48" width="28" height="20" rx="4" /><rect class="g-accent" x="52" y="56" width="16" height="4" rx="2" />
-              <rect class="g-accent-o" x="80" y="48" width="28" height="20" rx="4" /><rect class="g-accent" x="86" y="56" width="16" height="4" rx="2" />
+              <rect class="g-accent" x="10" y="11" width="8" height="8" rx="2" /><rect class="g-bar" x="24" y="13" width="44" height="4" rx="2" /><rect class="g-bar" x="96" y="13" width="14" height="4" rx="2" />
+              <rect class="g-ink" x="10" y="27" width="8" height="8" rx="2" /><rect class="g-bar" x="24" y="29" width="36" height="4" rx="2" /><rect class="g-bar" x="100" y="29" width="10" height="4" rx="2" />
+              <rect class="g-accent-o" x="5" y="40" width="110" height="16" rx="4" />
+              <rect class="g-ink" x="10" y="44" width="8" height="8" rx="2" /><rect class="g-bar" x="24" y="46" width="40" height="4" rx="2" /><rect class="g-accent" x="80" y="45" width="30" height="6" rx="3" />
+              <rect class="g-accent" x="10" y="61" width="8" height="8" rx="2" /><rect class="g-bar" x="24" y="63" width="50" height="4" rx="2" /><rect class="g-bar" x="102" y="63" width="8" height="4" rx="2" />
             </svg>
           </figure>
-          <p>Ask three sellers to quote the same job, and save each quote as a PDF. A quote that came in the body of an email works too: print it to PDF.</p>
-          <p class="g-actions"><button data-done>I have them</button> <span data-status-text></span></p>
+          <p>The chat looks through your Downloads folder and tells you what’s there: the kinds of files, how many, how old they are, and the biggest. Nothing moves yet.</p>
+          <template data-prompt>Look at what's in my Downloads folder, without moving, renaming or deleting anything. Leave out hidden files.
+
+Tell me in a few short lines:
+- how many files and folders there are, and how much space they take
+- what kinds of files they are (images, documents, installers, archives and so on), with a count and total size for each
+- how old they are: the newest, the oldest, and how many are over a year old
+- the ten biggest files, with their sizes
+
+sort_downloads.py came with this message. It's for the next step, so don't run it yet.</template>
+          <p class="g-actions"><button data-start>Start</button> <span data-status-text></span></p>
         </div>
       </div>
     </section>
 
-    <section class="g-step g-place">
-      <div class="g-step-in">
-        <span class="g-place-mark"><svg viewBox="0 0 72 72" aria-hidden="true"><path fill="currentColor" d="M69.379 49.505C64.035 62.695 51.106 72 36 72 20.896 72 7.965 62.696 2.623 49.505h66.756ZM71.331 29.067A36.18 36.18 0 0 1 72 36c0 2.724-.304 5.377-.877 7.928H46.288a7.431 7.431 0 1 1 0-14.862h25.042ZM26.47 29.067a7.432 7.432 0 0 1 0 14.862H.878A36.12 36.12 0 0 1 0 36.001c0-2.372.232-4.69.67-6.934h25.8ZM36 0c15.485 0 28.686 9.777 33.768 23.494H2.232C7.314 9.777 20.516 0 36.001 0Z"/></svg></span>
-        <p>In Instrument</p>
-      </div>
-    </section>
-
-    <section data-step="compare" class="g-step">
+    <section data-step="sort" data-continues="look" class="g-step">
       <div class="g-step-in">
         <span class="g-num">2</span>
         <div class="g-body">
-          <h2>Make the comparison table</h2>
+          <h2>Sort the files into folders</h2>
           <figure class="g-pic">
-            <svg viewBox="0 0 120 80" role="img" aria-label="A table with a column for each quote and one empty cell marked">
-              <rect class="g-sheet" x="1" y="1" width="118" height="78" rx="6" />
-              <line style="stroke: var(--line-2)" x1="1" y1="20" x2="119" y2="20" stroke-width="1.5" />
-              <rect class="g-ink" x="40" y="9" width="18" height="5" rx="2.5" /><rect class="g-ink" x="66" y="9" width="18" height="5" rx="2.5" /><rect class="g-ink" x="92" y="9" width="18" height="5" rx="2.5" />
-              <rect class="g-bar" x="10" y="29" width="22" height="4" rx="2" /><rect class="g-bar" x="40" y="29" width="16" height="4" rx="2" /><rect class="g-bar" x="66" y="29" width="18" height="4" rx="2" /><rect class="g-bar" x="92" y="29" width="14" height="4" rx="2" />
-              <rect class="g-bar" x="10" y="43" width="18" height="4" rx="2" /><rect class="g-bar" x="40" y="43" width="18" height="4" rx="2" /><rect class="g-warn-o" x="64" y="39" width="22" height="12" rx="3" /><rect class="g-bar" x="92" y="43" width="16" height="4" rx="2" />
-              <rect class="g-bar" x="10" y="57" width="24" height="4" rx="2" /><rect class="g-accent" x="40" y="56" width="16" height="6" rx="3" /><rect class="g-accent" x="66" y="56" width="18" height="6" rx="3" /><rect class="g-accent" x="92" y="56" width="14" height="6" rx="3" />
+            <svg viewBox="0 0 120 86" role="img" aria-label="Two files, each going into its own folder">
+              <rect class="g-sheet" x="16" y="4" width="22" height="28" rx="2" />
+              <rect class="g-accent" x="20" y="9" width="14" height="10" rx="1.5" /><rect class="g-bar" x="20" y="23" width="10" height="3" rx="1.5" />
+              <path class="g-accent-line" d="M27 36v14M22 45l5 5 5-5" />
+              <path class="g-accent-o" d="M6 58l2 -5h12l2 5h28v24H6z" />
+              <path class="g-accent-o" d="M3 64h50l-2 18H7z" />
+              <rect class="g-sheet" x="78" y="4" width="22" height="28" rx="2" />
+              <rect class="g-bar" x="82" y="10" width="14" height="3" rx="1.5" /><rect class="g-bar" x="82" y="16" width="10" height="3" rx="1.5" /><rect class="g-bar" x="82" y="22" width="12" height="3" rx="1.5" />
+              <path class="g-accent-line" d="M89 36v14M84 45l5 5 5-5" />
+              <path class="g-accent-o" d="M68 58l2 -5h12l2 5h28v24H68z" />
+              <path class="g-accent-o" d="M65 64h50l-2 18H69z" />
             </svg>
           </figure>
-          <p>Drag the three PDFs into the message box with the request, then send it. The table opens beside the chat, with an empty cell wherever a quote says nothing.</p>
-          <template data-prompt>Three price quotes for the same job are attached as PDFs, with quote-comparison.csv, the rows to compare them on.
+          <p>This goes to the same chat. It shows you what would move where, and moves the files once you say yes. Each kind of file gets a folder, with a folder for each month inside.</p>
+          <template data-prompt>Sort my Downloads folder with sort_downloads.py, the script that came with my first message in this chat. Don't change the script.
 
-Read each quote and fill in the table: one column per quote, in the rows of the file, in its order. Copy each price exactly as the quote gives it, with its currency and whether tax is included. Leave a cell empty where a quote says nothing, and add a row only for a charge no row covers.
+First run it without --move. That's a dry run: it moves nothing and lists what would go where. Show me that list, grouped by folder, then wait.
 
-Save the table as quote-comparison.xlsx and open it beside this chat. Then tell me in a few lines how the quotes differ, and list the empty cells by quote.</template>
-          <p class="g-actions"><button data-start>Make the table</button> <span data-status-text></span></p>
+Run it with --move only after I say yes in this chat, and tell me how many files moved. If I say no, move nothing.</template>
+          <p class="g-actions"><button data-start>Sort</button> <span data-status-text></span></p>
         </div>
       </div>
     </section>
 
-    <section data-step="missing" data-continues="compare" data-optional class="g-step">
+    <section data-step="clean" data-continues="look" class="g-step">
       <div class="g-step-in">
         <span class="g-num">3</span>
         <div class="g-body">
-          <h2>Ask about what a quote leaves out <span class="g-optional">Optional</span></h2>
+          <h2>Throw away what you don’t need</h2>
           <figure class="g-pic">
-            <svg viewBox="0 0 120 80" role="img" aria-label="A short message with a question, ready to send">
-              <rect class="g-sheet" x="1" y="1" width="118" height="78" rx="8" />
-              <rect class="g-bar" x="12" y="14" width="80" height="4" rx="2" />
-              <rect class="g-bar" x="12" y="24" width="60" height="4" rx="2" />
-              <rect class="g-warn-o" x="10" y="36" width="86" height="14" rx="4" />
-              <circle class="g-accent" cx="100" cy="64" r="8" />
-              <path style="stroke: var(--paper)" d="M96 64h8M101 60.5l3.5 3.5-3.5 3.5" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            <svg viewBox="0 0 120 86" role="img" aria-label="A file going into the Trash">
+              <rect class="g-sheet" x="12" y="8" width="26" height="32" rx="2" transform="rotate(-8 25 24)" />
+              <rect class="g-bar" x="17" y="15" width="16" height="3" rx="1.5" transform="rotate(-8 25 24)" /><rect class="g-bar" x="17" y="21" width="11" height="3" rx="1.5" transform="rotate(-8 25 24)" />
+              <path class="g-accent-line" d="M44 16Q78 6 82 30M77.1 26.5L82 30l3.5-4.9" />
+              <rect class="g-sheet" x="62" y="38" width="40" height="5" rx="2" />
+              <path style="fill: none; stroke: var(--line-2)" d="M76 38v-3h12v3" stroke-width="1.5" stroke-linejoin="round" />
+              <path class="g-sheet" d="M66 46h32l-3 34H69z" />
+              <rect class="g-bar" x="74" y="52" width="2.5" height="22" rx="1.25" /><rect class="g-bar" x="80.75" y="52" width="2.5" height="22" rx="1.25" /><rect class="g-bar" x="87.5" y="52" width="2.5" height="22" rx="1.25" />
             </svg>
           </figure>
-          <p>This goes to the chat from step 2. It writes a short message to each seller whose quote has empty cells, for you to send yourself. Add the answers to the chat when they come.</p>
-          <template data-prompt>For each quote with empty cells in the table, write a short, polite message to that seller asking only for what's missing. Name their quote by its date or number. Show the messages here for me to send; send nothing yourself. When I paste a seller's answer into this chat later, fill in their cells and save the table again.</template>
-          <p class="g-actions"><button data-start>Write the messages</button> <span data-status-text></span></p>
-        </div>
-      </div>
-    </section>
+          <p>This goes to the same chat. It suggests what looks safe to throw away, and you reply with what should go. Those files go to the Trash, so you can still get them back.</p>
+          <template data-prompt>Help me throw away what I don't need from my Downloads folder, including the folders the files were just sorted into. Suggest what looks safe to remove, in groups, with the size of each:
+- installers for apps that are already installed
+- duplicates: the same file twice, or numbered copies like "report 2.pdf"
+- unfinished downloads
+- big files over a year old
 
-    <section data-step="pick" data-continues="compare" class="g-step">
-      <div class="g-step-in">
-        <span class="g-num">4</span>
-        <div class="g-body">
-          <h2>Pick one and write down why</h2>
-          <figure class="g-pic">
-            <svg viewBox="0 0 120 80" role="img" aria-label="A page with one quote checked and its reasons listed">
-              <rect class="g-sheet" x="1" y="1" width="118" height="78" rx="6" />
-              <circle class="g-accent" cx="18" cy="18" r="8" />
-              <path style="stroke: var(--paper)" d="M14 18.5l3 3 5.5-6" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-              <rect class="g-ink" x="32" y="15" width="46" height="6" rx="3" />
-              <circle class="g-bar" cx="14" cy="40" r="2.5" /><rect class="g-bar" x="22" y="38" width="70" height="4" rx="2" />
-              <circle class="g-bar" cx="14" cy="52" r="2.5" /><rect class="g-bar" x="22" y="50" width="56" height="4" rx="2" />
-              <circle class="g-bar" cx="14" cy="64" r="2.5" /><rect class="g-bar" x="22" y="62" width="76" height="4" rx="2" />
-            </svg>
-          </figure>
-          <p>This goes to the same chat. It asks what matters most to you, suggests a quote from what the quotes say, and writes your pick and its reasons on one page.</p>
-          <template data-prompt>Help me pick one of the quotes. First ask me, in one question, what matters most to me: the total, the timing, what's included, or the seller. Then suggest one quote in a few lines, using only what the quotes say and what I told you.
-
-Once I agree, write decision.md: the quote I picked and its total, today's date, my reasons, what the other two offered, and anything to confirm with the seller before I accept. Open it beside this chat.</template>
-          <p class="g-actions"><button data-start>Help me pick</button> <span data-status-text></span></p>
+Remove nothing yet. When I name what goes, move only those files to the Trash; never delete anything outright. Then tell me how much space they took.</template>
+          <p class="g-actions"><button data-start>Clean up</button> <span data-status-text></span></p>
         </div>
       </div>
     </section>
@@ -3717,8 +3705,8 @@ Once I agree, write decision.md: the quote I picked and its total, today's date,
       <div class="g-step-in">
         <span class="g-end-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="g-line" d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
         <div class="g-end-body">
-          <h2>You picked a quote and wrote down why</h2>
-          <p>The table and your decision are in the chat. Send the decision to anyone who shares the cost, or keep it with the quotes.</p>
+          <h2>Your Downloads folder is tidy</h2>
+          <p>Each kind of file has a folder, by month. What you threw away stays in the Trash until you empty it. When Downloads fills up again, press Sort again.</p>
         </div>
       </div>
     </section>
@@ -3734,17 +3722,16 @@ Once I agree, write decision.md: the quote I picked and its total, today's date,
           <h2>How this guide works</h2>
           <p>Each button writes that step’s request in the chat’s message box. Read it, change anything you like, and send it. The chat also gets this page.</p>
           <ul>
-            <li>Steps 3 and 4 go to the chat from step 2, which has the quotes and the table.</li>
-            <li><code>quote-comparison.csv</code> comes with the step 2 request. It has the table’s rows; the chat keeps them in order and saves the filled table as a spreadsheet.</li>
-            <li>The chat copies each price exactly as the quote gives it, with its currency and tax, and never rounds or converts it. A sum it works out itself is marked as its own.</li>
-            <li>The chat suggests a quote only from what the quotes say and what the reader tells it, and says which reasons came from the reader.</li>
-            <li>The chat sends nothing to a seller. Its messages stay in the chat for the reader to send.</li>
+            <li>Steps 2 and 3 go to the chat from step 1, which has the script.</li>
+            <li><code>sort_downloads.py</code> comes with the step 1 request and needs only Python. Run without <code>--move</code>, it lists what would move and changes nothing. With <code>--move</code>, it moves each file at the top of Downloads into a folder for its kind and the month it was downloaded, like <code>Images/2026-11</code>.</li>
+            <li>The script leaves folders, hidden files and unfinished downloads (<code>.crdownload</code>, <code>.part</code>, <code>.download</code>) where they are. It never deletes or replaces a file: when a name is taken, the file gets a number, like “report 2.pdf”.</li>
+            <li>The chat moves nothing until the reader says yes in the chat. Files to throw away go to the Trash (the Recycle Bin on Windows) and are never deleted outright.</li>
           </ul>
         </div>
       </div>
     </section>
-    <script type="application/octet-stream" data-guide-file="quote-comparison.csv" data-encoding="gzip-base64" data-sha256="4e137f6e8d3b9fb19828bb0832a175f7652737eae7b65633574bb1b07113ff78" data-about="The rows to compare the quotes on">
-H4sIAAAAAAACE1WNwQrCMBBE737F3rzkov6HVCp6XptRA2kC24nYv5ekRfQ0M4/HrjuVTMjOLblf87DpESPMObdZiFeirovG4KUkhlhnZ2GA3HDPBqG+KzuvkanNuT6V20lCGmLx8D8oZf7hnmqUbOIRwws2f992Oo9IFMLGqV1QM02cq/0oWjuaecxEMz5hXgvy2wAAAA==
+    <script type="application/octet-stream" data-guide-file="sort_downloads.py" data-encoding="gzip-base64" data-sha256="1007541e3ae5a813cc898b1b514bd594c99293b73434e2c404c052c9861433ca" data-about="Sorts Downloads into folders by kind and month">
+H4sIAAAAAAAC/41XbWvcOBD+7l8xuJTzchvnri0cbLs9Akm5UJIU0jsopRitLa/VtSUjad8S9n77zYxsZ52kRw1ey9a8zzMz2jiOb4314CsJpaqlA6VBwLnZ6tqIwkFp6kJa/OpNt3aw2MNK6QIE3o3RvkqjCPBq974y+jU4lJgVvYi03cPXwPoNhqtWzsO2Evhj1jXJ2UhICrsHu9aTnxV3csJ8ENgHJ6LoMy2D6YUsxbr2DtCDf08Hz1K4EHnF9LA0krfffUS33p+++4LXydXV+9Mp+YpiI3YTFForHPS2yCKFG13vu8iJEEZvWjBlMCZYQMbN+uhNo0oVhdSBaYqB0CvHoVzrUmnlKlkMGhw4L/YYJ2nZvT0IK1O4Nr5SegnKRYWspUcOYwG12K1V3kv9FnOoRSNB1FaKAn0QK1S5lBgG3Fk3C2mngK7EVraU/1dpW5RxGsVxHEWq4W/CLlthnezfjetXbj8svWpkVFrTQCt8VasFdBuf8DWKPl5en9/CHO45o/FlI5bSxTOIv7dL+N7KJbTox1KVUEmV008JW7lowW2WKLuku4RF04IV23gapPyjCmlYStO+oehC82YDYqOgWW2Ivekpz9aFMoHwNRIJTB8SihzKGn/McgkC5ffU5yZfN1J7Fo3xwDTkdO/A7zxYX0JToJvoAZjCg2zXi571tqU4Y+5k4N7VDvDeQe42XbyJyfX0n6x0qEl4ZXRQ13rAewcrTLIp2sEDm1dqE2J2pygMFv64w3xaWOID78XdK9jd9fSXGhFT16iOOIoGA7xagtxJaJzCWliAbRsQbasoFch14BxlNx8oS3LnZ6G2SwQULabI67krcCpT5WXjkgnv4w5tEEHq2lr5ZHKI/r7+cHl9efvXxTkJjHPbYzmeopfC+v6pRE3L423THr/5po0PUYQQL0ObyUyZEMomM/ZV6dKgDvqSotOonT+/gM9dH/jFQY5poRgzTrFeqJT00zp+Cw0TDIVmmVgbLVMWivIRg3OqIOG9TUg3muh8tlDWV8SMJtNXNCVjYcEaK/3aBvW4Y0taJPHLLycvEaThc21yUfN31jKZdD63tdBJ6Bqdx9RIHFrx9Ru/Ug7Ie0oCNUlZdOSUJVsom0ymhKd5LZpFIaCdQZtSW0CVW4m7nVi6KJd9LNdlqXY9TVqj2apN4jSeDNRYmEkERxczsmj0wXq3Vb4as9DV2Zsql7l9Q50veUKgjR+IKIlPKTrYPQBtIDjyh64cQaP0Wg4fGdlz6ACfYjITFIZ5vKGUP/Kva96nzDVJ5Q4nFiGfWjUZ+ZgA7eWQP28D4VKEaVMh9Gg6dHVGQhCpFLyBkxOdYpVKXSSM+SmM1OFjXBKTEdyYfyidjexE0BTv7MNGf0Uzs8MPDr+HgTUFLXGW8EBBd4Fdp3lD5qdwpt2W2hkxaLkN2aLBEYrSm7RZUSSwyKmZzj/btZwGIZlZ8WswVmMufufVtqLA0M5D9Hh+zR+QRUlBDmQBWTu0Nb7vSl82B7jXh/sj9B7iQQ7iERONktjL03Ggvd2P8/UCzjBBtuC5DKVQddcz2FsRmghP0ynWHAGhm8TH4zcdQ9alDPWQg2DO5Kjwcom9/wMG4IIhdmGtsWOjNPzaR+qH2O7k3Nw+w09OFRbHCFBdmrV/cNHNIK9kvhr8m9JKI5C4mkdiaByz9UMxjNX8wNRnzR2aRlCUPA7Lce/krWjEtdaPuseYtkO+ULq3kU8yFlHQn2rSM7vkaf+Jd5JCuhz7HA2LeYbHzTzLwlBDRRJd/frbt8mRpFQURSY6EUkcCgc7usZvbh7/icvu4Dmnk1BaGXRygvCLhxMo9f99K3n/f0SHMy4Si5yNw6FjrMw8Fgt+rGTdzuPx8RfP0UH1DPoDddfbyDiuKdbDD9LkukB2LYaD5NJulshdiy1v7XgY4LHF1Ju+KVNFYifsh86TBojnRIKKT8oYj6zU/5hyBvdhcUCzRoPteOQda+D9B7mtVRSZ/hiMZU3j73jaBDiMpmRofzQ5HklDHewvH9NHABxax+MeOoYxW9O3I0LzAU7ew31XK1bWeATZYMZM79rhyFLqZbOfkset9Tlpp/EQrGcc6cVRuy/gvpY64QBMDgEtfdjGhvRc5wFAs2cYj/65PfwloTc8TiEL95r+HxoGvsdoQwrxT0YJWUbOZRk19TjLqFyzLO6OOly70X9xo2jSoA4AAA==
     </script>
 <script data-snap>__instrumentSnap(document.currentScript)</script>
 <script data-guide-kit>

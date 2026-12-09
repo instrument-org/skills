@@ -9,7 +9,7 @@ A guide is an Instrument page (`instrument-page` skill) with steps. Each step is
 
 Write the page with the `instrument-page` skill, and add the parts below.
 
-Two finished guides show every part in place; read one before writing your first: `$INSTRUMENT_SKILL_DIR/examples/health-records.html` (places, steps the reader ticks, a step with choices, a repeat line) and `$INSTRUMENT_SKILL_DIR/examples/price-quotes.html` (a file the guide comes with, steps that continue one chat, an optional step). Take their shape, never their words.
+Two finished guides show every part in place; read one before writing your first: `$INSTRUMENT_SKILL_DIR/examples/health-records.html` (places, steps the reader ticks, a step with choices, a repeat line) and `$INSTRUMENT_SKILL_DIR/examples/tidy-downloads.html` (a script the guide comes with, steps that continue one chat, no place headings). Take their shape, never their words.
 
 <!-- prettier-ignore-start -->
 ## 1. The declaration
