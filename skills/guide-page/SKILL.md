@@ -174,6 +174,8 @@ A script or other file the steps need goes inside the page, so the guide stays o
 
 The content is the file gzipped then base64-encoded, or plain base64 with no `data-encoding`. Instrument adds each file to the first request, as a file chip in the message box the reader can remove. The kit lists them under "Files in this guide", and a row opens the file to read.
 
+A guide has at most 20 files and 8 MB of them unpacked, and the whole page has to stay under 8 MB to be shared as a link; base64 makes each file about a third larger.
+
 ## The look
 
 The look is [`guide.css`](guide.css) and the behavior [`kit.js`](kit.js), both in this skill's folder (`$INSTRUMENT_SKILL_DIR`). Never retype or edit either: leave an empty `<style data-guide-css></style>` at the top of `<body>` and an empty `<script data-guide-kit></script>` at the end of it, and fill both from the files, before building the page with `page.mjs`:
