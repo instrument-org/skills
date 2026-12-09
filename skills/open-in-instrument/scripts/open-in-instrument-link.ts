@@ -248,15 +248,10 @@ function appValue(output: ReturnType<typeof resolveOutput>) {
 }
 
 /**
- * An output as one value of a website link: its absolute path, or for a page
- * opened at a place in it, its `instrument://file/` address carrying the
- * place, which the website hands to the app as it is.
+ * An output as one value of a website link, the same as an app link's, which
+ * the website hands to the app as it is.
  */
-function webValue(output: ReturnType<typeof resolveOutput>) {
-  return output.place
-    ? `${APP_PROTOCOL}://file${output.linkPath}${output.place}`
-    : output.slashPath;
-}
+const webValue = appValue;
 
 export function buildReply({
   paths,
@@ -387,7 +382,12 @@ export function buildReply({
         ? `${APP_PROTOCOL}://files?path=${encode(appValue(only))}&${groupParams.join("&")}`
         : `${APP_PROTOCOL}://file${only.appPath}${only.place}`;
     } else if (!inGroup && !only.place) {
-      link = OPEN_URL + only.linkPath;
+      // A path from home is written as the app reads it, `~/…`, with no slash before it.
+      link =
+        OPEN_URL +
+        (only.appSlashPath.startsWith("~")
+          ? only.appPath.slice(1)
+          : only.linkPath);
     } else {
       const params = name ? [`title=${encode(name)}`] : [];
       if (agent) params.push(`from=${encode(agent)}`);

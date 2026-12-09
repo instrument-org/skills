@@ -64,7 +64,7 @@ describe("tabs on a side", () => {
       `);
     expect(buildReply({ ...asked, links: "web" }).markdown)
       .toMatchInlineSnapshot(`
-        "**Pricing check** · 4 tabs · [Open in Instrument](https://instrument.work/open#title=Pricing%20check&group=Pricing%20check&cwd=~%2FProjects%2Fpricing&left=%2FUsers%2Fsam%2FProjects%2Fpricing%2Fdraft.md&right=%2FUsers%2Fsam%2FProjects%2Fpricing%2Fsources%2F&right=https%3A%2F%2Fwww.zendesk.com%2Fpricing&right=instrument%3A%2F%2Fchat%2Fc_8f2k)
+        "**Pricing check** · 4 tabs · [Open in Instrument](https://instrument.work/open#title=Pricing%20check&group=Pricing%20check&cwd=~%2FProjects%2Fpricing&left=~%2FProjects%2Fpricing%2Fdraft.md&right=~%2FProjects%2Fpricing%2Fsources%2F&right=https%3A%2F%2Fwww.zendesk.com%2Fpricing&right=instrument%3A%2F%2Fchat%2Fc_8f2k)
 
         - \`~/Projects/pricing/draft.md\` · left
         - \`~/Projects/pricing/sources/\` · right
@@ -101,12 +101,12 @@ describe("one output", () => {
     expect(replies.flatMap((reply) => reply.warnings)).toEqual([]);
     expect(replies.map((reply) => reply.markdown)).toMatchInlineSnapshot(`
       [
-        "**plan.html** · \`~/My Pages/plan.html\` · [Open in Instrument](https://instrument.work/open#/Users/sam/My%20Pages/plan.html)",
-        "**Q3 #2 (final)+notes.pdf** · \`~/Q3 #2 (final)+notes.pdf\` · [Open in Instrument](https://instrument.work/open#/Users/sam/Q3%20%232%20%28final%29%2Bnotes.pdf)",
-        "**naïve 日本語.md** · \`~/Résumé/naïve 日本語.md\` · [Open in Instrument](https://instrument.work/open#/Users/sam/R%C3%A9sum%C3%A9/na%C3%AFve%20%E6%97%A5%E6%9C%AC%E8%AA%9E.md)",
-        "**50% done & 'quoted'!.png** · \`~/50% done & 'quoted'!.png\` · [Open in Instrument](https://instrument.work/open#/Users/sam/50%25%20done%20%26%20%27quoted%27%21.png)",
-        "**My Pages** · \`~/My Pages/\` · [Open in Instrument](https://instrument.work/open#/Users/sam/My%20Pages/)",
-        "**My Pages** · \`~/My Pages/\` · [Open in Instrument](https://instrument.work/open#/Users/sam/My%20Pages/)",
+        "**plan.html** · \`~/My Pages/plan.html\` · [Open in Instrument](https://instrument.work/open#~/My%20Pages/plan.html)",
+        "**Q3 #2 (final)+notes.pdf** · \`~/Q3 #2 (final)+notes.pdf\` · [Open in Instrument](https://instrument.work/open#~/Q3%20%232%20%28final%29%2Bnotes.pdf)",
+        "**naïve 日本語.md** · \`~/Résumé/naïve 日本語.md\` · [Open in Instrument](https://instrument.work/open#~/R%C3%A9sum%C3%A9/na%C3%AFve%20%E6%97%A5%E6%9C%AC%E8%AA%9E.md)",
+        "**50% done & 'quoted'!.png** · \`~/50% done & 'quoted'!.png\` · [Open in Instrument](https://instrument.work/open#~/50%25%20done%20%26%20%27quoted%27%21.png)",
+        "**My Pages** · \`~/My Pages/\` · [Open in Instrument](https://instrument.work/open#~/My%20Pages/)",
+        "**My Pages** · \`~/My Pages/\` · [Open in Instrument](https://instrument.work/open#~/My%20Pages/)",
         "**/** · \`/\` · [Open in Instrument](https://instrument.work/open#/)",
       ]
     `);
@@ -124,8 +124,8 @@ describe("one output", () => {
       ].map((reply) => reply.markdown),
     ).toMatchInlineSnapshot(`
       [
-        "**comparison.html** · \`~/Projects/pricing/out/comparison.html\` · [Open in Instrument](https://instrument.work/open#/Users/sam/Projects/pricing/out/comparison.html)",
-        "**pricing.html** · \`~/visual-answers/pricing.html\` · [Open in Instrument](https://instrument.work/open#/Users/sam/visual-answers/pricing.html)",
+        "**comparison.html** · \`~/Projects/pricing/out/comparison.html\` · [Open in Instrument](https://instrument.work/open#~/Projects/pricing/out/comparison.html)",
+        "**pricing.html** · \`~/visual-answers/pricing.html\` · [Open in Instrument](https://instrument.work/open#~/visual-answers/pricing.html)",
       ]
     `);
   });
@@ -139,7 +139,7 @@ describe("one output", () => {
       stat: fakeFs({ "/Users/sam/Projects/pricing/plan.html": "file" }),
     });
     expect(markdown).toMatchInlineSnapshot(
-      `"**Pricing \\*tiers\\* \\[draft\\]** · \`~/Projects/pricing/plan.html\` · [Open in Instrument](https://instrument.work/open#/Users/sam/Projects/pricing/plan.html)"`,
+      `"**Pricing \\*tiers\\* \\[draft\\]** · \`~/Projects/pricing/plan.html\` · [Open in Instrument](https://instrument.work/open#~/Projects/pricing/plan.html)"`,
     );
   });
 
@@ -150,7 +150,7 @@ describe("one output", () => {
       stat: fakeFs({ "/Users/sam/a`b.md": "file" }),
     });
     expect(markdown).toMatchInlineSnapshot(
-      `"**a\\\`b.md** · \`\` ~/a\`b.md \`\` · [Open in Instrument](https://instrument.work/open#/Users/sam/a%60b.md)"`,
+      `"**a\\\`b.md** · \`\` ~/a\`b.md \`\` · [Open in Instrument](https://instrument.work/open#~/a%60b.md)"`,
     );
   });
 });
@@ -179,10 +179,10 @@ describe("Windows", () => {
     expect(replies.flatMap((reply) => reply.warnings)).toEqual([]);
     expect(replies.map((reply) => reply.markdown)).toMatchInlineSnapshot(`
       [
-        "**report.pdf** · \`~\\report.pdf\` · [Open in Instrument](https://instrument.work/open#/C:/Users/Sam/report.pdf)",
-        "**report (v2).pdf** · \`~\\My Docs\\report (v2).pdf\` · [Open in Instrument](https://instrument.work/open#/C:/Users/Sam/My%20Docs/report%20%28v2%29.pdf)",
-        "**plan.md** · \`~\\Projects\\Notes\\plan.md\` · [Open in Instrument](https://instrument.work/open#/C:/Users/Sam/Projects/Notes/plan.md)",
-        "**Pages** · \`~\\Desktop\\Pages\\\` · [Open in Instrument](https://instrument.work/open#/C:/Users/Sam/Desktop/Pages/)",
+        "**report.pdf** · \`~\\report.pdf\` · [Open in Instrument](https://instrument.work/open#~/report.pdf)",
+        "**report (v2).pdf** · \`~\\My Docs\\report (v2).pdf\` · [Open in Instrument](https://instrument.work/open#~/My%20Docs/report%20%28v2%29.pdf)",
+        "**plan.md** · \`~\\Projects\\Notes\\plan.md\` · [Open in Instrument](https://instrument.work/open#~/Projects/Notes/plan.md)",
+        "**Pages** · \`~\\Desktop\\Pages\\\` · [Open in Instrument](https://instrument.work/open#~/Desktop/Pages/)",
         "**clip.mp4** · \`D:\\Media\\clip.mp4\` · [Open in Instrument](https://instrument.work/open#/D:/Media/clip.mp4)",
         "**deck.pdf** · \`\\\\nas\\share\\deck.pdf\` · [Open in Instrument](https://instrument.work/open#//nas/share/deck.pdf)",
       ]
@@ -226,7 +226,7 @@ describe("several outputs", () => {
       stat,
     });
     expect(markdown).toMatchInlineSnapshot(`
-      "**Onboarding emails & more** · 3 files · [Open in Instrument](https://instrument.work/open#title=Onboarding%20emails%20%26%20more&from=Claude%20Code&cwd=~%2FProjects%2Femails&f=%2FUsers%2Fsam%2FProjects%2Femails%2Fwelcome.html&f=%2FUsers%2Fsam%2FProjects%2Femails%2Fday%203%20%28follow-up%29.md&f=%2FUsers%2Fsam%2FProjects%2Femails%2Fimages%2F)
+      "**Onboarding emails & more** · 3 files · [Open in Instrument](https://instrument.work/open#title=Onboarding%20emails%20%26%20more&from=Claude%20Code&cwd=~%2FProjects%2Femails&f=~%2FProjects%2Femails%2Fwelcome.html&f=~%2FProjects%2Femails%2Fday%203%20%28follow-up%29.md&f=~%2FProjects%2Femails%2Fimages%2F)
 
       - \`~/Projects/emails/welcome.html\`
       - \`~/Projects/emails/day 3 (follow-up).md\`
@@ -245,7 +245,7 @@ describe("several outputs", () => {
       }),
     });
     expect(markdown).toMatchInlineSnapshot(`
-      "**Q3 review** · 2 files · [Open in Instrument](https://instrument.work/open#title=Q3%20review&cwd=~%2FProjects&f=%2FC%3A%2FUsers%2FSam%2Fa%20b.pdf&f=%2FD%3A%2Fc%2Bd.png)
+      "**Q3 review** · 2 files · [Open in Instrument](https://instrument.work/open#title=Q3%20review&cwd=~%2FProjects&f=~%2Fa%20b.pdf&f=%2FD%3A%2Fc%2Bd.png)
 
       - \`~\\a b.pdf\`
       - \`D:\\c+d.png\`"
@@ -276,7 +276,7 @@ describe("warnings", () => {
       ]
     `);
     expect(markdown).toMatchInlineSnapshot(`
-      "**Drafts** · 2 files · [Open in Instrument](https://instrument.work/open#title=Drafts&cwd=~%2FProjects%2Fpricing&f=%2FUsers%2Fsam%2Fgone.html&f=%2Ftmp%2Fscratch%2Fpage.html)
+      "**Drafts** · 2 files · [Open in Instrument](https://instrument.work/open#title=Drafts&cwd=~%2FProjects%2Fpricing&f=~%2Fgone.html&f=%2Ftmp%2Fscratch%2Fpage.html)
 
       - \`~/gone.html\`
       - \`/tmp/scratch/page.html\`"
@@ -423,8 +423,8 @@ describe("a place in a page", () => {
       ),
     ).toMatchInlineSnapshot(`
       [
-        "**board.html** · \`~/wireframes/board.html?frame=3\` · [Open in Instrument](https://instrument.work/open#f=instrument%3A%2F%2Ffile%2FUsers%2Fsam%2Fwireframes%2Fboard.html%3Fframe%3D3)",
-        "**board.html** · \`~/wireframes/board.html?frame=3\` · [Open in Instrument](https://instrument.work/open#group=Board&cwd=~%2FProjects%2Fpricing&f=instrument%3A%2F%2Ffile%2FUsers%2Fsam%2Fwireframes%2Fboard.html%3Fframe%3D3)",
+        "**board.html** · \`~/wireframes/board.html?frame=3\` · [Open in Instrument](https://instrument.work/open#f=instrument%3A%2F%2Ffile%2F~%2Fwireframes%2Fboard.html%3Fframe%3D3)",
+        "**board.html** · \`~/wireframes/board.html?frame=3\` · [Open in Instrument](https://instrument.work/open#group=Board&cwd=~%2FProjects%2Fpricing&f=instrument%3A%2F%2Ffile%2F~%2Fwireframes%2Fboard.html%3Fframe%3D3)",
       ]
     `);
   });
@@ -479,8 +479,8 @@ describe("group", () => {
       [
         "**checkout-3.html** · \`~/wireframes/checkout-3.html\` · [Open in Instrument](instrument://files?path=~%2Fwireframes%2Fcheckout-3.html&group=Checkout%20redesign&cwd=~%2FProjects%2Fpricing)",
         "**Checkout round 3** · 2 files · [Open in Instrument](instrument://files?path=~%2Fwireframes%2Fcheckout-3.html&path=~%2Fwireframes%2Fcheckout-3b.html&group=Checkout%20redesign&cwd=~%2FProjects%2Fpricing)",
-        "**checkout-3.html** · \`~/wireframes/checkout-3.html\` · [Open in Instrument](https://instrument.work/open#group=Checkout%20redesign&cwd=~%2FProjects%2Fpricing&f=%2FUsers%2Fsam%2Fwireframes%2Fcheckout-3.html)",
-        "**Checkout round 3** · 2 files · [Open in Instrument](https://instrument.work/open#title=Checkout%20round%203&group=Checkout%20redesign&cwd=~%2FProjects%2Fpricing&f=%2FUsers%2Fsam%2Fwireframes%2Fcheckout-3.html&f=%2FUsers%2Fsam%2Fwireframes%2Fcheckout-3b.html)",
+        "**checkout-3.html** · \`~/wireframes/checkout-3.html\` · [Open in Instrument](https://instrument.work/open#group=Checkout%20redesign&cwd=~%2FProjects%2Fpricing&f=~%2Fwireframes%2Fcheckout-3.html)",
+        "**Checkout round 3** · 2 files · [Open in Instrument](https://instrument.work/open#title=Checkout%20round%203&group=Checkout%20redesign&cwd=~%2FProjects%2Fpricing&f=~%2Fwireframes%2Fcheckout-3.html&f=~%2Fwireframes%2Fcheckout-3b.html)",
       ]
     `);
   });
@@ -500,7 +500,7 @@ describe("group", () => {
     ).toMatchInlineSnapshot(`
       [
         "**checkout-3.html** · \`~/wireframes/checkout-3.html\` · [Open in Instrument](instrument://files?path=~%2Fwireframes%2Fcheckout-3.html&project=Shop&cwd=~%2FProjects%2Fpricing)",
-        "**checkout-3.html** · \`~/wireframes/checkout-3.html\` · [Open in Instrument](https://instrument.work/open#project=Shop&cwd=~%2FProjects%2Fpricing&f=%2FUsers%2Fsam%2Fwireframes%2Fcheckout-3.html)",
+        "**checkout-3.html** · \`~/wireframes/checkout-3.html\` · [Open in Instrument](https://instrument.work/open#project=Shop&cwd=~%2FProjects%2Fpricing&f=~%2Fwireframes%2Fcheckout-3.html)",
       ]
     `);
   });
@@ -563,15 +563,15 @@ describe("the home folder shows as ~", () => {
       ),
     ).toMatchInlineSnapshot(`
       [
-        "**plan.html** · \`~/Projects/plan.html\` · [Open in Instrument](https://instrument.work/open#/Users/sam/Projects/plan.html)",
+        "**plan.html** · \`~/Projects/plan.html\` · [Open in Instrument](https://instrument.work/open#~/Projects/plan.html)",
         "**plan.html** · \`~/Projects/plan.html\` · [Open in Instrument](instrument://file/~/Projects/plan.html)",
-        "**plan.html** · \`~/Projects/plan.html\` · [Open in Instrument](https://instrument.work/open#/home/sam/Projects/plan.html)",
+        "**plan.html** · \`~/Projects/plan.html\` · [Open in Instrument](https://instrument.work/open#~/Projects/plan.html)",
         "**plan.html** · \`~/Projects/plan.html\` · [Open in Instrument](instrument://file/~/Projects/plan.html)",
-        "**plan.html** · \`~\\Projects\\plan.html\` · [Open in Instrument](https://instrument.work/open#/C:/Users/Sam/Projects/plan.html)",
+        "**plan.html** · \`~\\Projects\\plan.html\` · [Open in Instrument](https://instrument.work/open#~/Projects/plan.html)",
         "**plan.html** · \`~\\Projects\\plan.html\` · [Open in Instrument](instrument://file/~/Projects/plan.html)",
-        "**plan.html** · \`~\\Projects\\plan.html\` · [Open in Instrument](https://instrument.work/open#/C:/users/sam/Projects/plan.html)",
+        "**plan.html** · \`~\\Projects\\plan.html\` · [Open in Instrument](https://instrument.work/open#~/Projects/plan.html)",
         "**plan.html** · \`~\\Projects\\plan.html\` · [Open in Instrument](instrument://file/~/Projects/plan.html)",
-        "**sam** · \`~/\` · [Open in Instrument](https://instrument.work/open#/Users/sam/)",
+        "**sam** · \`~/\` · [Open in Instrument](https://instrument.work/open#~/)",
         "**sam** · \`~/\` · [Open in Instrument](instrument://file/~/)",
         "**plan.html** · \`/Users/samantha/plan.html\` · [Open in Instrument](https://instrument.work/open#/Users/samantha/plan.html)",
         "**plan.html** · \`/Users/samantha/plan.html\` · [Open in Instrument](instrument://file/Users/samantha/plan.html)",

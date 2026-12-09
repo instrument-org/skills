@@ -39,7 +39,7 @@ node <skill>/scripts/open-in-instrument-link.ts <path> <path>... --title "<work>
 node <skill>/scripts/open-in-instrument-link.ts --left <path> --right <path or URL>... --title "<work>" --group "<group name>"
 ```
 
-Paste what it prints into your reply as it is. It resolves relative paths against the current folder and `~` to the home folder, writes Windows paths in the link's form, ends a folder with a slash, and shows a path under the home folder as `~/…`. A link into the app keeps that `~`, so it opens on each of the person's computers whatever their user name there; a website link keeps the path whole. On stderr it warns about a path that does not exist or sits in a temporary folder, a link of more than the 20 tabs the app opens from one link, and a group name longer than the 80 characters the app takes: fix what it names, then run it again.
+Paste what it prints into your reply as it is. It resolves relative paths against the current folder and `~` to the home folder, writes Windows paths in the link's form, ends a folder with a slash, and shows a path under the home folder as `~/…`. The link keeps that `~`, so it opens on each of the person's computers whatever their user name there. On stderr it warns about a path that does not exist or sits in a temporary folder, a link of more than the 20 tabs the app opens from one link, and a group name longer than the 80 characters the app takes: fix what it names, then run it again.
 
 - One output: one line. `--title` names it in a few words the person would recognize; without it, the file name.
 - Several outputs from one piece of work: one command, one link that opens them together. `--title` names the work and is required; `--from` names you as you would introduce yourself (`Claude Code`, `Codex`).
@@ -56,13 +56,13 @@ Paste what it prints into your reply as it is. It resolves relative paths agains
 One output:
 
 ```markdown
-**Pricing comparison** · `~/Projects/pricing/comparison.html` · [Open in Instrument](https://instrument.work/open#/Users/sam/Projects/pricing/comparison.html)
+**Pricing comparison** · `~/Projects/pricing/comparison.html` · [Open in Instrument](https://instrument.work/open#~/Projects/pricing/comparison.html)
 ```
 
 Several outputs from one piece of work:
 
 ```markdown
-**Onboarding emails** · 2 files · [Open in Instrument](https://instrument.work/open#title=Onboarding%20emails&from=Codex&f=%2FUsers%2Fsam%2FProjects%2Femails%2Fwelcome.html&f=%2FUsers%2Fsam%2FProjects%2Femails%2Fimages%2F)
+**Onboarding emails** · 2 files · [Open in Instrument](https://instrument.work/open#title=Onboarding%20emails&from=Codex&f=~%2FProjects%2Femails%2Fwelcome.html&f=~%2FProjects%2Femails%2Fimages%2F)
 
 - `~/Projects/emails/welcome.html`
 - `~/Projects/emails/images/`
@@ -91,7 +91,7 @@ The command links through the website, which hands the link to Instrument when i
 
 The command needs Node 22.18 or later. Without it, build the same line yourself. Use the website form, which works whether or not the app is installed:
 
-- One output: `https://instrument.work/open#` and then the absolute path with forward slashes, each segment encoded with `encodeURIComponent`, plus `(` `)` `'` `!` `*` as `%28` `%29` `%27` `%21` `%2A` so the Markdown link holds. A space is `%20`, `#` is `%23`, `+` is `%2B`, `%` is `%25`. On Windows the drive leads: `/C:/Users/Sam/report.pdf`. A folder ends with `/`.
+- One output: `https://instrument.work/open#` and then the absolute path with forward slashes, or under the home folder `~/` and the rest, each segment encoded with `encodeURIComponent`, plus `(` `)` `'` `!` `*` as `%28` `%29` `%27` `%21` `%2A` so the Markdown link holds. A space is `%20`, `#` is `%23`, `+` is `%2B`, `%` is `%25`. On Windows the drive leads: `/C:/Users/Sam/report.pdf`. A folder ends with `/`.
 - Several: `https://instrument.work/open#title=<work>&from=<you>&group=<work>&f=<path>&f=<path>`, each value encoded whole the same way (so `/` is `%2F`), the paths in the order you list them. One output with a group takes this form too, with one `f`. `left=` and `right=` in place of `f=` put a tab on that side, and take a web page's URL as well as a path.
 - A new chat: `https://instrument.work/open#new?text=<words>`, the words encoded whole the same way.
 
