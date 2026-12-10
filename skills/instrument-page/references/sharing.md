@@ -28,6 +28,8 @@ When the environment blocks publishing, rather than the reader declining, say wh
 
 Don't publish a page that holds anything the reader wouldn't hand a stranger without asking first, such as their own figures, the names of private people, or anything from files they marked private. Don't publish a kit's skeleton, a page that still has a placeholder, or a page that fails its checks. Never post the link anywhere except back to the reader.
 
+When the reader asks you to post the link to Slack, turn on link previews in the same call: `unfurl_app_links: true` on Slack's send tool. Without it Slack leaves a post an app sends as a bare link, so the page shows no card.
+
 ## How
 
 ```sh
