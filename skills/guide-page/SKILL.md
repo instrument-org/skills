@@ -50,7 +50,7 @@ One `section` per step, in order:
 
 - `data-start` writes the `template[data-prompt]` words into the message box of a new chat beside the guide, under a label naming the guide and the step ("Step 1 · Make a test file", from the step's number and `h2`; `data-title` on the section says it another way). With `data-continues="<step>"` they go into the box of the chat that step was sent to. Nothing is sent until the reader sends it.
 - While the request waits in the box, the button stays pressable and `data-status-text` reads "Review and send in the chat". Pressing it again takes the reader back to the box. Pressing another step's button puts that request in the box in its place.
-- Once sent, the button reads "Working…", then its own word plus "again" when the chat finishes ("Start again", "Get the files again"); `data-again="…"` on the button says it another way. A chat waiting on the reader reads "Answer in the chat", and a stopped one "Try again".
+- Once sent, the button reads "Working…", then its own word plus "again" when the chat finishes ("Start again", "Get the files again"); `data-again="…"` on the button says it another way. Pressing it again puts the request in the box of the chat the step was sent to, so redoing a step never opens another chat for it. A chat waiting on the reader reads "Answer in the chat", and a stopped one "Try again".
 - A link is a plain `<a href>`: in Instrument it opens beside the guide, and anywhere else in a new tab.
 - `data-done` is for a step only the reader can do (a setting on their phone, a sign-in).
 - `data-optional` on a section is a step the reader can skip: the guide moves on without it.
