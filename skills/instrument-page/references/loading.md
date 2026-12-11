@@ -42,7 +42,7 @@ const Chart = (
 
 A namespace import (`Plot.plot`, `Plot.barY`) is the whole module, a named export is destructured, and a default export is `.default`. Any dependency the package needs comes along with it, which is why Plot no longer needs d3 loaded first. When two modules import the same pinned package, they share one copy, so a library's add-on (such as three's `examples/jsm` controls) shares the library with the page that imports both.
 
-**A file as published, by its path.** Use this for a build that installs a global instead of exporting one. Load it with a classic `<script src>` before the module script, and guard it with `typeof X === "undefined"`. Use it when the package ships only that kind of build (sql.js), or when a library has to be a global for its own plugins (Leaflet's, Tabulator's).
+**A file as published, by its path.** Use this for a build that installs a global instead of exporting one. Load it with a classic `<script src>` before the module script, and guard it with `typeof X === "undefined"`. Use it when the package ships only that kind of build (sql.js), or when a library has to be a global for its own plugins (Tabulator's).
 
 ```html
 <script src="https://cdn.jsdelivr.net/npm/sql.js@1.14.2/dist/sql-wasm.js"></script>
@@ -55,7 +55,7 @@ Never add `/+esm` to one of these. Wrapped as a module, a build that expects `wi
 ```html
 <link
   rel="stylesheet"
-  href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
+  href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.css"
 />
 ```
 

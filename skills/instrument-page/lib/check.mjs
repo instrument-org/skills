@@ -363,6 +363,19 @@ function fileChecks(own, push, inputText, reported = new Set()) {
   for (const m of own.matchAll(/url\((['"]?)(https?:[^)'"]+)\1\)/g))
     if (!ALLOWED.some((r) => r.test(m[2])) && !reported.has(m[2]))
       push("host", "CSS url()", `loads ${m[2]}`, "inline it as a data: URI");
+  // A map library fills its tile URL template in from script, so no tag shows
+  // it. OpenStreetMap's tile servers refuse requests from a distributed app,
+  // so every tile comes back blocked.
+  const osmTiles = own.match(
+    /(?:https?:)?\/\/(?:[\w{}-]+\.)*tile\.openstreetmap\.org\b[^"'`\s)]*/i,
+  );
+  if (osmTiles)
+    push(
+      "map-tiles",
+      `"${osmTiles[0]}"`,
+      "loads tiles from OpenStreetMap's servers, which block apps, so every tile comes back blank",
+      "use the map kit (kits/map/README.md): MapLibre over OpenFreeMap, which needs no key",
+    );
   // local() finds a font only where it is installed: the author's machine shows
   // it, and every reader gets the fallback.
   for (const m of own.matchAll(/@font-face\s*\{([^}]*)\}/gi))

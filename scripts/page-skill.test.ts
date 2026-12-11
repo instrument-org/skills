@@ -197,6 +197,25 @@ describe("page.mjs", () => {
       .filter((l) => /^FAIL (layout|feel)/.test(l));
     expect(lines.map((l) => l.replace(/ -> .*/, ""))).toEqual(fails);
   });
+  it.each([
+    ["https://tile.openstreetmap.org/{z}/{x}/{y}.png", 1],
+    ["https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", 1],
+    ["https://tiles.openfreemap.org/styles/liberty", 0],
+  ])("checks where a map loads its tiles from: %s", async (tiles, code) => {
+    const result = await check(
+      `<header><h1>The late bus costs less</h1></header><section class="hero"><div id="map"></div></section>
+<script>const tiles = "${tiles}"; const credit = '<a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';</script>`,
+    );
+    expect(result.code).toBe(code);
+    expect(result.stdout.split("\n").filter((l) => l.startsWith("FAIL")))
+      .toEqual(
+        code
+          ? [
+              `FAIL map-tiles: "${tiles}": loads tiles from OpenStreetMap's servers, which block apps, so every tile comes back blank -> use the map kit (kits/map/README.md): MapLibre over OpenFreeMap, which needs no key`,
+            ]
+          : [],
+      );
+  });
   it("counts neither the kicker before the hero nor a footer paragraph", async () => {
     const byline = Array.from({ length: 50 }, () => "bus").join(" ");
     const result = await check(
