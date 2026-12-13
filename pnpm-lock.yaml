@@ -10,7 +10,7 @@ importers:
     devDependencies:
       '@instrument-org/agent-hooks':
         specifier: github:instrument-org/agent-hooks
-        version: https://codeload.github.com/instrument-org/agent-hooks/tar.gz/11e8f338bd4d665b80a8528d7e7868aff56af5a3
+        version: https://codeload.github.com/instrument-org/agent-hooks/tar.gz/6d4c64006d5b26fcc8bc23dcb9096b1c638ee37d
       '@types/node':
         specifier: 24.13.1
         version: 24.13.1
@@ -392,8 +392,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@instrument-org/agent-hooks@https://codeload.github.com/instrument-org/agent-hooks/tar.gz/11e8f338bd4d665b80a8528d7e7868aff56af5a3':
-    resolution: {gitHosted: true, integrity: sha512-fkcEHQx3iHSLnlyT+id9m7/JQU4Ho1kwjCzaceZh0Soge/7HlNCiovDRYJnoTQ5lBtMgjia0VMFuHHwqFtt9vA==, tarball: https://codeload.github.com/instrument-org/agent-hooks/tar.gz/11e8f338bd4d665b80a8528d7e7868aff56af5a3}
+  '@instrument-org/agent-hooks@https://codeload.github.com/instrument-org/agent-hooks/tar.gz/6d4c64006d5b26fcc8bc23dcb9096b1c638ee37d':
+    resolution: {gitHosted: true, integrity: sha512-vT4NQrJF7OQzOGaLW8q1JI1l5QrYn0m+MtVy+yUeckYvBzJCFgHe5zybq9c2r7QpG7H9wPBUFf/5c0wfOovAlA==, tarball: https://codeload.github.com/instrument-org/agent-hooks/tar.gz/6d4c64006d5b26fcc8bc23dcb9096b1c638ee37d}
     version: 1.12.0
     engines: {node: '>=22'}
 
@@ -2023,7 +2023,7 @@ snapshots:
   '@esbuild/win32-x64@0.27.7':
     optional: true
 
-  '@instrument-org/agent-hooks@https://codeload.github.com/instrument-org/agent-hooks/tar.gz/11e8f338bd4d665b80a8528d7e7868aff56af5a3': {}
+  '@instrument-org/agent-hooks@https://codeload.github.com/instrument-org/agent-hooks/tar.gz/6d4c64006d5b26fcc8bc23dcb9096b1c638ee37d': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:
