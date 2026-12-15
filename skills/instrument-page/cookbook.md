@@ -439,12 +439,12 @@ When the evidence is what a screen looked like (a change you shipped, a bug you 
 
 ## Click by click for one person
 
-When someone is stuck in an app and the page walks them out (a parent who lost a chat after an update, a teammate who can't find a setting), the page is a sequence of clicks and nothing else. This reader follows pictures, not paragraphs: every extra sentence or side tour is a place to get lost.
+When someone is stuck in an app and the page walks them out (someone who lost their place after an update, a teammate who can't find a setting), the page is a sequence of clicks and nothing else. This reader follows pictures, not paragraphs: every extra sentence or side tour is a place to get lost.
 
 - **Start from where they are.** Find the version and state they actually have (an analytics event, their own words, a screenshot they sent) before you picture anything. Showing the current release to someone on an older one is the commonest way to make the page wrong.
 - **One step is one click.** A big number, a heading that names the button in the app's own words ("Click Restart to update"), the picture, and at most one short line under it: what happens next, or when to skip the step. Steps run top to bottom in the order they happen, through every screen the app puts in the way (an update, a welcome tour, a permission prompt).
 - **The whole window, every time.** Capture the real app at full size so the reader recognizes their own screen, and circle the one thing to click with a red ring measured from the screenshot's pixels (left and top as a percent of its width and height). No crops, no pins, no drawn mockups of the app's own screens.
-- **Cut everything off the path.** No tour of the window, no other ways to do it, no explanation of why it happened. The headline says the count and the goal ("Seven clicks back to your flyer").
+- **Cut everything off the path.** No tour of the window, no other ways to do it, no explanation of why it happened. The headline says the count and the goal ("Five clicks back to your saved draft").
 - **Never draw a system password or sign-in prompt.** The share host refuses a page with one, and to the reader it looks like the real thing. Name the prompt in the step's heading and leave it without a picture.
 - Check the page as a whole-page screenshot and look at every ring against its button before you hand it over.
 
