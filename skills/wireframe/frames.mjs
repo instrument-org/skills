@@ -12,6 +12,7 @@ import vm from "node:vm";
 import { readStore } from "./add-snapshot.mjs";
 import { emptyMarks } from "./check.mjs";
 import { repoName, tagRepo } from "./repo.mjs";
+import { tagSources } from "./sources.mjs";
 
 export const SKILL = path.dirname(fileURLToPath(import.meta.url));
 const read = (/** @type {string} */ f) => fs.readFileSync(path.join(SKILL, f), "utf8");
@@ -215,9 +216,10 @@ const esc = (/** @type {string} */ s) => String(s).replace(/&/g, "&amp;").replac
 /**
  * The page: the skill's shell around its template, with the runtime, the part as written
  * and the viewer. `head` goes before the runtime (a snapshot store and its frames script).
- * @param {{ part: string, runtime: string, meta: any, tileMin?: number, head?: string, repoDir?: string }} o
+ * `from` names the files the page is built from and the command that builds it (sources.mjs).
+ * @param {{ part: string, runtime: string, meta: any, tileMin?: number, head?: string, repoDir?: string, from?: { sources: string[], command: string } }} o
  */
-export function assemble({ part, runtime, meta, tileMin = 330, head = "", repoDir }) {
+export function assemble({ part, runtime, meta, tileMin = 330, head = "", repoDir, from }) {
   const t = template();
   const shell = read("shell.html");
   const drop = (/** @type {string} */ s) => s.replace(/<!--(?!\s*Keep type)[\s\S]*?-->\s*/g, "");
@@ -234,6 +236,8 @@ export function assemble({ part, runtime, meta, tileMin = 330, head = "", repoDi
     .replace('content="TEMPLATE@1"', () => 'content="wireframe@1"')
     .replace(/<main class="[^"]*">[\s\S]*?<\/main>/, () => `<main class="flex min-h-dvh flex-col px-4 pb-8 sm:px-6">\n${inner}\n    </main>`);
   if (repoDir) html = tagRepo(html, repoName(repoDir));
+  // Before partLine is counted, since the note adds lines above the part.
+  if (from) html = tagSources(html, from);
   const partLine = html.slice(0, html.indexOf("<!-- the part -->\n")).split("\n").length + 1;
   return html.replace("partLine: PART_LINE", () => `partLine: ${partLine}`);
 }

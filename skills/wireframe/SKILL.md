@@ -162,6 +162,7 @@ Write them the way a designer talks to a teammate in a design review.
 
 ## Revising a page
 
+- A built page names its part and the command that built it in a comment near the top of its head. Change the part and build again, never the built page: an edit there works in the browser, and the next build drops it.
 - A fix to the page you just made changes its part in place. A new round the reader will compare with the last starts as a copy of the last round's part under the new name, so only the frames that change get written.
 - The build lists every frame by its label and the lines of its block (`A2  Payment  lines 47-55`), so a frame the reader names is a block you can go to. Change those blocks; never write a part out again to change a frame or two.
 - Edit with your edit tool, or a script that stops when a text it replaces doesn't match exactly once. Not `sed -i`: macOS sed reads no `\b`, `\s` or `\d` and changes nothing without saying so.
