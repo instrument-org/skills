@@ -821,11 +821,19 @@
     border-top: 1px solid var(--line);
   }
   /* As wide as its columns need and no wider, so two short columns do not
-     sit a screen apart on a wide page. */
+     sit a screen apart on a wide page. Drawn as a grid: a rounded frame, a
+     rule between every row and column, and a tinted head. Separate borders,
+     since collapsed ones cannot follow a radius: the table draws the frame,
+     and each cell the rule after it and the one below it. */
   table {
+    --table-radius: calc(var(--radius) * 0.6);
+    --table-corner: max(0px, calc(var(--table-radius) - var(--rule)));
     width: auto;
     justify-self: start;
-    border-collapse: collapse;
+    border-collapse: separate;
+    border-spacing: 0;
+    border: var(--rule) solid var(--line);
+    border-radius: var(--table-radius);
     font-variant-numeric: tabular-nums;
     font-size: 0.94rem;
   }
@@ -841,35 +849,65 @@
     letter-spacing: var(--label-track);
     color: var(--muted);
     vertical-align: bottom;
+    background: color-mix(in oklab, var(--ink) 4%, transparent);
   }
   th,
   td {
-    padding: 0.5rem 0.9rem;
+    padding: 0.5rem 0.75rem;
     border-bottom: 1px solid var(--line);
+    border-inline-end: 1px solid var(--line);
   }
-  td {
+  /* A cell that wraps keeps to a reading line length, so a column of
+     sentences is a column of lines rather than one line as wide as its
+     longest sentence. Chromium and WebKit count a cell's max-width when they
+     size the columns, so room on a wide page goes to a table with several
+     columns of text. */
+  :is(th, td):not(.n) {
+    max-width: 60ch;
+  }
+  /* A number or a date reads worse broken over two lines than squeezed. */
+  :is(th, td).n,
+  td time {
+    white-space: nowrap;
+  }
+  td,
+  tbody th {
     vertical-align: top;
   }
-  :is(th, td):first-child {
-    padding-left: 0;
-  }
   :is(th, td):last-child {
-    padding-right: 0;
+    border-inline-end: 0;
   }
-  thead th {
-    border-bottom: var(--rule) solid var(--line-2);
-  }
-  tbody tr:last-child > * {
+  table > :is(tbody, tfoot):not(:has(~ :is(tbody, tfoot))) > tr:last-child > * {
     border-bottom: 0;
+  }
+  /* A total row (foundation.js marks one labeled Total, Sum or All) and a
+     footer are bold, the sum standing apart from what it sums. */
+  tr[data-total] > *,
+  tfoot > tr > * {
+    font-weight: 650;
+  }
+  /* The corner cells follow the frame, inside its rule, so the head's tint
+     and a toned cell's wash stop at the curve. */
+  table > :is(thead, tbody):not(:is(thead, tbody) ~ *) > tr:first-child {
+    > :first-child {
+      border-start-start-radius: var(--table-corner);
+    }
+    > :last-child {
+      border-start-end-radius: var(--table-corner);
+    }
+  }
+  table > :is(tbody, tfoot):not(:has(~ :is(tbody, tfoot))) > tr:last-child {
+    > :first-child {
+      border-end-start-radius: var(--table-corner);
+    }
+    > :last-child {
+      border-end-end-radius: var(--table-corner);
+    }
   }
   /* A toned cell or row is tinted, so a status or highlight is visible. */
   :is(td, th):is([data-tone], [data-c]),
   tr:is([data-tone], [data-c]) > :is(td, th) {
     background: var(--tone-wash);
-  }
-  table:has(:is(tr, td, th):is([data-tone], [data-c]))
-    :is(th, td):is(:first-child, :last-child) {
-    padding-inline: 0.65rem;
   }
   caption {
     caption-side: bottom;
@@ -1024,9 +1062,47 @@
     border-radius: calc(var(--radius) * 0.6);
     font-size: 0.95rem;
   }
+  /* What scrolls casts a short shadow on the side it continues on. The
+     shadows are the scroller's own background, which stays put under the
+     content, and each comes in over its first stretch of scrolling. A browser
+     without scroll-driven animations shows none. */
   .scroll {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
+  }
+  @supports (animation-timeline: scroll()) {
+    .scroll {
+      --scroll-shade-size: 1rem;
+      --scroll-shade: light-dark(rgb(0 0 0 / 6%), rgb(0 0 0 / 30%));
+      background:
+        linear-gradient(to right, var(--scroll-shade-start), transparent) left /
+          var(--scroll-shade-size) 100% no-repeat,
+        linear-gradient(to left, var(--scroll-shade-end), transparent) right /
+          var(--scroll-shade-size) 100% no-repeat;
+      animation:
+        scroll-shade-start auto linear both,
+        scroll-shade-end auto linear both;
+      animation-timeline: scroll(self inline);
+      animation-range:
+        0 var(--scroll-shade-size),
+        calc(100% - var(--scroll-shade-size)) 100%;
+    }
+  }
+  @keyframes scroll-shade-start {
+    from {
+      --scroll-shade-start: transparent;
+    }
+    to {
+      --scroll-shade-start: var(--scroll-shade);
+    }
+  }
+  @keyframes scroll-shade-end {
+    from {
+      --scroll-shade-end: var(--scroll-shade);
+    }
+    to {
+      --scroll-shade-end: transparent;
+    }
   }
   .sticky {
     position: sticky;
@@ -1835,12 +1911,19 @@
       display: block;
       width: 100%;
     }
+    /* One record per row, so the grid's frame and column rules go. */
+    table.cards {
+      border: 0;
+      border-radius: 0;
+    }
     table.cards tr {
-      padding: 0.7rem 0;
+      padding: 1rem 0;
       border-bottom: 1px solid var(--line);
     }
     table.cards td {
       border: 0;
+      border-radius: 0;
+      max-width: none;
       padding: 0.1rem 0;
       text-align: left;
     }
@@ -1851,6 +1934,7 @@
     }
     table.cards td:first-child {
       font-weight: 650;
+      margin-bottom: 0.3rem;
     }
     table.cards td:empty {
       display: none;
@@ -1964,5 +2048,30 @@
       transition: none !important;
       animation: none !important;
     }
+    /* A scroller's shadows move only as the reader scrolls. */
+    @supports (animation-timeline: scroll()) {
+      .scroll {
+        animation:
+          scroll-shade-start auto linear both,
+          scroll-shade-end auto linear both !important;
+        animation-timeline: scroll(self inline) !important;
+        animation-range:
+          0 var(--scroll-shade-size),
+          calc(100% - var(--scroll-shade-size)) 100% !important;
+      }
+    }
   }
+}
+
+/* Registered, so the scroll shadows can animate between colors. Outside the
+   layer, since a registration belongs to the document. */
+@property --scroll-shade-start {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+@property --scroll-shade-end {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
 }

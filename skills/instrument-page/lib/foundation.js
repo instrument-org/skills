@@ -95,6 +95,15 @@
       ? document.addEventListener("DOMContentLoaded", fn)
       : fn();
   ready(() => {
+    // A total row is one whose first cell says so: "Total", "Grand total",
+    // "Sum" and what follows them ("Total sales"), or "All" alone or over a
+    // count ("All 8"), never "All-in-one plan".
+    for (const row of document.querySelectorAll("tbody > tr")) {
+      const label = row.cells[0]?.textContent.trim() ?? "";
+      if (/^(?:(?:grand )?total|sum)\b|^all(?:\s+\d+)?$/i.test(label))
+        row.dataset.total = "";
+    }
+
     // Card tables: on a phone each cell shows its column's label, read from
     // the header row (a th's own data-label is a shorter form). A cell that
     // names its own keeps it.
