@@ -169,7 +169,7 @@ Write them the way a designer talks to a teammate in a design review.
 
 ## Hand it over
 
-Give the page's path as the `open-in-instrument` skill's link line when that skill is installed, and name the sets by their marks. To point at one frame, as notes on a single state do, link the path with `?frame=N` on it, numbered as the tiles are. Before publishing a link, or reading a wireframe someone sent as one, read `handover.md`: never publish with a host's own tool, and never publish the reader's private figures or names without asking. Posting the link to Slack yourself, pass `unfurl_app_links: true` on Slack's send tool, or the post shows no card.
+Give the page's path as the `open-in-instrument` skill's link line when that skill is installed, and name the sets by their marks. The page is the one file the reader opens, so it is the only one you hand over, in a files fence too: the part and any snapshot files are your sources for the next build. To point at one frame, as notes on a single state do, link the path with `?frame=N` on it, numbered as the tiles are. Before publishing a link, or reading a wireframe someone sent as one, read `handover.md`: never publish with a host's own tool, and never publish the reader's private figures or names without asking. Posting the link to Slack yourself, pass `unfurl_app_links: true` on Slack's send tool, or the post shows no card.
 
 ## When you need more
 
