@@ -9,7 +9,7 @@ Use `python-docx` and `docxtpl` directly for composed documents and custom edits
 
 ## Dependencies
 
-The app installs the locked `python-docx`, `docxtpl`, Pillow, and PyMuPDF dependencies when this skill is loaded. Run Python with `python`; do not repeat installation. Pages are laid out for review in the task's browser (`agent-browser`) by the same renderer Instrument shows Word files with.
+The app installs the locked `python-docx`, `docxtpl`, and Pillow dependencies when this skill is loaded; `render-pages.py` renders with `darkline`. Run Python with `python`; do not repeat installation. Pages are laid out for review in the task's browser (`agent-browser`) by the same renderer Instrument shows Word files with.
 
 ## Choose an approach
 

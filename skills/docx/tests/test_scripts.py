@@ -1,6 +1,7 @@
 """Tests for docx skill Python scripts."""
 
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -329,37 +330,39 @@ class TestPreview:
         assert "@extend-ai/react-docx@0.15.0" in page
 
 
+def darkline_pdf(path: Path, pages: int, texts: list[tuple[int, str, str, str]] = ()) -> None:
+    """A PDF of blank letter pages, each (page, at, text, size) set on it, made with darkline."""
+    program = shutil.which("darkline")
+    if not program:
+        pytest.skip("darkline is not installed")
+    subprocess.run([program, "create", "--pages", str(pages), "-o", str(path), "-q"], check=True)
+    for page, at, text, size in texts:
+        subprocess.run(
+            [program, "add-text", str(path), "--in-place", "-q", "-p", str(page), "--at", at, "--text", text, "--size", size],
+            check=True,
+        )
+
+
 class TestRenderPages:
     def test_renders_each_printed_page(self, tmp_path):
-        pymupdf = pytest.importorskip("pymupdf")
         pdf = tmp_path / "report.preview.pdf"
-        with pymupdf.open() as doc:
-            for _ in range(2):
-                doc.new_page(width=612, height=792)
-            doc.save(str(pdf))
+        darkline_pdf(pdf, 2)
         result = run("render-pages.py", str(pdf), "--output", str(tmp_path / "pages"))
         assert result.returncode == 0, result.stderr
         assert sorted(p.name for p in (tmp_path / "pages").iterdir()) == ["page-001.png", "page-002.png"]
 
     def test_refuses_a_preview_printed_before_its_pages_were_laid_out(self, tmp_path):
-        pymupdf = pytest.importorskip("pymupdf")
         pdf = tmp_path / "early.pdf"
-        with pymupdf.open() as doc:
-            doc.new_page(width=612, height=792).insert_text((48, 80), "This preview was printed before its pages were laid out.")
-            doc.save(str(pdf))
+        darkline_pdf(pdf, 1, [(1, "48,80", "This preview was printed before its pages were laid out.", "12")])
         result = run("render-pages.py", str(pdf), "--output", str(tmp_path / "pages"))
         assert result.returncode == 1
         assert "printed before its pages were laid out" in result.stderr
         assert not (tmp_path / "pages").exists()
 
     def test_fails_on_a_page_whose_text_runs_past_its_bottom_margin(self, tmp_path):
-        pymupdf = pytest.importorskip("pymupdf")
         pdf = tmp_path / "overflow.pdf"
         message = "FAIL overflow: page 2: body text runs 0.98 in past the bottom margin, and Word moves it to the next page"
-        with pymupdf.open() as doc:
-            doc.new_page(width=612, height=792)
-            doc.new_page(width=612, height=792).insert_text((8, 780), message, fontsize=8)
-            doc.save(str(pdf))
+        darkline_pdf(pdf, 2, [(2, "8,770", message, "8")])
         result = run("render-pages.py", str(pdf), "--output", str(tmp_path / "pages"))
         assert result.returncode == 1
         assert sorted(p.name for p in (tmp_path / "pages").iterdir()) == ["page-001.png", "page-002.png"]

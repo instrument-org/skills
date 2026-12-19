@@ -1,6 +1,8 @@
 """Tests for powerpoint skill Python scripts."""
 
 import json
+import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -290,33 +292,36 @@ class TestPreview:
         assert (tmp_path / "pitch.preview.html").exists()
 
 
+def darkline_pdf(path: Path, pages: int, text: str | None = None) -> str:
+    """A PDF of blank 960x540 pages, the first carrying text if given, made with darkline; returns darkline's folder."""
+    program = shutil.which("darkline")
+    if not program:
+        pytest.skip("darkline is not installed")
+    subprocess.run([program, "create", "--pages", str(pages), "--size", "960x540", "-o", str(path), "-q"], check=True)
+    if text:
+        subprocess.run([program, "add-text", str(path), "--in-place", "-q", "-p", "1", "--at", "48,80", "--text", text], check=True)
+    return str(Path(program).parent)
+
+
 class TestThumbnailFromPrintedPdf:
     def test_grids_a_printed_preview_without_libreoffice(self, tmp_path):
-        fitz = pytest.importorskip("fitz")
         pytest.importorskip("PIL")
         pdf = tmp_path / "deck.preview.pdf"
-        with fitz.open() as doc:
-            for _ in range(3):
-                doc.new_page(width=960, height=540)
-            doc.save(str(pdf))
+        darkline_dir = darkline_pdf(pdf, 3)
         result = subprocess.run(
             [sys.executable, str(SCRIPTS / "thumbnail.py"), str(pdf), "thumbs", "--width", "200"],
             capture_output=True,
             text=True,
             cwd=tmp_path,
-            env={"PATH": ""},
+            env={"PATH": darkline_dir},
         )
         assert result.returncode == 0, result.stderr
         assert "Found 3 slide(s)" in result.stdout
         assert (tmp_path / "thumbs.jpg").exists()
 
     def test_refuses_a_preview_printed_before_its_slides_were_drawn(self, tmp_path):
-        fitz = pytest.importorskip("fitz")
         pdf = tmp_path / "early.pdf"
-        with fitz.open() as doc:
-            page = doc.new_page(width=960, height=540)
-            page.insert_text((48, 80), "This preview was printed before its slides were drawn.")
-            doc.save(str(pdf))
+        darkline_pdf(pdf, 1, "This preview was printed before its slides were drawn.")
         result = run("thumbnail.py", str(pdf), str(tmp_path / "thumbs"))
         assert result.returncode == 1
         assert "printed before its slides were drawn" in result.stderr
@@ -515,12 +520,8 @@ shutil.copy({pdf!r}, outdir / (deck.stem + ".pdf"))
 class TestSoffice:
     @pytest.fixture
     def fake_soffice(self, tmp_path):
-        fitz = pytest.importorskip("fitz")
         pdf = tmp_path / "rendered.pdf"
-        with fitz.open() as doc:
-            for _ in range(2):
-                doc.new_page(width=960, height=540)
-            doc.save(str(pdf))
+        darkline_pdf(pdf, 2)
         bin_dir = tmp_path / "bin"
         bin_dir.mkdir()
         log = tmp_path / "soffice-call.json"
@@ -544,8 +545,6 @@ class TestSoffice:
         return deck
 
     def test_renders_a_copy_with_outside_links_blanked_and_a_fresh_profile(self, tmp_path, fake_soffice):
-        import os
-
         bin_dir, log = fake_soffice
         deck = self.linked_deck(tmp_path)
         before = deck.read_bytes()

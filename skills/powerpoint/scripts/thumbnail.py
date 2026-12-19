@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Render a deck's slides as a thumbnail grid image.
 
-Takes the PDF the browser printed from a preview.py page, one slide per page, or a .pptx when LibreOffice (soffice) is installed to convert it, which soffice.py does from a copy with outside links blanked. The skill supplies PyMuPDF and Pillow for image rendering.
+Takes the PDF the browser printed from a preview.py page, one slide per page, or a .pptx when LibreOffice (soffice) is installed to convert it, which soffice.py does from a copy with outside links blanked. Pages are rendered with darkline and laid out with Pillow.
 """
 
 import argparse
+import json
 import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -30,26 +32,22 @@ def convert_to_pdf(pptx_path: Path, temp_dir: Path) -> Path:
         sys.exit(f"LibreOffice conversion failed:\n{error}")
 
 
+def darkline(*args: str) -> list[dict]:
+    program = shutil.which("darkline")
+    if not program:
+        sys.exit("darkline is not installed yet. Run `darkline --version` in the shell once to install it, then run this again.")
+    result = subprocess.run([program, *args, "--json", "-q"], capture_output=True, text=True)
+    if result.returncode:
+        sys.exit((result.stderr or result.stdout).strip() or f"darkline {args[0]} failed")
+    return [json.loads(line) for line in result.stdout.splitlines() if line.strip()]
+
+
 def convert_to_images(pdf_path: Path, dpi: int, temp_dir: Path) -> list[Path]:
-
-    try:
-        import fitz  # PyMuPDF
-    except ImportError:
-        sys.exit(
-            "PyMuPDF is unavailable. Reload this skill to retry dependency setup."
-        )
-
-    zoom = dpi / 72
-    mat = fitz.Matrix(zoom, zoom)
-    doc = fitz.open(str(pdf_path))
-    if len(doc) and "printed before its slides were drawn" in doc[0].get_text():
-        sys.exit(doc[0].get_text().strip())
-    slides = []
-    for i, page in enumerate(doc):
-        out = temp_dir / f"slide-{i + 1:03d}.png"
-        page.get_pixmap(matrix=mat).save(str(out))
-        slides.append(out)
-    return slides
+    pages = darkline("text", str(pdf_path), "-p", "1")
+    if pages and "printed before its slides were drawn" in pages[0]["text"]:
+        sys.exit(pages[0]["text"].strip())
+    [rendered] = darkline("render", str(pdf_path), "--dpi", str(dpi), "-o", str(temp_dir / "slide-{page}.png"))
+    return [Path(output["path"]) for output in sorted(rendered["outputs"], key=lambda output: output["page"])]
 
 
 def create_grid(image_paths: list[Path], cols: int, output_path: Path, width: int = THUMBNAIL_WIDTH):

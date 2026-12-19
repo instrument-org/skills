@@ -3,39 +3,53 @@
 
 import argparse
 import json
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
-ALIGNMENTS = {"left": 0, "center": 1, "right": 2}
+ALIGNMENTS = {"left", "center", "right"}
+# The short built-in font names a field may give, and the standard PDF font each is.
 BUILTIN_FONTS = {
-    "cobi",
-    "cobo",
-    "coit",
-    "cour",
-    "hebi",
-    "hebo",
-    "heit",
-    "helv",
-    "symb",
-    "tibi",
-    "tibo",
-    "tiit",
-    "tiro",
-    "zapfdingbats",
+    "cobi": "Courier-BoldOblique",
+    "cobo": "Courier-Bold",
+    "coit": "Courier-Oblique",
+    "cour": "Courier",
+    "hebi": "Helvetica-BoldOblique",
+    "hebo": "Helvetica-Bold",
+    "heit": "Helvetica-Oblique",
+    "helv": "Helvetica",
+    "symb": "Symbol",
+    "tibi": "Times-BoldItalic",
+    "tibo": "Times-Bold",
+    "tiit": "Times-Italic",
+    "tiro": "Times-Roman",
+    "zapfdingbats": "ZapfDingbats",
 }
+LINE_HEIGHT = 1.2
 
 
-def parse_color(value: str) -> tuple[float, float, float]:
+def darkline(*args: str) -> dict:
+    program = shutil.which("darkline")
+    if not program:
+        sys.exit("darkline is not installed yet. Run `darkline --version` in the shell once to install it, then run this again.")
+    result = subprocess.run([program, *args, "--json", "-q"], capture_output=True, text=True)
+    if result.returncode:
+        raise RuntimeError((result.stderr or result.stdout).strip() or f"darkline {args[0]} failed")
+    return json.loads(result.stdout)
+
+
+def parse_color(value: str) -> str:
     text = value.removeprefix("#")
     if len(text) == 3:
         text = "".join(character * 2 for character in text)
     if len(text) != 6:
         raise ValueError(f"Invalid opaque hex color: {value}")
     try:
-        channels = tuple(int(text[index : index + 2], 16) for index in range(0, 6, 2))
+        int(text, 16)
     except ValueError as error:
         raise ValueError(f"Invalid opaque hex color: {value}") from error
-    return tuple(channel / 255 for channel in channels)
+    return f"#{text.lower()}"
 
 
 def rectangles_intersect(first: tuple[float, ...], second: tuple[float, ...]) -> bool:
@@ -51,7 +65,7 @@ def rectangles_intersect(first: tuple[float, ...], second: tuple[float, ...]) ->
     )
 
 
-def load_fields(path: Path, document) -> list[dict[str, object]]:
+def load_fields(path: Path, pages: list[dict]) -> list[dict[str, object]]:
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:
@@ -70,13 +84,13 @@ def load_fields(path: Path, document) -> list[dict[str, object]]:
         page_number = field.get("page")
         if not isinstance(page_number, int) or isinstance(page_number, bool):
             raise ValueError(f"Field {index} page must be an integer")
-        if page_number < 1 or page_number > document.page_count:
+        if page_number < 1 or page_number > len(pages):
             raise ValueError(
-                f"Field {index} page {page_number} is outside 1-{document.page_count}"
+                f"Field {index} page {page_number} is outside 1-{len(pages)}"
             )
 
-        page = document[page_number - 1]
-        if page.rotation != 0:
+        page = pages[page_number - 1]
+        if page["rotation"] != 0:
             raise ValueError(
                 f"Field {index} targets rotated page {page_number}; normalize rotation first"
             )
@@ -96,7 +110,7 @@ def load_fields(path: Path, document) -> list[dict[str, object]]:
             raise ValueError(
                 f"Field {index} box must have non-negative position and positive size"
             )
-        if x + width > page.rect.width or top + height > page.rect.height:
+        if x + width > page["width"] or top + height > page["height"]:
             raise ValueError(f"Field {index} box extends outside page {page_number}")
 
         text = field.get("text")
@@ -142,7 +156,7 @@ def load_fields(path: Path, document) -> list[dict[str, object]]:
         existing_boxes.append(rectangle)
         validated.append(
             {
-                "align": ALIGNMENTS[alignment],
+                "align": alignment,
                 "box": rectangle,
                 "color": parse_color(color),
                 "font": font,
@@ -156,30 +170,39 @@ def load_fields(path: Path, document) -> list[dict[str, object]]:
     return validated
 
 
-def place_text(page, field: dict[str, object], fitz) -> float:
-    x, top, width, height = field["box"]
-    rectangle = fitz.Rect(x, top, x + width, top + height)
-    font_size = field["fontSize"]
-    minimum_font_size = field["minFontSize"]
+def fitting_size(field: dict[str, object]) -> float:
+    """The largest size from fontSize down to minFontSize, in half points, at which the text wraps inside its box."""
+    from reportlab.lib.utils import simpleSplit
 
-    while font_size + 1e-9 >= minimum_font_size:
-        shape = page.new_shape()
-        spare_height = shape.insert_textbox(
-            rectangle,
-            field["text"],
-            align=field["align"],
-            color=field["color"],
-            fontname=field["font"],
-            fontsize=font_size,
-        )
-        if spare_height >= 0:
-            shape.commit(overlay=True)
+    _, _, width, height = field["box"]
+    font_size = field["fontSize"]
+    while font_size + 1e-9 >= field["minFontSize"]:
+        lines = [
+            line
+            for paragraph in str(field["text"]).split("\n")
+            for line in (simpleSplit(paragraph, BUILTIN_FONTS[field["font"]], font_size, width) or [""])
+        ]
+        if len(lines) * font_size * LINE_HEIGHT <= height + 1e-6:
             return font_size
         font_size = round(font_size - 0.5, 2)
-
     raise ValueError(
         f"Text on page {field['page']} does not fit its box at "
-        f"minimum font size {minimum_font_size:g}"
+        f"minimum font size {field['minFontSize']:g}"
+    )
+
+
+def place_text(path: Path, field: dict[str, object]) -> None:
+    x, top, width, height = field["box"]
+    darkline(
+        "add-text", str(path), "--in-place",
+        "-p", str(field["page"]),
+        "--at", f"{x:g},{top:g},{width:g},{height:g}",
+        "--text", str(field["text"]),
+        "--font", BUILTIN_FONTS[field["font"]],
+        "--size", f"{fitting_size(field):g}",
+        "--line-height", str(LINE_HEIGHT),
+        "--align", str(field["align"]),
+        "--color", str(field["color"]),
     )
 
 
@@ -207,22 +230,22 @@ def main() -> None:
         parser.error("Output must differ from input")
 
     try:
-        import fitz
-    except ImportError:
-        sys.exit("PyMuPDF is missing; the PDF skill dependencies were not installed")
+        fields = load_fields(fields_path, darkline("info", str(input_path))["pages"])
+        if args.validate_only:
+            print(f"Validated {len(fields)} field(s)")
+            return
 
-    try:
-        with fitz.open(input_path) as document:
-            fields = load_fields(fields_path, document)
-            if args.validate_only:
-                print(f"Validated {len(fields)} field(s)")
-                return
-
+        for field in fields:
+            fitting_size(field)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        partial = output_path.with_name(f".{output_path.name}.partial")
+        shutil.copyfile(input_path, partial)
+        try:
             for field in fields:
-                place_text(document[field["page"] - 1], field, fitz)
-
-            output_path.parent.mkdir(parents=True, exist_ok=True)
-            document.save(output_path)
+                place_text(partial, field)
+            partial.replace(output_path)
+        finally:
+            partial.unlink(missing_ok=True)
     except (OSError, RuntimeError, ValueError) as error:
         sys.exit(str(error))
 

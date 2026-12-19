@@ -9,7 +9,7 @@ Use `python-pptx` directly for composed presentations and custom edits. The bund
 
 ## Dependencies
 
-The app installs the locked `python-pptx`, `lxml`, Pillow, and PyMuPDF dependencies when this skill is loaded. Run Python with `python`; do not repeat installation. Slides are drawn for review in the task's browser (`agent-browser`) by the same renderer Instrument shows decks with; `office render deck.pptx` draws it with LibreOffice instead, offline and as a PDF export would; its first use downloads LibreOffice, about 300 MB. For a deck you did not make, render through `soffice.py`, which blanks the deck's links to outside files first. `office convert old.ppt --to pptx` converts a legacy deck.
+The app installs the locked `python-pptx`, `lxml`, and Pillow dependencies when this skill is loaded; `thumbnail.py` renders with `darkline`. Run Python with `python`; do not repeat installation. Slides are drawn for review in the task's browser (`agent-browser`) by the same renderer Instrument shows decks with; `office render deck.pptx` draws it with LibreOffice instead, offline and as a PDF export would; its first use downloads LibreOffice, about 300 MB. For a deck you did not make, render through `soffice.py`, which blanks the deck's links to outside files first. `office convert old.ppt --to pptx` converts a legacy deck.
 
 ## Choose an approach
 

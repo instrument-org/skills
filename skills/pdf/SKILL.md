@@ -16,7 +16,7 @@ Two tools do the work. A PDF someone will read is a designed page, and the best 
 - `--json` gives machine output; read it rather than parsing the human lines.
 - Quote every path; attachments often have spaces in their names.
 
-The app installs locked versions of `reportlab`, PyMuPDF (`fitz`), `pdfplumber`, `pypdf`, and Pillow when this skill is loaded. Run Python with `python`; do not reinstall these packages. `agent-browser`, the task's browser, is a shell command; where it is not available, build with ReportLab instead.
+The app installs locked versions of `reportlab`, `svglib`, and Pillow when this skill is loaded. Run Python with `python`; do not reinstall these packages. `agent-browser`, the task's browser, is a shell command; where it is not available, build with ReportLab instead.
 
 Run commands from your work folder, and run bundled scripts by the full path shown when the skill loads; do not change into the skill directory.
 
@@ -28,7 +28,7 @@ Prefer a saved `.py` file for repeatable generation. If using a heredoc, quote i
 | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
 | A document a person reads: proposal, one-pager, letter, resume, report, invoice, handout, menu | Write HTML and CSS, print it with `agent-browser pdf`         |
 | Hundreds of pages generated from data, or every element at fixed coordinates                   | Write a ReportLab Platypus script                             |
-| SVG to vector PDF or SVG placed on a PDF page                                                  | Write a PyMuPDF script                                        |
+| SVG to vector PDF, or SVG in a generated document                                              | Inline it in HTML and print, or `svglib` in ReportLab         |
 | Read a PDF, or turn it into Markdown                                                           | `darkline text` or `darkline export --to md`                  |
 | A table out of a PDF                                                                           | `darkline export --to md` or `--to xlsx`                      |
 | A scanned PDF or a photo of a page                                                             | Add `--ocr auto` to `text` or `export`                        |
@@ -269,50 +269,42 @@ story.append(
 )
 ```
 
-For mixed Markdown and images, `create-pdf.py` is a quick convenience. Put a Markdown image on its own line: `![alt](path)`. Raster images embed directly; SVG inputs are rasterized. Use PyMuPDF below when SVG must remain vector.
+For mixed Markdown and images, `create-pdf.py` is a quick convenience. Put a Markdown image on its own line: `![alt](path)`. Raster images embed directly; SVG inputs are drawn as vectors with `svglib`.
 
-## Recipe: convert SVG to vector PDF
+## Recipe: SVG as vector PDF
 
-```python
-import os
-from pathlib import Path
+For a page that is the SVG, or a designed document that holds one, put the SVG in the HTML page (inline `<svg>`, or `<img src="chart.svg">` beside the page) and print it as in the HTML recipe above. The browser draws SVG fully, CSS and text included, and prints it as vectors. Size the page to the drawing with `@page { size: <width> <height>; margin: 0; }` when the PDF should be the SVG alone.
 
-import fitz
-
-output = Path("chart.pdf")
-output.parent.mkdir(parents=True, exist_ok=True)
-
-with fitz.open(os.path.join(os.environ["INSTRUMENT_ATTACHMENTS"], "chart.svg")) as svg:
-    output.write_bytes(svg.convert_to_pdf())
-```
-
-To place SVG content on a larger PDF page while keeping it vector:
+To place an SVG in a ReportLab document while keeping it vector, read it with `svglib`, which turns it into a ReportLab drawing:
 
 ```python
 import os
 from pathlib import Path
 
-import fitz
+from reportlab.graphics import renderPDF
+from reportlab.lib.pagesizes import letter
+from reportlab.pdfgen import canvas
+from svglib.svglib import svg2rlg
 
 output = Path("chart-page.pdf")
 output.parent.mkdir(parents=True, exist_ok=True)
 
-with fitz.open(os.path.join(os.environ["INSTRUMENT_ATTACHMENTS"], "chart.svg")) as svg:
-    with fitz.open("pdf", svg.convert_to_pdf()) as vector_pdf:
-        with fitz.open() as document:
-            page = document.new_page(width=612, height=792)
-            page.show_pdf_page(
-                fitz.Rect(54, 72, 558, 387),
-                vector_pdf,
-                0,
-                keep_proportion=True,
-            )
-            document.save(str(output))
+drawing = svg2rlg(os.path.join(os.environ["INSTRUMENT_ATTACHMENTS"], "chart.svg"))
+scale = min(504 / drawing.width, 315 / drawing.height)
+drawing.scale(scale, scale)
+drawing.width, drawing.height = drawing.width * scale, drawing.height * scale
+
+page = canvas.Canvas(str(output), pagesize=letter)
+# ReportLab measures from the bottom-left: this puts the drawing's top 72 points below the page's top.
+renderPDF.draw(drawing, page, 54, letter[1] - 72 - drawing.height)
+page.save()
 ```
+
+In a Platypus story, append the scaled `drawing` as a flowable, as with an image.
 
 PDF cannot preserve SVG or CSS animation. The renderer produces a static representation and may ignore animation styling. Tell the user when converting an animated source.
 
-Some SVG renderers also do not fully honor stylesheets or class selectors. Render and inspect the PDF after conversion. If critical colors, strokes, or text styling are lost, make a PDF-specific copy of the SVG, inline the required presentation attributes on it, and regenerate the PDF. Do not modify an already delivered SVG just to make its PDF rendering work.
+`svglib` does not fully honor stylesheets, class selectors or filters; the browser does. Render and inspect the PDF after conversion. If critical colors, strokes, or text styling are lost, make a PDF-specific copy of the SVG, inline the required presentation attributes on it, and regenerate the PDF. Do not modify an already delivered SVG just to make its PDF rendering work.
 
 ## Recipe: fill a non-interactive form
 
@@ -374,7 +366,7 @@ darkline replace in.pdf --query 'Acme Inc.' --with 'Acme LLC' -o renamed.pdf
 - `Paragraph` content uses XML-like markup. Escape dynamic text with `xml.sax.saxutils.escape` before adding intentional tags.
 - Built-in fonts have limited glyph coverage. Register and use a suitable TTF font when the document needs characters they do not contain.
 - Do not use Unicode subscript or superscript numerals with built-in fonts; they may render as black boxes. Use `<sub>` and `<super>` inside `Paragraph`.
-- ReportLab canvas coordinates start at the bottom-left. PyMuPDF coordinates normally start at the top-left. Confirm coordinates before mixing APIs.
+- ReportLab canvas coordinates start at the bottom-left. darkline's boxes and `overlay-form.py`'s start at the top-left. Confirm coordinates before mixing them.
 - Set table column widths explicitly. Use `Paragraph` cells for wrapping and `repeatRows=1` for multi-page tables.
 - `KeepTogether` fails when its contents cannot fit on one page. Use it only for small groups; use heading styles with `keepWithNext` for section titles.
 - A `SimpleDocTemplate` frame has six points of padding on each edge. Subtract 12 points from `doc.width` and `doc.height` when sizing full-frame content.

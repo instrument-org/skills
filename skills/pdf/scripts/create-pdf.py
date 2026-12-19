@@ -2,11 +2,10 @@
 """Create a quick PDF from simple text or Markdown using reportlab.
 
 Supports headings, bold/italic, and standalone image lines (`![alt](path)`).
-Raster images embed directly; SVG images are rasterized with PyMuPDF.
+Raster images embed directly; SVG images are drawn as vectors with svglib.
 """
 
 import argparse
-import io
 import re
 import sys
 from pathlib import Path
@@ -50,34 +49,34 @@ def image_flowable(
 
     if path.suffix.lower() == ".svg":
         try:
-            import fitz
             from defusedxml import ElementTree as ET
+            from svglib.svglib import svg2rlg
         except ImportError:
             sys.exit(
-                "PyMuPDF or defusedxml is missing; the PDF skill dependencies were not installed"
+                "svglib or defusedxml is missing; the PDF skill dependencies were not installed"
             )
         try:
             root = ET.parse(path).getroot()
             if root.tag.rsplit("}", 1)[-1] != "svg":
                 raise ValueError("root element is not <svg>")
-            with fitz.open(str(path)) as svg:
-                page = svg[0]
-                natural_width = page.rect.width
-                natural_height = page.rect.height
-                # Rasterize at 2x layout size so the bitmap stays sharp when
-                # the PDF is zoomed.
-                pixmap = page.get_pixmap(matrix=fitz.Matrix(2, 2), alpha=False)
-                source = io.BytesIO(pixmap.tobytes("png"))
+            drawing = svg2rlg(str(path))
+            if drawing is None or not drawing.width or not drawing.height:
+                raise ValueError("svglib could not read it")
         except Exception as error:  # noqa: BLE001 - report any render failure
             sys.exit(f"Could not render SVG {raw_path}: {error}")
-    else:
-        from reportlab.lib.utils import ImageReader
+        scale = min(max_width / drawing.width, max_height / drawing.height, 1)
+        drawing.scale(scale, scale)
+        drawing.width *= scale
+        drawing.height *= scale
+        return drawing
 
-        try:
-            natural_width, natural_height = ImageReader(str(path)).getSize()
-        except Exception as error:  # noqa: BLE001 - report any read failure
-            sys.exit(f"Could not read image {raw_path}: {error}")
-        source = str(path)
+    from reportlab.lib.utils import ImageReader
+
+    try:
+        natural_width, natural_height = ImageReader(str(path)).getSize()
+    except Exception as error:  # noqa: BLE001 - report any read failure
+        sys.exit(f"Could not read image {raw_path}: {error}")
+    source = str(path)
 
     scale = min(max_width / natural_width, max_height / natural_height, 1)
     return Image(

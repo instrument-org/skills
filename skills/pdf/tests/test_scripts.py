@@ -2,6 +2,7 @@
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -10,6 +11,15 @@ from pathlib import Path
 import pytest
 
 SCRIPTS = Path(__file__).parent.parent / "scripts"
+
+
+def darkline(*args: str) -> list[dict]:
+    """darkline's JSON records for a command, skipping the test where darkline is not installed."""
+    program = shutil.which("darkline")
+    if not program:
+        pytest.skip("darkline is not installed")
+    result = subprocess.run([program, *args, "--json", "-q"], capture_output=True, text=True, check=True)
+    return [json.loads(line) for line in result.stdout.splitlines() if line.strip()]
 
 
 def run(
@@ -177,9 +187,9 @@ class TestCreatePdf:
         embedded = PdfReader(str(out)).pages[0].images[0].image.convert("RGB")
         assert embedded.getpixel((0, 0)) == (255, 0, 0)
 
-    def test_embeds_svg_image(self, tmp_path):
+    def test_embeds_svg_image_as_vectors(self, tmp_path):
         pytest.importorskip("reportlab")
-        pytest.importorskip("fitz")
+        pytest.importorskip("svglib")
         pytest.importorskip("pypdf")
         svg = tmp_path / "box.svg"
         svg.write_text(
@@ -194,18 +204,18 @@ class TestCreatePdf:
             "--output",
             str(out),
         )
-        assert result.returncode == 0
-        import fitz
+        assert result.returncode == 0, result.stderr
+        from PIL import Image
         from pypdf import PdfReader
 
-        assert len(PdfReader(str(out)).pages[0].images) == 1
-        with fitz.open(out) as pdf:
-            rendered = pdf[0].get_pixmap(alpha=False)
-        assert b"\xff\x00\x00" in rendered.samples
+        assert len(PdfReader(str(out)).pages[0].images) == 0
+        darkline("render", str(out), "-p", "1", "-o", str(tmp_path / "page.png"))
+        with Image.open(tmp_path / "page.png") as page:
+            assert (255, 0, 0) in {pixel[:3] for pixel in page.convert("RGB").getdata()}
 
     def test_fails_loudly_on_malformed_svg(self, tmp_path):
         pytest.importorskip("reportlab")
-        pytest.importorskip("fitz")
+        pytest.importorskip("svglib")
         svg = tmp_path / "broken.svg"
         svg.write_text("<svg><rect>")
         out = tmp_path / "broken.pdf"
@@ -224,7 +234,7 @@ class TestCreatePdf:
 
     def test_rejects_svg_entities(self, tmp_path):
         pytest.importorskip("reportlab")
-        pytest.importorskip("fitz")
+        pytest.importorskip("svglib")
         svg = tmp_path / "entity.svg"
         svg.write_text(
             '<!DOCTYPE svg [<!ENTITY payload "unsafe">]>'
@@ -250,7 +260,6 @@ class TestCreatePdf:
     def test_fits_large_raster_images_on_page(self, tmp_path, size):
         pytest.importorskip("reportlab")
         pytest.importorskip("PIL")
-        fitz = pytest.importorskip("fitz")
         from PIL import Image
 
         image = tmp_path / "large.png"
@@ -266,16 +275,14 @@ class TestCreatePdf:
         )
 
         assert result.returncode == 0
-        with fitz.open(out) as pdf:
-            page = pdf[0]
-            xref = page.get_images(full=True)[0][0]
-            rect = page.get_image_rects(xref)[0]
-        assert rect.width <= 468.1
-        assert rect.height <= 648.1
-        assert rect.x0 >= 0
-        assert rect.y0 >= 0
-        assert rect.x1 <= 612
-        assert rect.y1 <= 792
+        [images] = darkline("images", str(out))
+        x0, y0, x1, y1 = images["placements"][0]["bbox"]
+        assert x1 - x0 <= 468.1
+        assert y1 - y0 <= 648.1
+        assert x0 >= 0
+        assert y0 >= 0
+        assert x1 <= 612
+        assert y1 <= 792
 
     def test_fails_loudly_on_missing_image(self, tmp_path):
         pytest.importorskip("reportlab")
@@ -293,56 +300,41 @@ class TestCreatePdf:
 
 
 class TestRecipes:
-    def test_converts_svg_to_vector_pdf(self, tmp_path):
-        fitz = pytest.importorskip("fitz")
+    def test_places_svg_as_vector_content_with_svglib(self, tmp_path):
+        pytest.importorskip("reportlab")
+        pytest.importorskip("svglib")
+        pytest.importorskip("pypdf")
+        from pypdf import PdfReader
+        from reportlab.graphics import renderPDF
+        from reportlab.pdfgen import canvas
+        from svglib.svglib import svg2rlg
+
         svg = tmp_path / "chart.svg"
         svg.write_text(
-            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50">'
-            '<rect width="100" height="50" fill="red"/></svg>'
-        )
-        out = tmp_path / "chart.pdf"
-
-        with fitz.open(svg) as source:
-            out.write_bytes(source.convert_to_pdf())
-
-        with fitz.open(out) as pdf:
-            assert pdf.page_count == 1
-            assert pdf[0].rect == fitz.Rect(0, 0, 100, 50)
-            assert pdf[0].get_drawings()
-            assert not pdf[0].get_images()
-
-    def test_places_svg_as_vector_content_on_page(self, tmp_path):
-        fitz = pytest.importorskip("fitz")
-        svg = tmp_path / "chart.svg"
-        svg.write_text(
-            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50">'
+            '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50" viewBox="0 0 100 50">'
             '<rect width="100" height="50" fill="red"/></svg>'
         )
         out = tmp_path / "chart-page.pdf"
 
-        with fitz.open(svg) as source:
-            with fitz.open("pdf", source.convert_to_pdf()) as vector_pdf:
-                with fitz.open() as document:
-                    page = document.new_page(width=612, height=792)
-                    page.show_pdf_page(
-                        fitz.Rect(54, 72, 558, 387),
-                        vector_pdf,
-                        0,
-                        keep_proportion=True,
-                    )
-                    document.save(str(out))
+        drawing = svg2rlg(str(svg))
+        scale = min(504 / drawing.width, 315 / drawing.height)
+        drawing.scale(scale, scale)
+        document = canvas.Canvas(str(out), pagesize=(612, 792))
+        renderPDF.draw(drawing, document, 54, 792 - 72 - drawing.height * scale)
+        document.save()
 
-        with fitz.open(out) as pdf:
-            assert pdf.page_count == 1
-            assert pdf[0].rect == fitz.Rect(0, 0, 612, 792)
-            assert pdf[0].get_drawings()
-            assert not pdf[0].get_images()
+        page = PdfReader(str(out)).pages[0]
+        assert (float(page.mediabox.width), float(page.mediabox.height)) == (612, 792)
+        assert len(page.images) == 0
+        assert b" re" in page.get_contents().get_data() or b" l" in page.get_contents().get_data()
 
 
 class TestOverlayForm:
     @pytest.fixture
     def blank_form(self, tmp_path):
         pytest.importorskip("reportlab")
+        if not shutil.which("darkline"):
+            pytest.skip("darkline is not installed")
         from reportlab.pdfgen import canvas
 
         path = tmp_path / "blank-form.pdf"
@@ -353,7 +345,6 @@ class TestOverlayForm:
         return path
 
     def test_places_flattened_text(self, blank_form, tmp_path):
-        fitz = pytest.importorskip("fitz")
         fields = tmp_path / "fields.json"
         fields.write_text(
             json.dumps(
@@ -373,9 +364,8 @@ class TestOverlayForm:
 
         result = run("overlay-form.py", str(blank_form), str(fields), str(output))
 
-        assert result.returncode == 0
-        with fitz.open(output) as document:
-            assert "Alice Example" in document[0].get_text()
+        assert result.returncode == 0, result.stderr
+        assert "Alice Example" in darkline("text", str(output))[0]["text"]
 
     def test_validate_only_does_not_write_output(self, blank_form, tmp_path):
         fields = tmp_path / "fields.json"
@@ -444,7 +434,8 @@ class TestCheckPdf:
     @pytest.fixture(autouse=True)
     def _deps(self):
         pytest.importorskip("reportlab")
-        pytest.importorskip("fitz")
+        if not shutil.which("darkline"):
+            pytest.skip("darkline is not installed")
 
     @pytest.mark.parametrize(
         ("name", "lines"),

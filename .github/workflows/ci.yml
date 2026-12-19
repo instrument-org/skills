@@ -15,6 +15,17 @@ jobs:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
       - uses: ./.github/actions/setup-binary-caches
       - uses: ./.github/actions/prepare
+      # The pdf, docx and powerpoint skills' scripts call darkline, which the
+      # app downloads on first use; their tests skip without it. Pinned to the
+      # build the app pins.
+      - name: Install darkline
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/darkline.tar.gz" https://github.com/anomalyco/darkline/releases/download/v1.1.1/darkline-1.1.1-linux-x64-musl.tar.gz
+          echo "32fec2ba03943ac55e4f3c43a0b60ad9eed8ed6f9e2238e8b20e47758bc91138  $RUNNER_TEMP/darkline.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/darkline"
+          tar -xzf "$RUNNER_TEMP/darkline.tar.gz" -C "$RUNNER_TEMP/darkline"
+          chmod +x "$RUNNER_TEMP/darkline/darkline"
+          echo "$RUNNER_TEMP/darkline" >> "$GITHUB_PATH"
       # Reported, not enforced, and ahead of the gate so the annotation lands
       # even when something below it fails. Every correction typos makes is one
       # `pnpm fix:spelling` applies unattended, and nothing downstream of a
