@@ -15,6 +15,7 @@ The app installs the locked `markitdown` dependency when this skill is loaded. R
 
 | Need                                        | Approach                                                    |
 | ------------------------------------------- | ----------------------------------------------------------- |
+| Convert a PDF                               | `darkline export --to md`, below                            |
 | Convert one supported local file safely     | Use `convert.py`                                            |
 | Transform or combine the Markdown in memory | Use the MarkItDown API below                                |
 | Edit or create the source format            | Use the PDF, DOCX, spreadsheet, or PowerPoint skill         |
@@ -23,8 +24,19 @@ The app installs the locked `markitdown` dependency when this skill is loaded. R
 Run `convert.py` with the Markdown file to write as `--output`, not a folder; the script makes the folder:
 
 ```bash
-python <document-to-markdown-skill-path>/scripts/convert.py "$INSTRUMENT_ATTACHMENTS/report.pdf" --output report/report.md
+python <document-to-markdown-skill-path>/scripts/convert.py "$INSTRUMENT_ATTACHMENTS/report.docx" --output report/report.md
 ```
+
+## PDFs
+
+A PDF goes through `darkline`, a shell command downloaded the first time it runs. It keeps headings, lists, footnotes and tables as GFM tables, where MarkItDown flattens a table into lines of numbers, and it is many times faster on a long report:
+
+```bash
+mkdir -p report
+darkline export "$INSTRUMENT_ATTACHMENTS/report.pdf" --to md -o report/report.md
+```
+
+Add `--ocr auto` for a scan or a PDF of photographed pages, `-p 3-9` for part of it, and `--page-markers` to keep where each page starts. A folder named in `-o` must exist first. If `darkline` cannot be downloaded, `convert.py` converts a PDF too, with plainer tables.
 
 ## Custom conversion pipeline
 

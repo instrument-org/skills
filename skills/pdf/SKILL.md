@@ -1,13 +1,20 @@
 ---
 name: pdf
-description: "Read, create, and edit PDF files (.pdf): design new documents in HTML printed by the browser, extract text and tables, merge, split, fill forms, and watermark."
+description: "Read, create, and edit PDF files (.pdf): design new documents in HTML printed by the browser; read, OCR, export to Markdown with tables, fill forms, redact, merge, split, stamp and edit text with the darkline command."
 ---
 
 # PDF
 
-A PDF someone will read is a designed page, and the best layout engine here is the browser. Write a new document as HTML and CSS, print it with `agent-browser pdf`, check it, and look at what printed. Use the bundled scripts for closed operations on existing PDFs, and the Python libraries for the cases below where a program beats a stylesheet.
+Two tools do the work. A PDF someone will read is a designed page, and the best layout engine here is the browser: write a new document as HTML and CSS, print it with `agent-browser pdf`, check it, and look at what printed. Everything done to a PDF that already exists (reading it, pulling out its tables, reading a scan, filling a form, redacting, merging, splitting, stamping, changing its text, rendering its pages) is a `darkline` command. The Python libraries below are for generating a document from data and for drawing.
 
 ## Runtime
+
+`darkline` is a shell command, downloaded the first time it runs (about 20 MB, once per computer). `darkline <command> --help` gives a command's flags and `darkline commands` lists every command. If it cannot be downloaded, it says so; then use the Python libraries.
+
+- A command that writes a PDF takes `-o <file>` and never overwrites its input unless given `--in-place`. A folder named in `-o` must exist first: `mkdir -p` it.
+- Pages are 1-based: `-p 1-5,9`, `3-`, `last`, `odd`. A range past the last page is an error, not a shorter range, so read `page_count` from `darkline info <file> --json` before naming pages near the end.
+- `--json` gives machine output; read it rather than parsing the human lines.
+- Quote every path; attachments often have spaces in their names.
 
 The app installs locked versions of `reportlab`, PyMuPDF (`fitz`), `pdfplumber`, `pypdf`, and Pillow when this skill is loaded. Run Python with `python`; do not reinstall these packages. `agent-browser`, the task's browser, is a shell command; where it is not available, build with ReportLab instead.
 
@@ -17,16 +24,25 @@ Prefer a saved `.py` file for repeatable generation. If using a heredoc, quote i
 
 ## Choose an approach
 
-| Need                                                                                           | Approach                                              |
-| ---------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| A document a person reads: proposal, one-pager, letter, resume, report, invoice, handout, menu | Write HTML and CSS, print it with `agent-browser pdf` |
-| Hundreds of pages generated from data, or every element at fixed coordinates                   | Write a ReportLab Platypus script                     |
-| SVG to vector PDF or SVG placed on a PDF page                                                  | Write a PyMuPDF script                                |
-| Fill an interactive AcroForm                                                                   | Use `fill-form.py`                                    |
-| Fill a scanned or non-interactive form                                                         | Use `overlay-form.py`                                 |
-| One PDF page per raster image                                                                  | Use `image-to-pdf.py`                                 |
-| Closed operation on an existing PDF                                                            | Use the matching bundled script                       |
-| Confirm a finished PDF                                                                         | `check-pdf.py`, then render every page and read it    |
+| Need                                                                                           | Approach                                                      |
+| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| A document a person reads: proposal, one-pager, letter, resume, report, invoice, handout, menu | Write HTML and CSS, print it with `agent-browser pdf`         |
+| Hundreds of pages generated from data, or every element at fixed coordinates                   | Write a ReportLab Platypus script                             |
+| SVG to vector PDF or SVG placed on a PDF page                                                  | Write a PyMuPDF script                                        |
+| Read a PDF, or turn it into Markdown                                                           | `darkline text` or `darkline export --to md`                  |
+| A table out of a PDF                                                                           | `darkline export --to md` or `--to xlsx`                      |
+| A scanned PDF or a photo of a page                                                             | Add `--ocr auto` to `text` or `export`                        |
+| Find text, or every email, phone, card or IBAN                                                 | `darkline find`                                               |
+| Fill an interactive form                                                                       | `darkline forms`, then `darkline form fill --no-scripts`      |
+| Fill a scanned or non-interactive form                                                         | Use `overlay-form.py`                                         |
+| Remove text for good                                                                           | `darkline redact`                                             |
+| Merge, split, reorder, rotate, delete or insert pages                                          | `darkline merge`, `split`, `pages`, `rotate`                  |
+| Watermark, page numbers, Bates numbers                                                         | `darkline stamp`, `darkline number`                           |
+| Change a word or a line already on the page                                                    | `darkline replace` or `darkline edit-text`                    |
+| Images into a PDF, or an image onto a page                                                     | `darkline images-to-pdf`, `darkline add-image`                |
+| Make a file smaller, or under an upload limit                                                  | `darkline compress` (`--target 2M`)                           |
+| Two versions: what changed                                                                     | `darkline diff`                                               |
+| Confirm a finished PDF                                                                         | `check-pdf.py`, then `darkline render` every page and read it |
 
 ## Recipe: design in HTML, print with the browser
 
@@ -92,10 +108,62 @@ CSS gives you a grid, real tables, a type scale, running headers and page breaks
 agent-browser open <job>/<name>.html
 agent-browser pdf <job>/<name>.pdf
 python <pdf-skill-path>/scripts/check-pdf.py <job>/<name>.pdf
-python <pdf-skill-path>/scripts/render-pages.py <job>/<name>.pdf --output <job>/pdf-preview --dpi 110
+mkdir -p <job>/pdf-preview
+darkline render <job>/<name>.pdf --dpi 110 -o "<job>/pdf-preview/page-{page}.png"
 ```
 
 **Review it as a designer would, then revise.** Is exactly one thing loudest? Do labels, dates and footers recede? Do columns and numbers line up down the page? Are figures in a table, right-aligned, with any total set apart? If a revision still reads like a word processor's defaults, change the structure, not the numbers. Keep the HTML beside the PDF in the job's folder, so a later change is an edit to the page and a reprint.
+
+## Recipe: read a PDF
+
+```bash
+darkline info "$INSTRUMENT_ATTACHMENTS/report.pdf" --json
+darkline text "$INSTRUMENT_ATTACHMENTS/report.pdf" -p 1-3
+darkline export "$INSTRUMENT_ATTACHMENTS/report.pdf" --to md -o report/report.md
+```
+
+`info` gives the page count, metadata, and per page what it is made of: a page with no text is a scan or a drawing. `text` is the words in reading order (`--layout` keeps columns side by side). `export --to md` keeps headings, lists, footnotes and tables as Markdown tables, and is the way to hand a long PDF to yourself to read; read the Markdown, not the raw text.
+
+A scan has no text to read until it is recognised. Add `--ocr auto` to `text` or `export`: it recognises the pages and images with no text and leaves the rest as they are. The first recognition on a Mac can take half a minute while the system loads its models; later pages take a fraction of a second. Nothing here writes a searchable text layer back into the PDF; say so if one is asked for.
+
+To find text: `darkline find <file> "phrase"` counts matches per page; `--regex` takes a pattern, `--pattern email` (or `phone`, `card`, `iban`, `date`, `url`) finds a kind of text with each match checked, and `--detail text` shows each match in context. `darkline grep "phrase" <folder>` searches many PDFs at once.
+
+## Recipe: pull a table out
+
+```bash
+darkline export "$INSTRUMENT_ATTACHMENTS/report.pdf" -p 21 --to md -o table/page-21.md
+darkline export "$INSTRUMENT_ATTACHMENTS/report.pdf" -p 21 --to xlsx -o table/page-21.xlsx
+```
+
+Find the page first (`darkline find <file> "Table 3" --detail text`), then export just that page. Markdown gives the table to read or to turn into CSV with a short script; `--to xlsx` writes each table as a worksheet with numbers as numbers. A table that comes out split or merged wrongly usually reads better with `--tables stream` (columns found by alignment) or `--tables lattice` (ruled tables only). Render the page and compare a few rows, totals included, before handing the numbers on.
+
+## Recipe: fill an interactive form
+
+```bash
+darkline forms "$INSTRUMENT_ATTACHMENTS/form.pdf" --json
+mkdir -p form && darkline render "$INSTRUMENT_ATTACHMENTS/form.pdf" -p 1 -o "form/blank-{page}.png"
+darkline form fill "$INSTRUMENT_ATTACHMENTS/form.pdf" --no-scripts \
+  --set 'topmostSubform[0].Page1[0].f1_01[0]=Alice Example' \
+  --set 'topmostSubform[0].Page1[0].c1_1[0]=true' \
+  -o form/filled.pdf --json
+darkline forms form/filled.pdf --filled
+```
+
+`forms` lists each field's `name`, `type`, current `value`, choice `options`, and every widget's `page` and `rect` (`[left, top, right, bottom]` in points from the page's top-left). Field names are often codes such as `f1_04[0]`, so render the blank page and match each widget's rect to the label printed beside it before deciding what goes where.
+
+Always pass `--no-scripts`. Many forms (every current IRS form among them) carry scripts written for Acrobat; run here, they can fail and blank every value while the command still reports the fields as filled. A check box takes `true` or `false`, or one of its on-states; a choice field takes one of its options. With many values, put them in a JSON object and pass `--json-values values.json`.
+
+Then confirm: in the `--json` report, every entry under `details.values` shows `to` as the value you set, and `forms --filled` lists them back. Render the filled pages and look. Darkline draws each field's appearance, so the values show in every viewer, and a form's XFA layer is dropped so no viewer shows the blank XFA copy instead.
+
+## Recipe: redact
+
+```bash
+darkline find "$INSTRUMENT_ATTACHMENTS/contract.pdf" '\d{3}-\d{2}-\d{4}' --regex --detail text
+darkline redact "$INSTRUMENT_ATTACHMENTS/contract.pdf" --regex '\d{3}-\d{2}-\d{4}' --remove-hidden -o redacted/contract.pdf
+darkline find redacted/contract.pdf '\d{3}-\d{2}-\d{4}' --regex --detail count
+```
+
+Preview the matches with `find` first, so the pattern catches what was meant and nothing else. `redact` takes `--text` (case- and whitespace-flexible, across line breaks), `--regex`, `--pattern email|phone|card|iban|date|url`, or `--area PAGE:x,y,w,h` (points from the top-left), each repeatable. It removes the text, image pixels and annotations under each area, draws a black box (`--fill`), and re-extracts to prove the text is gone; it refuses to write when any remains. Never pass `--allow-incomplete`. `--remove-hidden` also takes the text out of bookmarks and the document's properties. Finish with the `find` above, which must report 0 matches, and render the pages to look.
 
 ## Recipe: data-generated document with ReportLab
 
@@ -246,22 +314,9 @@ PDF cannot preserve SVG or CSS animation. The renderer produces a static represe
 
 Some SVG renderers also do not fully honor stylesheets or class selectors. Render and inspect the PDF after conversion. If critical colors, strokes, or text styling are lost, make a PDF-specific copy of the SVG, inline the required presentation attributes on it, and regenerate the PDF. Do not modify an already delivered SVG just to make its PDF rendering work.
 
-## Recipe: fill an interactive form
-
-Run `fill-form.py --list-fields` first. It prints one JSON line per field: its `type`, current `value`, `page`, `rect` (`[x, top, width, height]` from the page's top-left), a `tooltip` when the form has one, a checkbox's `on` values, and the `options` a radio group or choice field accepts. Field names are often codes such as `f1_04[0]`, so render the blank form and match each field's `rect` and `tooltip` to the label printed beside it before deciding what goes where.
-
-```bash
-python <pdf-skill-path>/scripts/fill-form.py "$INSTRUMENT_ATTACHMENTS/form.pdf" --list-fields
-python <pdf-skill-path>/scripts/fill-form.py "$INSTRUMENT_ATTACHMENTS/form.pdf" filled-form.pdf --fields '{"Name": "Alice Example", "Agree": true, "State": "CA"}'
-```
-
-Give a checkbox `true` or `false`; the script maps it to that box's own on-value, which differs between forms (`/Yes`, `/On`, `/1`). A box with several `on` values takes one of them by name. A radio group or choice field takes one of its `options`, or the matching display text in `labels`. Pass `--fields` a path to a `.json` file when the values are long.
-
-The script checks every name and value before writing anything. An unknown field, a value outside a field's options, text over its `maxLength`, or a read-only field stops it with exit 1, naming what is valid, and nothing is written; fix every error it lists and run again. After writing, it reads the file back, lists what each field was set to, and names required fields still empty. Then render the filled pages and look. The fields stay editable, and a form that also carries an XFA layer loses it, so every viewer shows the filled values.
-
 ## Recipe: fill a non-interactive form
 
-If `fill-form.py --list-fields` finds no AcroForm fields, render the blank form and measure each entry area in PDF points. Coordinates for `overlay-form.py` start at the page's top-left; each box is `[x, top, width, height]`.
+If `darkline forms` lists no fields, render the blank form and measure each entry area in PDF points. Coordinates for `overlay-form.py` start at the page's top-left; each box is `[x, top, width, height]`.
 
 ```json
 {
@@ -295,6 +350,25 @@ python <pdf-skill-path>/scripts/overlay-form.py "$INSTRUMENT_ATTACHMENTS/form.pd
 
 The script writes page content, not editable form controls. It rejects rotated pages, overlapping or out-of-page boxes, and text that cannot fit at the minimum font size. Normalize page rotation before using it. Use only built-in PDF font aliases unless a task-specific script embeds the required font.
 
+## Recipe: pages, stamps and edits
+
+```bash
+darkline merge a.pdf b.pdf -o merged.pdf
+mkdir -p parts && darkline split merged.pdf --ranges '1-3;4-9;10-' -o 'parts/{stem}-{n}.pdf'
+darkline pages in.pdf --delete 2-3 --rotate 90 --rotate-pages 1 -o out.pdf
+darkline stamp in.pdf --text DRAFT --diagonal --opacity 0.2 -o draft.pdf
+darkline number in.pdf --position bottom-right -o numbered.pdf
+darkline compress in.pdf --target 2M -o small.pdf
+darkline replace in.pdf --query 'Acme Inc.' --with 'Acme LLC' -o renamed.pdf
+```
+
+- `split` takes `--every N`, `--at 5,10` (a new file at each page), or `--ranges` separated by `;`, and its output pattern takes `{stem}`, `{n}`, `{start}` and `{end}`.
+- `pages` reorders (`-p 3,1,2`), deletes, rotates, inserts blank pages (`--insert-blank`) or another file's pages (`--insert-file`, `--src-pages`, `--before`).
+- `number --bates ACME-` numbers pages for legal production, counting on across every file given.
+- `replace` changes text everywhere it matches, as an editor would, set in the page's own font where it has the letters. `edit-text --page N --match '<exact run>' --text '<new>'` changes one run; `darkline runs <file> -p N` lists them. Render the page after either and look: a longer word can run past its line.
+- `add-text --page N --at x,y,w,h --text '...'` and `add-image --page N --box x,y,w,h --image logo.png` place new content; `images-to-pdf *.jpg --page-size letter -o scans.pdf` makes a PDF from images.
+- `metadata set in.pdf --title '...' --author '...' -o out.pdf` sets properties; `metadata get` reads them.
+
 ## ReportLab layout traps
 
 - `Paragraph` content uses XML-like markup. Escape dynamic text with `xml.sax.saxutils.escape` before adding intentional tags.
@@ -310,24 +384,9 @@ The script writes page content, not editable form controls. It rejects rotated p
 
 Use these scripts only for operations they directly cover. Read [`reference.md`](reference.md) for their complete arguments before invoking one.
 
-- `add-page-numbers.py`: Add page numbers (and optional header/footer text) to a PDF.
 - `check-pdf.py`: Check a finished PDF for defects that are easy to miss in a render: lines printed over each other, text off the page, type too small to read, the wrong page count, a stranded last page, and a one-page document that stops partway down.
 - `create-pdf.py`: Create a quick PDF from simple text or Markdown using reportlab.
-- `extract-images.py`: Extract embedded images from a PDF and save them as files.
-- `extract-links.py`: Extract hyperlinks from a PDF.
-- `extract-tables.py`: Extract tables from a PDF using pdfplumber.
-- `extract-text.py`: Extract text from a PDF file.
-- `fill-form.py`: Fill interactive (AcroForm) PDF form fields, checking every name and value.
-- `get-meta.py`: Read PDF metadata.
-- `image-to-pdf.py`: Create a PDF from raster images, one image per page.
-- `insert-image.py`: Insert an image into a page of an existing PDF.
-- `merge.py`: Merge multiple PDF files into one.
 - `overlay-form.py`: Place flattened text into top-left coordinate boxes on a non-interactive PDF form.
-- `render-pages.py`: Render PDF pages to PNG images using PyMuPDF (no external tools required).
-- `rotate.py`: Rotate pages in a PDF.
-- `set-meta.py`: Update PDF metadata.
-- `split.py`: Split a PDF into pages or named ranges.
-- `watermark.py`: Add a text or image watermark to every page of a PDF.
 
 ## Check, then look
 
@@ -336,16 +395,12 @@ After every creation or meaningful change, check the PDF that was actually writt
 ```bash
 PDF_PATH=<job>/report.pdf
 python <pdf-skill-path>/scripts/check-pdf.py "$PDF_PATH"
-python <pdf-skill-path>/scripts/render-pages.py "$PDF_PATH" --output pdf-preview --dpi 150
+mkdir -p pdf-preview
+darkline render "$PDF_PATH" --dpi 150 -o "pdf-preview/page-{page}.png"
 ```
 
 `check-pdf.py` prints one `FAIL` line per measured problem: lines printed over each other, text off the page, type under 6pt, the wrong page count, a stranded last page, and, with `--pages 1`, a one-pager that stops partway down. Fix each one in the source, never by hiding it, and run it again until it prints `pass`.
 
 Then read every rendered PNG with the file-reading tool and compare it with the request. The check measures geometry, not design: clipped content, broken tables, missing images, literal markup, black boxes, weak spacing, and blurry graphics are yours to see. Do not deliver until the check passes and the latest look finds nothing to fix.
 
-## Existing-PDF notes
-
-- Scanned PDFs may not have an embedded text layer. OCR is not included in the base dependencies.
-- Use `pdfplumber` for layout-aware text and table extraction, PyMuPDF for page rendering and image extraction, and `pypdf` for structural operations.
-- `fill-form.py` supports AcroForm fields. A pure XFA form has none; fill it with `overlay-form.py`.
-- `overlay-form.py` is appropriate when visual placement is the intended deliverable. It does not create interactive fields or implement XFA.
+For a change to an existing PDF (a fill, a redaction, an edit), render the pages it touched and look, and `darkline diff before.pdf after.pdf --json` lists every change in text, pages and form values when you need to show what changed.
