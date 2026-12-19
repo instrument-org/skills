@@ -185,6 +185,7 @@ A workbook built from scratch carries a single selection, so this applies only t
 - `read_only=True` reduces memory for large workbooks but limits editing.
 - `write_only=True` supports large exports but gives up random cell access.
 - Sheet names, named ranges, tables, validation, hidden sheets, and merged cells are part of the workbook contract. Inspect them before broad edits.
+- Name a table with a word that is not also a cell address: `Q1`, `FY24` and `T1` read as cells, and Excel offers to repair the workbook. `SalesQ1` or `Budget` is fine.
 - `openpyxl` writes a formula into the file exactly as given. Functions added after Excel 2007 are stored with an `_xlfn.` prefix that Excel's formula bar hides, so write `=_xlfn.TEXTJOIN(", ",TRUE,A2:A9)`, `_xlfn.IFS`, `_xlfn.MAXIFS`, `_xlfn.CONCAT`, or `_xlfn.XLOOKUP`; written bare, Excel shows `#NAME?`. Prefer `SUMIFS`, `INDEX`/`MATCH`, and `IFERROR`, which need no prefix.
 - Quote a sheet name in a cross-sheet reference whenever it has a space or punctuation: `='Assumptions Inputs'!$B$5`. `openpyxl.utils.quote_sheetname(name)` builds the quoted form.
 - Every new formula cell starts with the General number format; nothing infers one from its inputs. Set `number_format` on it, or a date shows as `46023` and 30% as `0.3`.
