@@ -2,6 +2,7 @@
 
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -504,8 +505,7 @@ class TestValidate:
         assert "other" in result.stdout
 
 
-FAKE_SOFFICE = """#!{python}
-import json, pathlib, shutil, sys, zipfile
+FAKE_SOFFICE = """import json, pathlib, shutil, sys, zipfile
 args = sys.argv[1:]
 outdir = pathlib.Path(args[args.index("--outdir") + 1])
 deck = pathlib.Path(args[-1])
@@ -525,8 +525,11 @@ class TestSoffice:
         bin_dir = tmp_path / "bin"
         bin_dir.mkdir()
         log = tmp_path / "soffice-call.json"
+        body = tmp_path / "fake_soffice.py"
+        body.write_text(FAKE_SOFFICE.format(log=str(log), pdf=str(pdf)))
+        # A shell wrapper, since a shebang cannot name an interpreter whose path has a space.
         script = bin_dir / "soffice"
-        script.write_text(FAKE_SOFFICE.format(python=sys.executable, log=str(log), pdf=str(pdf)))
+        script.write_text(f'#!/bin/sh\nexec {shlex.quote(sys.executable)} {shlex.quote(str(body))} "$@"\n')
         script.chmod(0o755)
         return bin_dir, log
 
