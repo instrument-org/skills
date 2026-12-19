@@ -33,7 +33,7 @@ Prefer a saved `.py` file for repeatable generation. If using a heredoc, quote i
 | A table out of a PDF                                                                           | `darkline export --to md` or `--to xlsx`                      |
 | A scanned PDF or a photo of a page                                                             | Add `--ocr auto` to `text` or `export`                        |
 | Find text, or every email, phone, card or IBAN                                                 | `darkline find`                                               |
-| Fill an interactive form                                                                       | `darkline forms`, then `darkline form fill --no-scripts`      |
+| Fill an interactive form                                                                       | `darkline forms`, then `darkline form fill`                   |
 | Fill a scanned or non-interactive form                                                         | Use `overlay-form.py`                                         |
 | Remove text for good                                                                           | `darkline redact`                                             |
 | Merge, split, reorder, rotate, delete or insert pages                                          | `darkline merge`, `split`, `pages`, `rotate`                  |
@@ -142,7 +142,7 @@ Find the page first (`darkline find <file> "Table 3" --detail text`), then expor
 ```bash
 darkline forms "$INSTRUMENT_ATTACHMENTS/form.pdf" --json
 mkdir -p form && darkline render "$INSTRUMENT_ATTACHMENTS/form.pdf" -p 1 -o "form/blank-{page}.png"
-darkline form fill "$INSTRUMENT_ATTACHMENTS/form.pdf" --no-scripts \
+darkline form fill "$INSTRUMENT_ATTACHMENTS/form.pdf" \
   --set 'topmostSubform[0].Page1[0].f1_01[0]=Alice Example' \
   --set 'topmostSubform[0].Page1[0].c1_1[0]=true' \
   -o form/filled.pdf --json
@@ -151,7 +151,7 @@ darkline forms form/filled.pdf --filled
 
 `forms` lists each field's `name`, `type`, current `value`, choice `options`, and every widget's `page` and `rect` (`[left, top, right, bottom]` in points from the page's top-left). Field names are often codes such as `f1_04[0]`, so render the blank page and match each widget's rect to the label printed beside it before deciding what goes where.
 
-Always pass `--no-scripts`. Many forms (every current IRS form among them) carry scripts written for Acrobat; run here, they can fail and blank every value while the command still reports the fields as filled. A check box takes `true` or `false`, or one of its on-states; a choice field takes one of its options. With many values, put them in a JSON object and pass `--json-values values.json`.
+A check box takes `true` or `false`, or one of its on-states; a choice field takes one of its options. With many values, put them in a JSON object and pass `--json-values values.json`.
 
 Then confirm: in the `--json` report, every entry under `details.values` shows `to` as the value you set, and `forms --filled` lists them back. Render the filled pages and look. Darkline draws each field's appearance, so the values show in every viewer, and a form's XFA layer is dropped so no viewer shows the blank XFA copy instead.
 
