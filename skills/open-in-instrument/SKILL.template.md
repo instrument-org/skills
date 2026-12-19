@@ -23,13 +23,14 @@ Link only these. For any other file, give the path with no link: the app would s
 - Video: `.mp4`, `.m4v`, `.mov`, `.webm`, `.ogv`
 - Audio: `.mp3`, `.m4a`, `.aac`, `.wav`, `.flac`, `.ogg`, `.oga`, `.opus`
 - PDF: `.pdf`, and Illustrator `.ai` saved PDF-compatible
-- Office: `.docx`, `.docm`, `.xlsx`, `.xlsm`, `.xls`, `.pptx`, `.pptm`, `.ppt`
+- Office: `.docx`, `.docm`, `.doc`, `.dotx`, `.dotm`, `.dot`, `.xlsx`, `.xlsm`, `.xls`, `.xlsb`, `.xltx`, `.xltm`, `.xlt`, `.pptx`, `.pptm`, `.ppt`, `.ppsx`, `.ppsm`, `.pps`, `.potx`, `.potm`, `.pot`
+- OpenDocument, view only and less faithful than Office files: `.odt`, `.ott`, `.fodt`, `.odp`, `.otp`, `.fodp`, `.odg`, `.otg`, `.fodg`
 - Data: `.csv`, `.tsv`, `.jsonl`, `.ndjson`, `.parquet`, `.sqlite`, `.sqlite3`, `.db`, `.ipynb`
 - Drawings: `.excalidraw`
 - Folders: a folder of outputs opens as a browsable listing with thumbnails
 - Code and plain text, `.json`, `.txt`, `.log` and source files, open as highlighted text. Link one only when reading it is the point, such as a report written as text.
 
-Shown as a preview image only, not the document: Apple `.pages`, `.numbers` and `.key`, and Photoshop `.psd` on macOS and Windows (on Linux, `.psd` gets the card). A `.zip` opens as a listing of its members. Other archives, `.doc`, `.rtf` and `.epub` do not open.
+Shown as a preview image only, not the document: Apple `.pages`, `.numbers` and `.key`, and Photoshop `.psd` on macOS and Windows (on Linux, `.psd` gets the card). A `.zip` opens as a listing of its members. Other archives, `.rtf` and `.epub` do not open.
 
 ## Build the line with the command
 
