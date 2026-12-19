@@ -43,6 +43,7 @@ A site guide is a skill in `sites/<name>/` for using one website well in the in-
 - Python skills keep their complete dependency contract in `pyproject.toml` and a committed `uv.lock`. Tests run with `uv run --locked --project .` so the manifest stays executable. Keep SKILL.md's dependency guidance aligned with the manifest: identify automatically installed base packages and any optional extras the agent must install for a requested workflow.
 - Native npm dependencies are acceptable only when they provide supported binaries for Windows, Linux, and macOS.
 - A tool available on a contributor's machine is not necessarily available to an installed skill. Treat the product runtime and the skill's declared dependencies as the execution environment.
+- The app provides some programs as shell commands, downloaded on first use where they are large (`darkline` for PDFs, `office` for LibreOffice). The version a skill is written and tested against is the app's pin: CI installs the same `darkline` version the app's `packages/workspace/src/lib/darkline/manifest.ts` pins, so a bump changes both together, and the app's PDF evals run against the new version before it ships.
 - Prefer Python for document manipulation (PDF, DOCX, XLSX, PPTX), data processing, and ML inference — the ecosystem is more stable and feature-rich than the Node equivalents. Prefer TypeScript for skills that are inherently browser/web or that wrap Node-native APIs.
 
 ## TypeScript

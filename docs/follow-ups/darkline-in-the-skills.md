@@ -1,0 +1,30 @@
+# How the pdf, docx and powerpoint skills hold up on Darkline
+
+**Status:** open · **Check after:** 2027-03-01 · **Last checked:** never
+
+## What we're waiting to learn
+
+Since 2026-12 the pdf skill sends everything done to an existing PDF through the app's `darkline` command (reading, OCR, forms, redaction, edits, merges, rendering), and the pdf, docx and powerpoint scripts render and check pages with it in place of PyMuPDF. Creating documents stayed with HTML printed by the browser and ReportLab. Evals passed on Claude Haiku 5.5, but evals cover a handful of documents; we want to know how it does on the PDFs people actually bring.
+
+Whether Darkline should move into the app's own screens is the app repository's follow-up (`docs/follow-ups/darkline-in-the-app.md` there).
+
+## The signal
+
+- **Redaction:** `darkline redact` is marked EXPERIMENTAL. Any report of text surviving a redaction the skill said was done is the most serious finding here. Also watch Darkline's releases for the label coming off.
+- **Commands that fail:** transcripts where a `darkline` command errors, and whether the agent recovered with another `darkline` command, fell back to a Python library, or gave up. Many fallbacks to Python on one kind of document means the recipe or Darkline is missing something.
+- **Forms:** fills where a value came back blank or a calculated field was wrong (1.0.0 blanked values that form scripts reset; 1.1.1 fixed it).
+- **Scans on Linux:** `darkline ocr` reads nothing there until Darkline downloads its own models.
+- **Skill size:** `skills/pdf/SKILL.md` sits near the 5,000-token recommended size; anything added should move a recipe into a linked file first.
+
+## Where to look
+
+Problem reports whose transcripts load the pdf, docx or powerpoint skill; the app repository's PDF evals (`packages/workspace/evals/cases/pdf-skill.ts`), rerun on each Darkline bump; Darkline's release notes.
+
+## What each answer means
+
+- Few failures and recoveries within Darkline: keep the skills as they are.
+- A redaction that left text: take `redact` out of the skill's table until it is fixed upstream, and redact by rendering pages to images.
+- Repeated fallbacks to Python for one kind of task: write the missing recipe, or report it upstream with a sample.
+- Darkline stalls (no releases, bugs piling up): keep the pin while it works and note which recipes would need another tool.
+
+## Result
