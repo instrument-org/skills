@@ -10,6 +10,10 @@ import argparse
 import os
 import sys
 
+# ONNX Runtime sends usage data to Microsoft by default, and reads this once,
+# when it is first imported.
+os.environ.setdefault("ORT_DISABLE_TELEMETRY", "1")
+
 
 def main():
     parser = argparse.ArgumentParser(description="Remove image background")

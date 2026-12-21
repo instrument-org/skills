@@ -18,8 +18,13 @@ First run downloads the selected model (~140 MB for 'base').
 
 import argparse
 import json
+import os
 import shutil
 import sys
+
+# ONNX Runtime sends usage data to Microsoft by default, and reads this once,
+# when it is first imported.
+os.environ.setdefault("ORT_DISABLE_TELEMETRY", "1")
 
 # Voice activity detection, so silence never reaches the decoder. Whisper
 # invents text over digital silence and charges full price for the audio it
