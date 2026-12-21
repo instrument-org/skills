@@ -33,6 +33,11 @@ pip install sentence-transformers                # embeddings and similarity
 
 Inference stays local, but the first use downloads third-party model weights and contacts their model host. Downloads are model-dependent, commonly around 100 MB to 1 GB, and are cached outside the deliverable. `torch` itself is also large. State that cost before selecting a large model or processing a long recording.
 
+Two computers need `torch` installed differently, for `transformers` and `sentence-transformers` alike:
+
+- **Intel Mac:** add `"transformers<5" "numpy<2"` to the install. Newer `transformers` refuses the last `torch` built for Intel Macs.
+- **Linux:** run `pip install torch --index-url https://download.pytorch.org/whl/cpu` first. The default build brings NVIDIA libraries, about 3 GB; keep it only when the computer has an NVIDIA card.
+
 The supplied scripts turn off the usage data ONNX Runtime sends to Microsoft. Before running a recipe of your own that imports `rembg` or `faster_whisper`, run `export ORT_DISABLE_TELEMETRY=1`.
 
 ## Transcribe a recording
@@ -257,7 +262,7 @@ Path("ranked.json").write_text(
 
 ### Reuse one background-removal session
 
-Creating a session loads the model. Reuse it for every image in the batch.
+Creating a session loads the model. Reuse it for every image in the batch. Convert an iPhone's `.heic` photos to JPEG with the `ffmpeg` skill first, and tell the user about any file the batch skipped.
 
 ```python
 import os
