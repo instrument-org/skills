@@ -12,6 +12,7 @@ speech = [
 ]
 text = ["sentence-transformers", "torch", "transformers"]
 test = ["pytest"]
+tts = ["kokoro-onnx>=0.6.1", "soundfile>=0.13"]
 vision = ["torch", "transformers"]
 
 [tool.pytest.ini_options]

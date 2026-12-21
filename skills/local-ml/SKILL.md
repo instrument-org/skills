@@ -1,6 +1,6 @@
 ---
 name: local-ml
-description: "Run local AI models with no API key. Use to remove image backgrounds, detect or describe objects, transcribe audio, or embed and classify text."
+description: "Run local AI models with no API key. Use to remove image backgrounds, detect or describe objects, transcribe audio, read text aloud as speech, or embed and classify text."
 ---
 
 # Local ML
@@ -26,11 +26,14 @@ The app installs the locked base dependency, Pillow. Install only the feature st
 pip install "rembg[cpu]" "numba>=0.60"          # background removal
 pip install faster-whisper "av<19"              # speech-to-text
 pip install openai-whisper                       # Windows on ARM fallback
+pip install kokoro-onnx soundfile               # text-to-speech
 pip install transformers torch                   # vision, classification, NER
 pip install sentence-transformers                # embeddings and similarity
 ```
 
 Inference stays local, but the first use downloads third-party model weights and contacts their model host. Downloads are model-dependent, commonly around 100 MB to 1 GB, and are cached outside the deliverable. `torch` itself is also large. State that cost before selecting a large model or processing a long recording.
+
+The supplied scripts turn off the usage data ONNX Runtime sends to Microsoft. Before running a recipe of your own that imports `rembg` or `faster_whisper`, run `export ORT_DISABLE_TELEMETRY=1`.
 
 ## Transcribe a recording
 
@@ -103,6 +106,67 @@ python <local-ml-skill-path>/scripts/speech-to-text.py audio.wav --model turbo -
 ```
 
 There is no speaker diarization here. Whisper returns text and timings, not who was speaking. Say so rather than labeling speakers by inference, and do not reach for a diarization stack without agreeing the cost first: those models are a separate download, several of them are gated behind an account, and on a CPU they can cost more than the transcription.
+
+## Read text aloud
+
+`text-to-speech.py` makes narration, voiceovers and audio versions of a document with Kokoro, on the user's computer. It writes `.wav` or `.mp3`:
+
+```bash
+python <local-ml-skill-path>/scripts/text-to-speech.py --input script.txt --voice af_heart --output narration.mp3
+```
+
+The first run downloads about 355 MB. After that a minute of speech takes 10 to 25 seconds on a laptop CPU.
+
+Do not use macOS `say` in its place: its license limits the voices to personal, non-commercial use, and in the sandbox it exits successfully with an empty file.
+
+### Write the script before speaking it
+
+The voice reads what is written, so turn the source into words a person would say, in a text file of its own. Read the whole file once before running it.
+
+| Written               | Spoken                                                 |
+| --------------------- | ------------------------------------------------------ |
+| `3:30 p.m., Jan. 14`  | `three thirty PM, January fourteenth`                  |
+| `billing@example.com` | `billing at example dot com`                           |
+| `555-0142`, `INV-204` | `five five five, oh one four two`, `I N V two oh four` |
+| A heading             | A sentence that introduces the part, or nothing        |
+| A table, list or link | What it says, in a sentence                            |
+
+Plain amounts and percentages (`$1,249.50`, `12%`) are read correctly in English. The script warns about addresses, abbreviations with periods and Markdown it finds, but not about every awkward reading. A blank line gives a longer pause, so use one between paragraphs.
+
+When a name comes out wrong, respell it the way it sounds in the script file. The user is the only one who can hear that, so for anything they will publish, give them a sentence or two in the chosen voice before a long run.
+
+### Choose a voice
+
+Default to `af_heart`. When the user asks for another kind of voice, pick by its two-letter prefix, the language and then `f` or `m`, and offer two or three short samples of one sentence from their own text instead of describing voices:
+
+- American: `af_heart`, `af_bella`, `am_michael`, `am_fenrir`. British: `bf_emma`, `bm_george`.
+- Spanish `ef_dora`, French `ff_siwis`, Hindi `hf_alpha`, Italian `if_sara`, Brazilian Portuguese `pf_dora`.
+
+`reference.md` lists the rest. A voice reads only its own language, so match it to the text. The script does not read Japanese, Mandarin or any other language, and nothing here clones a real person's voice.
+
+### Several voices in one recording
+
+A dialogue or interview loads the model once and joins the lines. Save this as `dialogue.py`:
+
+```python
+import runpy
+
+import numpy as np
+import soundfile as sf
+
+tts = runpy.run_path("<local-ml-skill-path>/scripts/text-to-speech.py")
+lines = [
+    ("af_heart", "Welcome back. Today we are talking about maple trees."),
+    ("am_michael", "And I brought three questions about them."),
+]
+
+model = tts["load_model"]()
+pause = np.zeros(int(0.4 * tts["RATE"]), dtype="float32")
+clips = [part for voice, text in lines for part in (tts["speak"](model, text, voice), pause)]
+sf.write("dialogue.mp3", np.concatenate(clips), tts["RATE"])
+```
+
+Fit narration to a video or slides the same way: one clip for each scene, measured with `len(clip) / RATE`, then placed with the `ffmpeg` skill. When a line runs long, shorten the wording before raising `--speed`.
 
 ## Recipes
 
@@ -270,6 +334,7 @@ Path("transcript.txt").write_text(
 - Confirm result counts match input counts and inspect score distributions.
 - Spot-check transcripts against the audio, especially names and numbers.
 - Inspect masks and object boxes visually instead of trusting file existence.
+- Check a narration's length against its text (about 150 words a minute). Where a wrong figure or name would matter, run `speech-to-text.py` over it and compare: a transcript that disagrees with the script marks a line to respell.
 - Confirm output files contain usable data and not only successful exit codes.
 
 ## Script index
@@ -284,3 +349,4 @@ Use these for closed, single-input operations. Full options are in [`reference.m
 - `extract-entities.py`: Extract named entities such as people, organizations, and locations from text.
 - `remove-background.py`: Remove the background from an image, outputting a PNG with transparency.
 - `speech-to-text.py`: Transcribe audio to text using Whisper.
+- `text-to-speech.py`: Read text aloud into an audio file using Kokoro.

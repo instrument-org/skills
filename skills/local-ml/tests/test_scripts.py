@@ -203,6 +203,68 @@ class TestSpeechToText:
         assert "faster-whisper is not installed" in result.stderr
 
 
+@pytest.fixture(scope="session")
+def reading_module():
+    """Loads text-to-speech.py as a module so its pure helpers are testable."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "text_to_speech", SCRIPTS / "text-to-speech.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class TestTextToSpeech:
+    def test_warns_about_what_is_misread_and_nothing_else(self, reading_module):
+        def found(text):
+            return [part for _, part in reading_module.misread_parts(text)]
+
+        assert found("The 3:30 p.m. call on Jan. 14th, or write to billing@example.com") == [
+            "billing@example.com", "p.m.", "Jan.",
+        ]
+        assert found("# Notes\nSee **this** at example.org") == [
+            "example.org", "# Notes", "**this**",
+        ]
+        assert found("Dr. Lee paid $1,249.50, 12% less. We may march in June.") == []
+
+    def test_blank_lines_split_paragraphs_and_wrapped_lines_join(self, reading_module):
+        assert reading_module.paragraphs("One\ntwo.\n\n \nThree.\n") == ["One two.", "Three."]
+
+    def test_interrupted_download_leaves_no_model_behind(self, reading_module, tmp_path, monkeypatch):
+        import io
+
+        monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
+        monkeypatch.setattr(
+            reading_module.urllib.request, "urlopen", lambda *_, **__: io.BytesIO(b"half")
+        )
+        with pytest.raises(SystemExit, match="incomplete"):
+            reading_module.model_file("voices-v1.0.bin")
+        assert list((tmp_path / "kokoro-onnx").iterdir()) == []
+
+    def test_missing_dependency_exits_with_install_guidance(self, tmp_path):
+        (tmp_path / "kokoro_onnx.py").write_text("raise ImportError('unavailable')\n")
+        result = run(
+            "text-to-speech.py", "--text", "Hello", "--output", str(tmp_path / "a.wav"),
+            env={**os.environ, "PYTHONPATH": str(tmp_path)},
+        )
+        assert result.returncode != 0
+        assert "pip install kokoro-onnx soundfile" in result.stderr
+
+    @pytest.mark.slow
+    @pytest.mark.parametrize("extension", ["wav", "mp3"])
+    def test_reads_text_into_a_file(self, tmp_path, extension):
+        pytest.importorskip("kokoro_onnx")
+        import soundfile
+
+        out = tmp_path / f"out.{extension}"
+        result = run("text-to-speech.py", "--text", "Hello there.\n\nGoodbye.", "--output", str(out))
+        assert result.returncode == 0, result.stderr
+        assert 1 < soundfile.info(str(out)).duration < 6
+        assert [path.name for path in tmp_path.iterdir()] == [out.name]
+
+
 @pytest.mark.parametrize(
     "script",
     [
@@ -214,6 +276,7 @@ class TestSpeechToText:
         "extract-entities.py",
         "remove-background.py",
         "speech-to-text.py",
+        "text-to-speech.py",
     ],
 )
 def test_help_is_available_without_optional_dependencies(script):

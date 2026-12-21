@@ -156,3 +156,36 @@ options:
   --output OUTPUT       Write segments to this file as they are transcribed,
                         so a stopped run keeps its work
 ```
+
+## `text-to-speech.py` Read text aloud into an audio file using Kokoro.
+
+```text
+usage: text-to-speech.py [-h] (--text TEXT | --input INPUT) --output OUTPUT
+                         [--voice VOICE] [--speed SPEED]
+                         [--model {large,small}]
+
+Read text aloud into an audio file
+
+options:
+  -h, --help            show this help message and exit
+  --text TEXT           Text to read
+  --input INPUT         UTF-8 text file to read
+  --output OUTPUT       Audio file to write, .wav or .mp3
+  --voice VOICE         Voice (default: af_heart). First letter: a American, b
+                        British, e Spanish, f French, h Hindi, i Italian, p
+                        Brazilian Portuguese. Second: f female, m male. One
+                        of: af_alloy, af_aoede, af_bella, af_heart,
+                        af_jessica, af_kore, af_nicole, af_nova, af_river,
+                        af_sarah, af_sky, am_adam, am_echo, am_eric,
+                        am_fenrir, am_liam, am_michael, am_onyx, am_puck,
+                        am_santa, bf_alice, bf_emma, bf_isabella, bf_lily,
+                        bm_daniel, bm_fable, bm_george, bm_lewis, ef_dora,
+                        em_alex, em_santa, ff_siwis, hf_alpha, hf_beta,
+                        hm_omega, hm_psi, if_sara, im_nicola, pf_dora,
+                        pm_alex, pm_santa
+  --speed SPEED         0.5 to 2.0 (default: 1.0)
+  --model {large,small}
+                        large (default), or small: a third of the download and
+                        about three times faster on Apple silicon, but slower
+                        on Intel
+```
