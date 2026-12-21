@@ -39,7 +39,7 @@ const linkTokenOf = (id: string) =>
     .join("");
 const linkOf = (id: string) => {
   const token = pages.get(id)?.linkToken ?? linkTokenOf(id);
-  return `${origin}/${id}/${token ? `${token}/` : ""}`;
+  return `${origin}/${id}/${token ? `${token}-page-title/` : ""}`;
 };
 
 beforeAll(async () => {
@@ -323,7 +323,9 @@ describe.each(RUNTIMES)("share via %s", (runtime, script) => {
     const id = idOf(Buffer.from(PAGE));
     const { code, out } = await share();
     expect(code).toBe(0);
-    expect(firstLine(out)).toBe(`${origin}/${id}/${linkTokenOf(id)}/`);
+    expect(firstLine(out)).toBe(
+      `${origin}/${id}/${linkTokenOf(id)}-page-title/`,
+    );
     expect(out).toContain("expires 2026-10-13");
     expect(sidecar().links).toEqual([
       expect.objectContaining({

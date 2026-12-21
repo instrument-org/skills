@@ -203,13 +203,17 @@ def request(method: str, url: str, body: bytes | None = None, headers: dict | No
 
 
 def token_in(url: str | None) -> str:
-    """The link token in a page's address: the share host names a page's link
-    only to someone who shows it. A link published before links had tokens has
-    none, and is looked up by its id alone."""
+    """The link token in a page's address, alone or before a hyphen and the
+    words of the page's title: the share host names a page's link only to
+    someone who shows it. A link published before links had tokens has none,
+    and is looked up by its id alone."""
     if not url:
         return ""
-    segments = urllib.parse.urlsplit(url).path.split("/")
-    return next((s for s in segments if re.fullmatch(r"[a-z2-7]{16}", s)), "")
+    for segment in urllib.parse.urlsplit(url).path.split("/"):
+        found = re.fullmatch(r"([a-z2-7]{16})(?:-[a-z0-9-]*)?", segment)
+        if found:
+            return found.group(1)
+    return ""
 
 
 def lookup(page_id: str, url: str | None = None):

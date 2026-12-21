@@ -204,12 +204,16 @@ async function writeSidecar(page, sidecar) {
 const day = (iso) => (iso ? iso.slice(0, 10) : "an unknown day");
 
 // The share host names a page's link only to someone who shows its token, the
-// path segment after the host. A link published before links had tokens has
-// none, and is looked up by its id alone.
-const tokenIn = (url) =>
-  (url ? new URL(url).pathname.split("/") : []).find((segment) =>
-    /^[a-z2-7]{16}$/.test(segment),
-  ) ?? "";
+// path segment after the host, alone or before a hyphen and the words of the
+// page's title. A link published before links had tokens has none, and is
+// looked up by its id alone.
+const tokenIn = (url) => {
+  for (const segment of url ? new URL(url).pathname.split("/") : []) {
+    const token = /^([a-z2-7]{16})(?:-[a-z0-9-]*)?$/.exec(segment)?.[1];
+    if (token) return token;
+  }
+  return "";
+};
 
 async function lookup(id, url) {
   const token = tokenIn(url);
