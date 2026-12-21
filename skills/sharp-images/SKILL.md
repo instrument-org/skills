@@ -97,6 +97,8 @@ await sharp(subject)
 
 ### Process a batch with bounded concurrency
 
+Sharp cannot open an iPhone's `.heic` photos: convert those to JPEG with the `ffmpeg` skill first, and tell the user about any file the batch skipped.
+
 Sharp is efficient, but decoding many large images simultaneously can exhaust memory. Keep a small worker pool.
 
 ```ts
