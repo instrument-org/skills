@@ -4,5 +4,9 @@ version = "0.0.0"
 requires-python = ">=3.11"
 dependencies = ["markitdown[docx,outlook,pdf,pptx,xls,xlsx]"]
 
+[tool.uv]
+# cryptography 49 ships no Intel Mac build, and the app installs without a compiler.
+constraint-dependencies = ["cryptography<49"]
+
 [project.optional-dependencies]
 test = ["openpyxl", "pytest", "python-docx", "python-pptx", "reportlab"]
