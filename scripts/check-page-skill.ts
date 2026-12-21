@@ -13,7 +13,16 @@
 //
 // Run by `pnpm check:page-skill` and in CI.
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+  cpSync,
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseFrontmatter } from "./check-skill.ts";
@@ -96,6 +105,9 @@ function checkHosts(errors: string[]) {
 }
 
 function checkSkeletons(errors: string[]) {
+  // page.mjs writes into the page it checks, so it gets a copy.
+  const copy = mkdtempSync(join(tmpdir(), "page-skill-"));
+  cpSync(PAGE_SKILL, copy, { recursive: true });
   for (const file of filesUnder(join(PAGE_SKILL, "kits"))) {
     if (!file.endsWith("skeleton.html")) continue;
     const name = relative(PAGE_SKILL, file);
@@ -114,7 +126,16 @@ function checkSkeletons(errors: string[]) {
     const h1s = html.match(/<h1[\s>]/g)?.length ?? 0;
     if (h1s !== 1) errors.push(`${name} has ${h1s} h1 elements, not one`);
     if (html.includes("—")) errors.push(`${name} has an em dash`);
+    const run = spawnSync(
+      process.execPath,
+      [join(copy, "page.mjs"), join(copy, name)],
+      { encoding: "utf-8" },
+    );
+    if (run.status !== 0) {
+      errors.push(`${name} fails page.mjs:\n${run.stdout}${run.stderr}`);
+    }
   }
+  rmSync(copy, { force: true, recursive: true });
 }
 
 const errors: string[] = [];

@@ -172,7 +172,8 @@ function references(html) {
     const name = m[1].toLowerCase();
     for (const attr of ATTRS[name]) {
       const a = attrOf(attr).exec(m[0]);
-      if (a)
+      // A script's template string names its picture when the page runs.
+      if (a && !a[3].includes("${"))
         found.push({
           where: `<${name}${attr === "poster" ? " poster" : ""}>`,
           ref: a[3],
