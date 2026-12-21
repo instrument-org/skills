@@ -1,6 +1,6 @@
 ---
 name: local-ml
-description: "Run local AI models with no API key. Use to remove image backgrounds, detect or describe objects, transcribe audio, read text aloud as speech, or embed and classify text."
+description: "Run local AI models with no API key. Use to remove image backgrounds, enlarge small or blurry photos, detect or describe objects, transcribe audio, read text aloud as speech, or embed and classify text."
 ---
 
 # Local ML
@@ -26,6 +26,7 @@ The app installs the locked base dependency, Pillow. Install only the feature st
 pip install "rembg[cpu]" "numba>=0.60"          # background removal
 pip install faster-whisper "av<19"              # speech-to-text
 pip install openai-whisper                       # Windows on ARM fallback
+pip install onnxruntime huggingface_hub          # photo enlarging
 pip install kokoro-onnx soundfile               # text-to-speech
 pip install transformers torch                   # vision, classification, NER
 pip install sentence-transformers                # embeddings and similarity
@@ -42,7 +43,7 @@ The supplied scripts turn off the usage data ONNX Runtime sends to Microsoft. Be
 
 ## Transcribe a recording
 
-Speech-to-text usually runs on the CPU. `faster-whisper` is built on CTranslate2, which accelerates only on NVIDIA GPUs; the script uses one when it finds one, and every other machine, Apple silicon included, is CPU-bound no matter which model is chosen. Treat transcription as minutes of compute, not seconds, and plan the job before starting it.
+The script uses the GPU on Apple silicon, and on a computer with an NVIDIA card and its CUDA libraries, and starts over on the CPU if the GPU fails. On Apple silicon an hour of speech takes a minute or two with `turbo`, so choose `turbo` there. Everywhere else transcription is CPU-bound: treat it as minutes of compute, not seconds, and plan the job before starting it.
 
 Silence is skipped and repetition loops are disarmed by default, so the pathological audio in a real recording costs closer to what its speech costs. That is throughput, not accuracy: it does not change how long the speech itself takes.
 
@@ -66,7 +67,7 @@ ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:no
 
 ### Choose a model against the duration
 
-Larger models cost more per minute of audio and the difference compounds over a long recording. Rough throughput on a laptop CPU, as a multiple of realtime:
+Larger models cost more per minute of audio and the difference compounds over a long recording. Rough throughput on a laptop CPU, as a multiple of realtime (Apple silicon's GPU runs `turbo` at 30-50x, using about 4 GB of memory for an hour of audio):
 
 | Model                | Throughput           | Use it for                                           |
 | -------------------- | -------------------- | ---------------------------------------------------- |
@@ -283,6 +284,18 @@ for source in Path(os.environ["INSTRUMENT_ATTACHMENTS"]).glob("*"):
 
 `u2net` is fast and fine for high-contrast subjects. For hair, fur, or edges that fringe into a gray or colored halo, switch to `new_session("birefnet-general")` (about 1 GB on first use) or pass `alpha_matting=True` to `remove`. Do not segment an image that is already cleanly isolated; flatten or composite it onto the target color instead (see Traps).
 
+### Enlarge a photo
+
+`upscale-image.py` makes a small, blurry or heavily compressed photo 2 or 4 times larger and sharper, on the user's computer:
+
+```bash
+python <local-ml-skill-path>/scripts/upscale-image.py photo.jpg --output photo-large.png
+```
+
+It keeps to what is in the photo, so faces stay the same person, where an image model asked to "enhance" one redraws it. Use it for a photo that has to print or fill a screen. It is slow on a photo that is already large: a 600 x 400 photo takes 25 to 90 seconds, a 1600 x 1200 one eight times that, so tell the user the estimate it prints.
+
+It cannot recover what was never captured. Small lettering comes out crisp and wrong, so never read a name, plate or number off an enlarged photo, and tell the user when one matters. Compare the result with the original before handing it over. For a logo or line art, find or redraw a vector instead.
+
 ### Preserve transcript timestamps
 
 ```python
@@ -293,6 +306,7 @@ from faster_whisper import WhisperModel
 
 model_name = "turbo"
 terms = "Instrument, Finalpoint, ripgrep, oxlint, tsgo"
+# On Apple silicon: device="mps", compute_type="float16"
 model = WhisperModel(model_name, device="cpu", compute_type="int8")
 segments, info = model.transcribe(
     "audio.wav",
@@ -355,3 +369,4 @@ Use these for closed, single-input operations. Full options are in [`reference.m
 - `remove-background.py`: Remove the background from an image, outputting a PNG with transparency.
 - `speech-to-text.py`: Transcribe audio to text using Whisper.
 - `text-to-speech.py`: Read text aloud into an audio file using Kokoro.
+- `upscale-image.py`: Enlarge a small, blurry or heavily compressed photo to 2 or 4 times its size.

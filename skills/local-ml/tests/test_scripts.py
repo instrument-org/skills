@@ -139,6 +139,21 @@ class TestResolveDevice:
     def test_explicit_cuda_uses_float16(self, speech_module):
         assert speech_module.resolve_device("cuda") == ("cuda", "float16")
 
+    @pytest.mark.parametrize(
+        ("cuda", "mps", "expected"),
+        [(1, None, ("cuda", "float16")), (0, 1, ("mps", "float16")), (0, 0, ("cpu", "int8")),
+         (0, None, ("cpu", "int8"))],
+        ids=["nvidia", "apple", "neither", "before-mps-existed"],
+    )
+    def test_auto_takes_the_gpu_that_is_there(self, speech_module, monkeypatch, cuda, mps, expected):
+        import types
+
+        fake = types.SimpleNamespace(get_cuda_device_count=lambda: cuda)
+        if mps is not None:
+            fake.get_mps_device_count = lambda: mps
+        monkeypatch.setitem(sys.modules, "ctranslate2", fake)
+        assert speech_module.resolve_device("auto") == expected
+
     def test_auto_falls_back_to_cpu_when_the_probe_fails(self, speech_module, monkeypatch):
         # A driver mismatch raises rather than reporting zero devices, and the
         # answer has to be the CPU either way.
@@ -186,6 +201,31 @@ class TestSpeechToText:
         assert result.stdout.strip() == ""
         assert "No speech found" in result.stderr
 
+    @pytest.mark.parametrize(("device", "ok"), [("auto", True), ("mps", False)])
+    def test_gpu_failing_partway_starts_over_on_the_cpu_only_when_auto(self, tmp_path, device, ok):
+        (tmp_path / "ctranslate2.py").write_text(
+            "get_cuda_device_count = lambda: 0\nget_mps_device_count = lambda: 1\n"
+        )
+        (tmp_path / "faster_whisper.py").write_text(
+            "from types import SimpleNamespace as N\n"
+            "class WhisperModel:\n"
+            "    def __init__(self, name, device, compute_type): self.device = device\n"
+            "    def transcribe(self, *_, **__): return self.read(), N(language='en')\n"
+            "    def read(self):\n"
+            "        yield N(text='one', start=0, end=1)\n"
+            "        if self.device == 'mps': raise RuntimeError('out of memory')\n"
+            "        yield N(text=' two', start=1, end=2)\n"
+        )
+        out = tmp_path / "out.txt"
+        result = run(
+            "speech-to-text.py", "a.wav", "--device", device, "--output", str(out),
+            env={**os.environ, "PYTHONPATH": str(tmp_path)},
+        )
+        assert (result.returncode == 0) is ok
+        if ok:
+            assert result.stdout.strip() == "one two"
+            assert out.read_text() == "one\ntwo\n"
+
     def test_missing_dependency_exits_with_install_guidance(self, tmp_path):
         (tmp_path / "faster_whisper.py").write_text(
             "raise ImportError('faster-whisper unavailable')\n"
@@ -201,6 +241,33 @@ class TestSpeechToText:
 
         assert result.returncode != 0
         assert "faster-whisper is not installed" in result.stderr
+
+
+class TestUpscaleImage:
+    @pytest.mark.slow
+    def test_tiles_join_in_place_and_transparency_survives(self, tmp_path):
+        np = pytest.importorskip("numpy")
+        pytest.importorskip("onnxruntime")
+        from PIL import Image
+
+        # Wider and taller than one tile, and no multiple of the model's window.
+        across = np.linspace(0, 255, 203, dtype="uint8")
+        source = np.zeros((197, 203, 4), dtype="uint8")
+        source[..., 0] = across
+        source[..., 1] = np.linspace(0, 255, 197, dtype="uint8")[:, None]
+        source[..., 3] = 255
+        source[:20, :20, 3] = 0
+        Image.fromarray(source).save(tmp_path / "in.png")
+        out = tmp_path / "out.png"
+        result = run("upscale-image.py", str(tmp_path / "in.png"), "--output", str(out))
+        assert result.returncode == 0, result.stderr
+
+        enlarged = Image.open(out)
+        assert enlarged.size == (812, 788)
+        assert enlarged.getpixel((8, 8))[3] == 0
+        expected = Image.fromarray(source).convert("RGB").resize(enlarged.size)
+        difference = np.abs(np.asarray(enlarged.convert("RGB"), int) - np.asarray(expected, int))
+        assert difference.max(axis=(0, 1))[:2].max() < 20
 
 
 @pytest.fixture(scope="session")
@@ -277,6 +344,7 @@ class TestTextToSpeech:
         "remove-background.py",
         "speech-to-text.py",
         "text-to-speech.py",
+        "upscale-image.py",
     ],
 )
 def test_help_is_available_without_optional_dependencies(script):

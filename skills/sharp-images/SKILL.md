@@ -14,6 +14,7 @@ Use the supplied scripts for closed one-step operations. Write a Sharp pipeline 
 | One resize, crop, rotation, conversion, or metadata read | Run the matching script                                    |
 | Several transforms on one image                          | Compose one Sharp pipeline                                 |
 | Batch conversion or generated overlays                   | Write custom TypeScript                                    |
+| A small or blurry photo made larger                      | The `local-ml` skill, which sharpens; Sharp only stretches |
 | An uncommon option                                       | Consult the [Sharp API reference](references/REFERENCE.md) |
 
 This skill's folder is read-only, and its `sharp` dependency resolves only for its own scripts. Put custom TypeScript in your work folder, add the package there with `pnpm add sharp`, and run the script by its path from the work folder.

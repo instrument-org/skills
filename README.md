@@ -68,14 +68,14 @@ Install any of them the same way: `npx skills add instrument-org/skills --skill 
 
 ### Media and files
 
-| Skill                                   | What it does                                                                                                                          |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| [sharp-images](skills/sharp-images)     | Resizes, crops, converts, compresses and edits images                                                                                 |
-| [local-ml](skills/local-ml)             | Runs AI models on your computer with no API key: background removal, object detection, transcription, text-to-speech, text embeddings |
-| [media-download](skills/media-download) | Downloads video, audio, captions and metadata from links with yt-dlp                                                                  |
-| [color](skills/color)                   | Builds palettes, shade scales, light and dark themes and chart colors, and checks contrast                                            |
-| [barcodes](skills/barcodes)             | Reads barcodes and QR codes from images and makes printable ones                                                                      |
-| [zip](skills/zip)                       | Creates, extracts and lists zip archives                                                                                              |
+| Skill                                   | What it does                                                                                                                                           |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [sharp-images](skills/sharp-images)     | Resizes, crops, converts, compresses and edits images                                                                                                  |
+| [local-ml](skills/local-ml)             | Runs AI models on your computer with no API key: background removal, photo enlarging, object detection, transcription, text-to-speech, text embeddings |
+| [media-download](skills/media-download) | Downloads video, audio, captions and metadata from links with yt-dlp                                                                                   |
+| [color](skills/color)                   | Builds palettes, shade scales, light and dark themes and chart colors, and checks contrast                                                             |
+| [barcodes](skills/barcodes)             | Reads barcodes and QR codes from images and makes printable ones                                                                                       |
+| [zip](skills/zip)                       | Creates, extracts and lists zip archives                                                                                                               |
 
 ### Site guides
 

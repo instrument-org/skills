@@ -7,12 +7,14 @@ dependencies = ["Pillow"]
 [project.optional-dependencies]
 background = ["numba>=0.60", "rembg[cpu]"]
 speech = [
+  "ctranslate2>=4.9; platform_system != 'Windows' or platform_machine != 'ARM64'",
   "faster-whisper>=1.2.1; platform_system != 'Windows' or platform_machine != 'ARM64'",
   "openai-whisper; platform_system == 'Windows' and platform_machine == 'ARM64'",
 ]
 text = ["sentence-transformers", "torch", "transformers"]
 test = ["pytest"]
 tts = ["kokoro-onnx>=0.6.1", "soundfile>=0.13"]
+upscale = ["huggingface_hub", "numpy", "onnxruntime"]
 vision = ["torch", "transformers"]
 
 [tool.pytest.ini_options]

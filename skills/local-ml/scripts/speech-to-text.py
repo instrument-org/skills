@@ -5,9 +5,9 @@ Accepts WAV, MP3, M4A, FLAC, OGG, and most other audio formats, and reads the
 audio stream straight out of a video container. Mono 16 kHz is what the model
 works in, so converting first with ffmpeg avoids a resample.
 
-Runs on the CPU unless an NVIDIA GPU is present, at minutes of compute per hour
-of audio. Pass --output for anything long so an interrupted run keeps the part
-it finished.
+Uses the GPU on Apple silicon and NVIDIA computers, at a minute or two per hour
+of audio, and the CPU everywhere else, at many minutes per hour. Pass --output
+for anything long so an interrupted run keeps the part it finished.
 
 Pass --vocabulary with the names and jargon the recording uses. Whisper spells
 unfamiliar proper nouns phonetically, and biasing the decoder is far more
@@ -35,18 +35,21 @@ VAD_DEFAULT = True
 def resolve_device(requested):
     """Picks the compute device and the precision that suits it.
 
-    CTranslate2 accelerates only on NVIDIA GPUs, so 'auto' means CUDA where a
-    card is present and CPU everywhere else, including Apple silicon.
+    CTranslate2 accelerates on NVIDIA GPUs (cuda) and Apple silicon (mps), so
+    'auto' takes whichever is present and the CPU everywhere else.
     """
     if requested != "auto":
-        return requested, "float16" if requested == "cuda" else "int8"
+        return requested, "int8" if requested == "cpu" else "float16"
     try:
         import ctranslate2
 
         if ctranslate2.get_cuda_device_count() > 0:
             return "cuda", "float16"
+        # Absent before CTranslate2 4.9.
+        if getattr(ctranslate2, "get_mps_device_count", int)() > 0:
+            return "mps", "float16"
     except Exception:
-        # A CUDA probe can fail on a driver mismatch as easily as on absence.
+        # A GPU probe can fail on a driver mismatch as easily as on absence.
         # Either way the answer is the CPU.
         pass
     return "cpu", "int8"
@@ -81,7 +84,7 @@ def main():
                         help="Comma-separated names, products, and jargon the "
                              "recording uses, to bias spelling")
     parser.add_argument("--device", default="auto",
-                        choices=["auto", "cpu", "cuda"],
+                        choices=["auto", "cpu", "cuda", "mps"],
                         help="Compute device (default: auto)")
     parser.add_argument("--no-vad", action="store_true",
                         help="Disable voice activity detection, which is on by "
@@ -102,29 +105,43 @@ def main():
     device, compute_type = resolve_device(args.device)
     initial_prompt, hotwords = build_bias(args.vocabulary)
 
-    model = WhisperModel(args.model, device=device, compute_type=compute_type)
-    segments, info = model.transcribe(
-        args.input,
-        language=args.language,
-        vad_filter=not args.no_vad and VAD_DEFAULT,
-        # Off, so a passage the decoder starts repeating is not fed back as the
-        # prompt that keeps it repeating. A loop costs several times what the
-        # same audio costs otherwise, which is what turns a long recording into
-        # a run that does not finish.
-        condition_on_previous_text=False,
-        initial_prompt=initial_prompt,
-        hotwords=hotwords,
-    )
+    def transcribe(device, compute_type):
+        model = WhisperModel(args.model, device=device, compute_type=compute_type)
+        segments, info = model.transcribe(
+            args.input,
+            language=args.language,
+            vad_filter=not args.no_vad and VAD_DEFAULT,
+            # Off, so a passage the decoder starts repeating is not fed back as
+            # the prompt that keeps it repeating. A loop costs several times
+            # what the same audio costs otherwise, which is what turns a long
+            # recording into a run that does not finish.
+            condition_on_previous_text=False,
+            initial_prompt=initial_prompt,
+            hotwords=hotwords,
+        )
 
-    # Consuming this generator is what runs the transcription, so each segment
-    # is flushed as it arrives rather than collected and written at the end.
-    result_segments = []
-    with open_output(args.output) as output:
-        for segment in segments:
-            result_segments.append(segment)
-            if output:
-                output.write(segment.text.strip() + "\n")
-                output.flush()
+        # Consuming this generator is what runs the transcription, so each
+        # segment is flushed as it arrives rather than collected and written at
+        # the end.
+        result_segments = []
+        with open_output(args.output) as output:
+            for segment in segments:
+                result_segments.append(segment)
+                if output:
+                    output.write(segment.text.strip() + "\n")
+                    output.flush()
+        return result_segments, info
+
+    try:
+        result_segments, info = transcribe(device, compute_type)
+    except RuntimeError as error:
+        # What CTranslate2 raises when a GPU runs out of memory or lacks an
+        # operation. Only a device the script picked is given up on.
+        if args.device != "auto" or device == "cpu":
+            raise
+        print(f"The GPU failed ({error}). Starting over on the CPU, which is slower.",
+              file=sys.stderr)
+        result_segments, info = transcribe("cpu", "int8")
 
     text = "".join(segment.text for segment in result_segments).strip()
 

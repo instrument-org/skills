@@ -131,7 +131,7 @@ options:
 usage: speech-to-text.py [-h]
                          [--model {tiny,base,small,medium,large,large-v3,turbo}]
                          [--language LANGUAGE] [--vocabulary VOCABULARY]
-                         [--device {auto,cpu,cuda}] [--no-vad] [--json]
+                         [--device {auto,cpu,cuda,mps}] [--no-vad] [--json]
                          [--output OUTPUT]
                          input
 
@@ -148,7 +148,7 @@ options:
   --vocabulary VOCABULARY
                         Comma-separated names, products, and jargon the
                         recording uses, to bias spelling
-  --device {auto,cpu,cuda}
+  --device {auto,cpu,cuda,mps}
                         Compute device (default: auto)
   --no-vad              Disable voice activity detection, which is on by
                         default and skips silence
@@ -188,4 +188,21 @@ options:
                         large (default), or small: a third of the download and
                         about three times faster on Apple silicon, but slower
                         on Intel
+```
+
+## `upscale-image.py` Enlarge a small, blurry or heavily compressed photo to 2 or 4 times its size.
+
+```text
+usage: upscale-image.py [-h] [--output OUTPUT] [--scale {2,4}] input
+
+Enlarge a photo with a super-resolution model
+
+positional arguments:
+  input            Input image (PNG, JPG, WEBP)
+
+options:
+  -h, --help       show this help message and exit
+  --output OUTPUT  Output path, .png or .jpg (default: <input>-enlarged.png)
+  --scale {2,4}    Times the original width and height (default: 4). 2 takes
+                   as long, and comes out a little sharper
 ```
