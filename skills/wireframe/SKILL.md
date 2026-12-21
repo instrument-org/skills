@@ -145,6 +145,7 @@ Icons are Phosphor regular, `ph ph-<name>`. Write class names out whole: one bui
 ### Drawing
 
 - Everything at its real size: a window is 1280x800, a phone 390x844, a panel about its size (`patterns.md` lists common ones). Use the normal type scale; never shrink by hand or write `text-[9px]`, since the page scales frames.
+- A menu, popover or tooltip opens from the control that opens it, touching it as the product's do, never at a window position you guessed: a control laid out by flex or centering is rarely where you'd guess. Place it with CSS anchor positioning (`anchor-name` on the control, `position-anchor` and `position-area` on the menu) or your kit's anchor option, and look at each frame with one at true size, since the grid is too small to show a menu a few pixels off or over its own button.
 - Frames stay light when the reader turns the page dark. A dark frame takes `dark: true` and the theme's colors (`bg-background`, `text-foreground`), not fixed ones like `bg-white`.
 - Grey bars for incidental text, and real, final copy for the words that matter: labels, warnings, empty states, the buttons the proposal is about. Never lorem ipsum.
 - Write that copy by the project's UI copy rules; in the Instrument repo, the "UI copy" section of its `CLAUDE.md`.
