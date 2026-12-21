@@ -148,7 +148,7 @@ def main():
         prs.save(output_path)
         print(f"Replaced {count} occurrence(s) -> {output_path}")
     else:
-        with open(args.replacements_or_output) as f:
+        with open(args.replacements_or_output, encoding="utf-8-sig") as f:
             replacements = json.load(f)
         output_path = args.output
         if not output_path:

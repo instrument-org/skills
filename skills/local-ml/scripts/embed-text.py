@@ -27,7 +27,7 @@ def main():
     model = SentenceTransformer(args.model)
 
     if args.input:
-        with open(args.input) as f:
+        with open(args.input, encoding="utf-8-sig") as f:
             texts = [line.strip() for line in f if line.strip()]
     else:
         texts = [args.text]

@@ -103,7 +103,7 @@ def main():
         )
 
     if args.input:
-        with open(args.input) as f:
+        with open(args.input, encoding="utf-8-sig") as f:
             slides_def = json.load(f)
     elif args.content:
         slides_def = json.loads(args.content)

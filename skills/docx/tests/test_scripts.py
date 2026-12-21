@@ -1,6 +1,7 @@
 """Tests for docx skill Python scripts."""
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -151,6 +152,21 @@ class TestFillTemplate:
         assert result.returncode == 0
         assert "REPORT_TITLE" in result.stdout
         assert "CLIENT_NAME" in result.stdout
+
+    def test_reads_values_as_utf8_whatever_the_system_encoding(self, template_docx, tmp_path):
+        pytest.importorskip("docxtpl")
+        values = tmp_path / "values.json"
+        values.write_text(json.dumps({"CLIENT_NAME": "José Núñez"}, ensure_ascii=False), encoding="utf-8")
+        out = tmp_path / "filled.docx"
+        result = subprocess.run(
+            [sys.executable, str(SCRIPTS / "fill-template.py"), str(template_docx), str(out),
+             "--values-file", str(values)],
+            capture_output=True,
+            env={**os.environ, "LC_ALL": "C", "PYTHONCOERCECLOCALE": "0", "PYTHONUTF8": "0"},
+        )
+        assert result.returncode == 0, result.stderr
+        from docx import Document
+        assert "José Núñez" in "\n".join(p.text for p in Document(str(out)).paragraphs)
 
     def test_fills_values(self, template_docx, tmp_path):
         pytest.importorskip("docx")

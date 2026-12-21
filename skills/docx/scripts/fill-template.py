@@ -57,7 +57,7 @@ def main():
         sys.exit("output is required unless --list-placeholders is set")
 
     if args.values_file:
-        with open(args.values_file) as f:
+        with open(args.values_file, encoding="utf-8-sig") as f:
             context = json.load(f)
     elif args.values:
         context = json.loads(args.values)

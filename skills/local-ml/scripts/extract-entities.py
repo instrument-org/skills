@@ -24,7 +24,7 @@ def main():
 
     text = args.text
     if args.input:
-        with open(args.input) as f:
+        with open(args.input, encoding="utf-8-sig") as f:
             text = f.read()
 
     pipe = pipeline("ner", model=args.model, aggregation_strategy="simple")
