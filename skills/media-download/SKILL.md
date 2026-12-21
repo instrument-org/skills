@@ -170,7 +170,7 @@ Before downloading a playlist, print its length and tell the user. Confirm befor
 | -------------------------------------------- | ------------------------------------------------------------------- |
 | Unable to extract, or a format that vanished | Update yt-dlp; this is the most likely cause                        |
 | Sign-in required, or age restriction         | `--cookies-from-browser chrome` (or firefox, safari, edge)          |
-| Blocked as a bot, or a challenge page        | `--impersonate chrome`, which needs `pip install "yt-dlp[default]"` |
+| Blocked as a bot, or a challenge page        | `--impersonate chrome`, which needs `pip install "yt-dlp[default,curl-cffi]"` |
 | Cookie extraction fails on a running browser | Try another installed browser, or close the browser first           |
 | HTTP 429, or throttling partway through      | `--limit-rate 1M --sleep-requests 1`, or the `-t sleep` preset      |
 | Fragment errors on a long stream             | Rerun the same command; yt-dlp resumes rather than restarting       |
