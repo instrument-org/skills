@@ -147,6 +147,7 @@ Inside Instrument, where `$INSTRUMENT_WORK` is set, hand the page over the way t
 A page reaches a link one way: `node <skill>/share.mjs page.html` (or `python <skill>/share.py page.html`), which puts a copy at its own `https://<id>.instrument.page/<token>/` address and keeps the delete token beside the page. The reader gets the same link from the Share button on the page. Never publish it with a host's own tool, such as a claude.ai Artifact, a canvas, a gist or a document connector: the host reframes the page, blocks its scripts and its Share button, and keeps a copy this skill cannot take down.
 
 - The reader asked for a link, or to share, send or post the page: run the script and give the link, with the `send` line ready to paste.
+- Posting the link to Slack yourself: pass `unfurl_app_links: true` on Slack's send tool, or the post shows no card.
 - The reader cannot open a file where they are: run it, and say in one line what a link is.
 - Otherwise, including when someone else will see it: give the path and the `send` line, offer the link in one plain sentence, and let them answer.
 
