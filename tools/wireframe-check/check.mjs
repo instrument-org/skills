@@ -127,6 +127,14 @@ export const FIXTURES = {
       frame("Phone", 390, 844, { marked: true }),
     ],
   },
+  // Frames that are all one link, and a button that counts its presses.
+  links: {
+    groups: "{}",
+    states: ["One", "Two"].map(
+      (title) =>
+        `{ title: "${title}", note: ${JSON.stringify(SHORT)}, w: 1280, h: 800, body: \`<a href="#followed" class="block h-[600px] bg-card p-8">${title}</a><button class="block h-[200px] w-full" onclick="window.presses = (window.presses ?? 0) + 1">Press</button>\` }`,
+    ),
+  },
   // A page that declares its own W and H, which once redeclared the
   // viewer's and blanked the page; a frame with no size takes the page's.
   // It also raises the kind of error event a ResizeObserver loop does, with
@@ -534,6 +542,124 @@ export async function run({ keep } = {}) {
         if ((await callouts()).words.length !== WORDS.length)
           fail("a frame of another size loses its tags");
         await key("a");
+      }
+
+      if (name === "links") {
+        // Real input, since a scripted click skips the pointer events that
+        // decide where a click lands.
+        const mouse = (type, x, y, buttons) =>
+          P.send("Input.dispatchMouseEvent", {
+            type,
+            x,
+            y,
+            button: type === "mouseMoved" && !buttons ? "none" : "left",
+            buttons,
+            clickCount: type === "mouseMoved" ? 0 : 1,
+          });
+        const touch = (type, ...points) =>
+          P.send("Input.dispatchTouchEvent", {
+            type,
+            touchPoints: points.map(([x, y], id) => ({ x, y, id })),
+          });
+        const state = async () =>
+          JSON.parse(
+            await P.evaluate(`JSON.stringify((() => {
+              const f = document.querySelector("#stage .frame").getBoundingClientRect();
+              const viewer = document.querySelector("#viewer");
+              return {
+                followed: location.hash === "#followed",
+                presses: window.presses ?? 0,
+                x: Math.round(f.left), y: Math.round(f.top), w: Math.round(f.width),
+                title: document.querySelector("#viewer-title").textContent,
+                controls: viewer.dataset.controls ?? "",
+              };
+            })())`),
+          );
+        const forget = () =>
+          P.evaluate(
+            `history.replaceState(null, "", location.pathname + location.search)`,
+          );
+        const drag = async (x, y, dx, dy) => {
+          await mouse("mousePressed", x, y, 1);
+          for (let i = 1; i <= 5; i++)
+            await mouse("mouseMoved", x + (dx * i) / 5, y + (dy * i) / 5, 1);
+          await mouse("mouseReleased", x + dx, y + dy, 0);
+          await wait(700);
+        };
+        await go(0);
+        await wait(300);
+        const at = await state();
+        const [x, y] = [at.x + at.w / 2, at.y + at.w * 0.2];
+        const low = at.y + at.w * 0.55;
+
+        await mouse("mousePressed", x, y, 1);
+        await mouse("mouseReleased", x, y, 0);
+        await wait(150);
+        if (!(await state()).followed) fail("a click on a link does nothing");
+        await forget();
+        await mouse("mousePressed", x, low, 1);
+        await mouse("mouseReleased", x, low, 0);
+        await wait(150);
+        if ((await state()).presses !== 1)
+          fail("a click on a button does nothing");
+
+        await P.send("Emulation.setTouchEmulationEnabled", {
+          enabled: true,
+          maxTouchPoints: 2,
+        });
+        await touch("touchStart", [x, y]);
+        await touch("touchEnd");
+        await wait(500);
+        const tap = await state();
+        if (!tap.followed) fail("a tap on a link does nothing");
+        if (tap.controls !== at.controls)
+          fail("a tap on a link also changes the controls");
+        await forget();
+
+        // A drag that starts on a link swipes to the next frame, and the
+        // link under its end is not followed.
+        await drag(x, y, -200, 0);
+        const swiped = await state();
+        if (!swiped.title.includes("Two"))
+          fail(`a swipe from a link lands on "${swiped.title}"`);
+        if (swiped.followed) fail("a swipe follows the link under it");
+
+        await touch("touchStart", [x - 50, y]);
+        await touch("touchStart", [x - 50, y], [x + 50, y]);
+        for (let i = 1; i <= 5; i++)
+          await touch("touchMove", [x - 50 - i * 20, y], [x + 50 + i * 20, y]);
+        await touch("touchEnd");
+        await wait(500);
+        const pinched = await state();
+        if (pinched.w < swiped.w * 2)
+          fail(`a pinch takes the frame from ${swiped.w} to ${pinched.w} wide`);
+        if (pinched.followed) fail("a pinch follows the link under it");
+
+        await drag(x, y, 60, 40);
+        const panned = await state();
+        if (panned.x <= pinched.x || panned.y <= pinched.y)
+          fail("a drag from a link does not move a zoomed frame");
+        if (panned.followed) fail("a drag follows the link under it");
+
+        // A press that leaves the stage before it is a drag and is let go
+        // there: the frame stays put as the pointer comes back.
+        await mouse("mousePressed", x, y, 1);
+        await P.evaluate(
+          `document.querySelector("#stage").style.pointerEvents = "none"`,
+        );
+        await mouse("mouseReleased", x, y, 0);
+        await P.evaluate(
+          `document.querySelector("#stage").style.pointerEvents = ""`,
+        );
+        for (let i = 1; i <= 5; i++)
+          await mouse("mouseMoved", x + i * 20, y, 0);
+        await wait(100);
+        if ((await state()).x !== panned.x)
+          fail("the frame follows a pointer whose button is up");
+        await P.send("Emulation.setTouchEmulationEnabled", { enabled: false });
+        await forget();
+        await key("0");
+        await wait(400);
       }
 
       await P.evaluate(`document.querySelector("#viewer").close()`);

@@ -2647,9 +2647,14 @@
         };
         const startPan = (p, type, moved) => ({ kind: "pan", type, x0: p.x, y0: p.y, x: p.x, y: p.y, t: performance.now(), vx: 0, vy: 0, moved, axis: moved ? "y" : null, slide: 0 });
 
+        // The stage captures a pointer only once it drags or pinches: a press
+        // captured from its start sends its click to the stage, and a link or
+        // button drawn in the frame never gets it.
         stage.addEventListener("pointerdown", (event) => {
           if (event.button !== 0) return;
-          stage.setPointerCapture(event.pointerId);
+          // A press let go outside the stage before it was captured never
+          // says so, and a primary pointer is the first one down.
+          if (event.isPrimary) pointers.clear();
           const p = local(event);
           pointers.set(event.pointerId, p);
           stopFling();
@@ -2657,6 +2662,7 @@
           stopWheel();
           if (pointers.size === 1) gesture = startPan(p, event.pointerType, false);
           else if (pointers.size === 2) {
+            for (const id of pointers.keys()) stage.setPointerCapture(id);
             const m = pinchOf();
             gesture = { kind: "pinch", d0: m.d, s0: view.s, fx: (m.x - view.x) / view.s, fy: (m.y - view.y) / view.s };
           }
@@ -2664,6 +2670,12 @@
 
         stage.addEventListener("pointermove", (event) => {
           if (!pointers.has(event.pointerId) || !gesture) return;
+          // Back over the stage with the button let go elsewhere.
+          if (!event.buttons) {
+            pointers.delete(event.pointerId);
+            gesture = null;
+            return;
+          }
           const p = local(event);
           pointers.set(event.pointerId, p);
           if (gesture.kind === "pinch") {
@@ -2687,7 +2699,10 @@
           if (!gesture.moved && Math.hypot(p.x - gesture.x0, p.y - gesture.y0) < 6) return;
           // At fit, the drag's first direction decides it: sideways is a swipe,
           // up or down scrolls a frame that scrolls.
-          if (!gesture.moved) gesture.axis = Math.abs(p.x - gesture.x0) > Math.abs(p.y - gesture.y0) ? "x" : "y";
+          if (!gesture.moved) {
+            gesture.axis = Math.abs(p.x - gesture.x0) > Math.abs(p.y - gesture.y0) ? "x" : "y";
+            stage.setPointerCapture(event.pointerId);
+          }
           gesture.moved = true;
           if (!isZoomed) {
             if (gesture.axis === "y") {
@@ -2722,7 +2737,11 @@
           }
           gesture = null;
           if (event.type === "pointercancel") return place();
-          if (!g.moved) return tapped(g.type, { x: g.x0, y: g.y0 });
+          if (!g.moved) {
+            // A tap on what the frame makes clickable is that thing's alone.
+            if (event.target.closest("a[href], [onclick]")) return;
+            return tapped(g.type, { x: g.x0, y: g.y0 });
+          }
           if (!isZoomed && g.axis === "x") {
             if (states.length > 1 && Math.abs(g.slide) >= 48 && Math.abs(g.slide) > Math.abs(g.y - g.y0) * 1.5) return step(g.slide < 0 ? 1 : -1);
             return place();
@@ -2733,6 +2752,9 @@
         };
         stage.addEventListener("pointerup", release);
         stage.addEventListener("pointercancel", release);
+        // A drag that starts on a link or a picture moves the frame, where the
+        // browser would carry the link off.
+        stage.addEventListener("dragstart", (event) => event.preventDefault());
 
         const fling = (vx, vy) => {
           let last = performance.now();

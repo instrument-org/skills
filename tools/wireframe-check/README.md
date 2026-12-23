@@ -6,7 +6,7 @@ Drives the wireframe skill's enlarged view in headless Chromium and prints one F
 pnpm wireframe-check [--keep <dir>]
 ```
 
-It writes a handful of fixture pages with the skill's own `new.mjs` (no groups, groups with a current design, stars, a skip and a later, a page declaring its own frame size, an ungrouped lead-in, a single group, a frame still carrying a `compare` field, tall frames at one per row, frames with callouts, and frames drawn from a snapshot with `add-snapshot.mjs`), opens each at 1440x900, and walks it:
+It writes a handful of fixture pages with the skill's own `new.mjs` (no groups, groups with a current design, stars, a skip and a later, a page declaring its own frame size, an ungrouped lead-in, a single group, a frame still carrying a `compare` field, tall frames at one per row, frames with callouts, frames that are all link and button, and frames drawn from a snapshot with `add-snapshot.mjs`), opens each at 1440x900, and walks it:
 
 - no script errors
 - the title block and the bottom band keep one height across every frame, with notes of one line and of two
@@ -19,6 +19,7 @@ It writes a handful of fixture pages with the skill's own `new.mjs` (no groups, 
 - Cmd+. hides the margin's words, ticks and leaders and the spotlight, with `A` off and on
 - frames from a snapshot draw in the grid, an edited one shows its edits' callouts in the margin and the spotlight, an unedited one shows none, and a target that matches nothing throws an error naming the close matches
 - a frame far taller than the screen opens at its true width from its top, with the thumbnail; a wheel, End and Home scroll it; zooming out reaches the whole frame, 0 brings back its width, and the next frame of another size opens at its top
+- a click or a tap on a link or button drawn in a frame reaches it, and a tap there leaves the controls alone; a drag or pinch that starts on a link moves the frame and follows nothing; a press let go off the stage leaves nothing held
 - closing leaves nothing behind
 - a page that declares its own `W` and `H` loads, and its frames take that size
 - a page whose script fails to parse names the error and its line in a chip at the bottom left, and a browser notice with no thrown value, such as a ResizeObserver loop, draws none
