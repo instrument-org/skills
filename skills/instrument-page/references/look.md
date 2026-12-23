@@ -11,7 +11,7 @@ Everything else in SKILL.md still applies: the angle, the first screen, one unit
 Add `look` to the direction comment: the ground, the type and the one picture, and what in the subject each comes from.
 
 ```html
-<!-- direction: reader="..." after="..." point="..." look="the orange of the shop's cups for the ground, wide friendly grotesque like its menu board, one glass filled in proportion to what each dollar pays for" send="..." leave="..." unit="..." conflicts="none" -->
+<!-- direction: reader="..." after="..." point="..." look="the ground and where it comes from, the typeface and where it comes from, the one picture and what it shows" send="..." leave="..." unit="..." conflicts="none" -->
 <html lang="en" data-layout="wide" data-feel="own" data-scheme="light"></html>
 ```
 
@@ -25,11 +25,11 @@ Set these five in one `:root` block in the first `<style>`, and the stylesheet w
 
 ```css
 :root {
-  --ground: #f0a94e;
-  --ink: #2a1405;
-  --accent: #c8361d;
-  --accent-ink: #ffffff;
-  --head-font: "Bricolage Grotesque", sans-serif;
+  --ground: <fills the whole page>;
+  --ink: <the words, from the ground's family>;
+  --accent: <the thing the headline names>;
+  --accent-ink: <words on the accent>;
+  --head-font: "<a typeface from the subject>", <serif or sans-serif>;
 }
 ```
 
