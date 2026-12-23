@@ -721,7 +721,8 @@
         if (!fg) continue;
         fg.a *= opacityChain(lf.el) * (lf.svg ? +s.fillOpacity : 1);
         const cxp = (lf.rects[0].left + lf.rects[0].right) / 2,
-          cyp = (lf.rects[0].top + lf.rects[0].bottom) / 2 + win.scrollY;
+          // The rects were read before backgroundAt scrolled the page.
+          cyp = (lf.rects[0].top + lf.rects[0].bottom) / 2 + savedY;
         const bg = backgroundAt(lf.el, cxp, cyp);
         if (!bg) continue;
         const shownFg = over(fg, bg);
@@ -1017,10 +1018,10 @@
       }
     }
 
-    // Big figures: numerals set at 36px or more (not the h1), in the first two screens.
+    // Big figures: numerals set at 36px or more (not the h1 or a time of day), in the first two screens.
     out.bigFigures = [];
     for (const el of document.body.querySelectorAll("*")) {
-      if (el.closest("h1, svg, script, style") || !shown(el)) continue;
+      if (el.closest("h1, time, svg, script, style") || !shown(el)) continue;
       const own = [...el.childNodes]
         .filter((c) => c.nodeType === 3)
         .map((c) => c.textContent)

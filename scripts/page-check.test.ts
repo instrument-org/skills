@@ -176,6 +176,23 @@ ${extra}
   });
 
   it(
+    "measures contrast against a panel behind the words far down a long page",
+    { timeout: 120000 },
+    async () => {
+      const words = (color: string) =>
+        `<section><h2>Pickup</h2><div style="position:relative;height:90px"><div style="position:absolute;inset:0;background:#111"></div><p style="position:absolute;left:20px;top:20px;margin:0;color:${color}">North gate at 4:10</p></div></section><div style="height:1600px"></div>`;
+      expect(await probe(page(words("#fff") + words("#fff")))).toEqual([
+        "pass",
+      ]);
+      expect(
+        (await probe(page(words("#fff") + words("#222")))).map((l) =>
+          l.replace(/ .*/, ""),
+        ),
+      ).toEqual(["FAIL", "1"]);
+    },
+  );
+
+  it(
     "draws lines marked with a fill class and reports one with no stroke",
     { timeout: 120000 },
     async () => {
