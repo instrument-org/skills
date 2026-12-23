@@ -31,6 +31,7 @@
     "fix:format": "oxfmt --disable-nested-config .",
     "fix:spelling": "node scripts/typos.ts --write-changes",
     "fix:syncpack": "syncpack fix",
+    "lock:python": "node scripts/lock-python.ts",
     "test": "turbo run test",
     "test:scripts": "vitest run --project scripts",
     "generate:skills-md": "node scripts/generate-skill-md.ts",

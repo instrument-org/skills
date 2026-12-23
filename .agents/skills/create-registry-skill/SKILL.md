@@ -151,10 +151,10 @@ With `{{GENERATED_SCRIPT_INDEX}}`, the primary skill receives concise script nam
 
 Use Python when a file-centric knowledge-work library materially improves the outcome, such as PDF, DOCX, XLSX, or local ML processing. Use `argparse`, begin the file with a concise module docstring, and keep third-party imports close to the operation that uses them so `--help` remains reliable.
 
-Declare every runtime package in `pyproject.toml`, put test-only packages in a `test` extra, and refresh the committed lockfile after dependency changes:
+Declare every runtime package in `pyproject.toml`, put test-only packages in a `test` extra, and refresh the committed lockfile after dependency changes. Never run `uv lock` by itself: this takes only releases at least a week old, which `check:skill` holds every lockfile to.
 
 ```bash
-uv lock --directory skills/skill-name
+pnpm lock:python skill-name
 ```
 
 Use the package wrapper to test the locked project:

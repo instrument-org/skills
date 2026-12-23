@@ -3,7 +3,8 @@
   "ui": "tui",
   "globalDependencies": [
     "scripts/check-skill.ts",
-    "scripts/generate-skill-md.ts"
+    "scripts/generate-skill-md.ts",
+    "scripts/python-lock.ts"
   ],
   "tasks": {
     "check:types": {

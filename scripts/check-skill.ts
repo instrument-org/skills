@@ -11,6 +11,7 @@ import { spawn } from "node:child_process";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { estimateTokenCount } from "tokenx";
+import { lockProblems } from "./python-lock.ts";
 
 const NAME_MAX_LENGTH = 64;
 const DESCRIPTION_MAX_LENGTH = 1024;
@@ -68,9 +69,18 @@ function validatePythonProject(skillPath: string): string[] {
   if (!existsSync(join(skillPath, "pyproject.toml"))) {
     errors.push("Missing pyproject.toml for Python scripts");
   }
-  if (!existsSync(join(skillPath, "uv.lock"))) {
+  const lockfile = join(skillPath, "uv.lock");
+  if (!existsSync(lockfile)) {
     errors.push("Missing uv.lock for Python scripts");
+    return errors;
   }
+  const problems = lockProblems(readFileSync(lockfile, "utf-8"), new Date());
+  errors.push(
+    ...problems.map(
+      (problem) =>
+        `${problem}; run \`pnpm lock:python ${basename(skillPath)}\``,
+    ),
+  );
   return errors;
 }
 
