@@ -119,6 +119,13 @@
   :root[data-theme="dark"] {
     color-scheme: dark;
   }
+  /* A page with a look of its own is drawn in one scheme, whatever the reader's. */
+  :root[data-scheme="light"] {
+    color-scheme: only light;
+  }
+  :root[data-scheme="dark"] {
+    color-scheme: only dark;
+  }
 
   /* ---------- feels ----------
      minimal is the :root block above. Each feel below overrides only what
@@ -176,6 +183,29 @@
     --gap: 0.4rem;
     --pad: 0.6rem;
     --page-top: clamp(1rem, 3vw, 2rem);
+  }
+
+  /* own: the page names its colors and typefaces in its own :root block
+     (--ground --ink --accent --accent-ink --head-font, at least), and the rest
+     follows from those. */
+  [data-feel="own"] {
+    --paper: color-mix(in oklab, var(--ground) 45%, #fff);
+    --ink-2: color-mix(in oklab, var(--ink) 88%, var(--ground));
+    --muted: color-mix(in oklab, var(--ink) 76%, var(--ground));
+    --line: color-mix(in oklab, var(--ink) 16%, var(--ground));
+    --line-2: color-mix(in oklab, var(--ink) 34%, var(--ground));
+    --fill: color-mix(in oklab, var(--ink) 8%, var(--ground));
+    --wash: color-mix(in oklab, var(--accent) 14%, var(--ground));
+    --accent-text: color-mix(in oklab, var(--accent) 62%, var(--ink));
+    --body-font: var(--head-font);
+    --label-font: var(--body-font);
+    --kicker-font: var(--label-font);
+    --size: 17px;
+    --gutter: clamp(1.15rem, 5vw, 4rem);
+    --shadow: none;
+  }
+  [data-feel="own"][data-scheme="dark"] {
+    --paper: color-mix(in oklab, var(--ground) 90%, #fff);
   }
 
   /* ---------- layouts ----------
@@ -378,8 +408,10 @@
     margin-top: calc(var(--flow) * 0.9);
   }
   /* A faint rule above each section that opens with its heading, inside the
-     column, so a long page scans as parts. */
-  :is(body, body > main)
+     column, so a long page scans as parts. An own look has none: its ground
+     runs through. */
+  :root:not([data-feel="own"])
+    :is(body, body > main)
     > :is(section, article):not(
       .hero,
       .split,
@@ -467,7 +499,7 @@
   /* The kicker is a quiet line of context in sentence case, in every feel. */
   hgroup > p:first-child,
   .kicker {
-    font: 500 max(11px, 0.88rem)/1.4 var(--sans);
+    font: 500 max(11px, 0.88rem)/1.4 var(--kicker-font, var(--sans));
     color: var(--muted);
     margin: 0;
   }
@@ -1972,6 +2004,14 @@
     html,
     body {
       background: #fff !important;
+    }
+    [data-feel="own"] {
+      --ground: #fff !important;
+      --paper: #fff !important;
+    }
+    [data-feel="own"][data-scheme="dark"] {
+      --ink: #171412 !important;
+      --accent-text: #171412 !important;
     }
     body {
       padding: 0;

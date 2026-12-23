@@ -30,7 +30,16 @@ export const LIMITS = {
 };
 // What the share host takes; the 413 message in share.mjs and share.py names it too.
 const SHARE_MAX_BYTES = 8 * 1024 * 1024;
-const FEELS = ["minimal", "editorial", "bold", "dense"];
+const FEELS = ["minimal", "editorial", "bold", "dense", "own"];
+// What a page with a look of its own sets, for the stylesheet to derive the rest.
+const OWN_TOKENS = [
+  "--ground",
+  "--ink",
+  "--accent",
+  "--accent-ink",
+  "--head-font",
+];
+const OWN_FAMILIES = 2;
 // Earlier names, still drawn by the stylesheet, so older pages keep passing.
 const OLD_FEELS = ["calm", "warm", "urgent", "festive", "ledger", "crew"];
 const LAYOUTS = ["column", "wide"];
@@ -186,6 +195,57 @@ const stream = (s) =>
   ).join(" ") +
   " ";
 
+// ---------- a look of its own ----------
+
+// What the file shows of the rules in references/look.md.
+function ownLook(own, scheme, direction, push) {
+  if (scheme !== "light" && scheme !== "dark")
+    push(
+      "look",
+      "<html>",
+      scheme === undefined
+        ? "no data-scheme"
+        : `data-scheme="${scheme}" is not a scheme`,
+      'add data-scheme="light" or "dark", whichever the ground is: a look of its own is drawn once (references/look.md)',
+    );
+  if (!/\blook\s*=\s*"[^"]{12,}"/.test(direction))
+    push(
+      "look",
+      "<!-- direction -->",
+      "it has no look",
+      'add look="the ground, the type and the one picture, and what in the subject each comes from" (references/look.md)',
+    );
+  const css = [...own.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)]
+    .map((m) => m[1])
+    .join("\n");
+  const root = [...css.matchAll(/:root\b[^{,]*\{([^}]*)\}/g)]
+    .map((m) => m[1])
+    .join("\n");
+  const unset = OWN_TOKENS.filter((t) => !new RegExp(`${t}\\s*:`).test(root));
+  if (unset.length)
+    push(
+      "look",
+      ":root",
+      `does not set ${unset.join(", ")}`,
+      "set all five in one :root block in the first <style>; the stylesheet derives every other color from them",
+    );
+  const families = new Set(
+    [...own.matchAll(/fonts\.googleapis\.com\/css2?\?([^"')\s]+)/g)].flatMap(
+      (m) =>
+        [...m[1].matchAll(/family=([^:&]+)/g)].map((f) =>
+          decodeURIComponent(f[1].replaceAll("+", " ")),
+        ),
+    ),
+  );
+  if (families.size > OWN_FAMILIES)
+    push(
+      "look",
+      "Google Fonts",
+      `loads ${families.size} typefaces: ${[...families].join(", ")}`,
+      "keep one for headings and one for text, or one for both",
+    );
+}
+
 // ---------- file checks ----------
 
 function fileChecks(own, push, inputText, reported = new Set()) {
@@ -223,6 +283,15 @@ function fileChecks(own, push, inputText, reported = new Set()) {
       `use one of ${FEELS.join(", ")}`,
     );
   const direction = own.match(/<!--\s*direction:([\s\S]*?)-->/)?.[1];
+  const scheme = htmlTag.match(/data-scheme\s*=\s*"([^"]*)"/)?.[1];
+  if (feel === "own") ownLook(own, scheme, direction ?? "", push);
+  else if (scheme !== undefined)
+    push(
+      "scheme",
+      "<html>",
+      `data-scheme="${scheme}" on a page without data-feel="own"`,
+      "drop data-scheme: the page follows the reader's light or dark theme",
+    );
   if (!direction)
     push(
       "direction",

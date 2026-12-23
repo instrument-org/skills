@@ -30,7 +30,7 @@
     covered: "move the dot or the label so both show",
     tiny: "make it render at 11px or more on a 390px phone. Inside an SVG that scales down, put the words in HTML beside the drawing (a key or list), or give phones their own simpler version (.phone-only)",
     contrast:
-      'color text with --ink, --ink-2 or --muted on --paper or --ground, and with --paper (SVG class="paper") on a colored fill; a fixed color or a faded opacity fails in one of the two themes',
+      'color text with --ink, --ink-2 or --muted on --paper or --ground, and with --paper (SVG class="paper") on a colored fill; a fixed color or a faded opacity fails in one of the two themes. On a page with data-feel="own", move --ink, --accent or --accent-ink further from the color behind the words',
     hscroll:
       "make that element fluid (max-width:100%, minmax(0,1fr), flex-wrap, no px min-width); overflow-x:hidden on body only cuts it off",
     cramped:
