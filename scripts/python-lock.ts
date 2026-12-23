@@ -20,6 +20,14 @@ export function withoutLockOptions(lock: string): string {
   return lock.replace(/^\[options\]\n(?:.+\n)*\n?/m, "");
 }
 
+/**
+ * Where a locked package may come from: PyPI, whose upload times are its own,
+ * or the skill itself. A git repository, a plain URL or another index gives no
+ * time, or one its owner writes.
+ */
+const TRUSTED_SOURCE =
+  /^source = \{ (?:registry = "https:\/\/pypi\.org\/simple"|virtual = "\.") \}$/m;
+
 /** What in a uv.lock is too new to ship, or can't be told, one line a package. */
 export function lockProblems(lock: string, now: Date): string[] {
   const cutoff = lockCutoff(now);
@@ -29,6 +37,11 @@ export function lockProblems(lock: string, now: Date): string[] {
     .flatMap((entry) => {
       const name = /^name = "(.+)"$/m.exec(entry)?.[1];
       const version = /^version = "(.+)"$/m.exec(entry)?.[1];
+      if (!TRUSTED_SOURCE.test(entry)) {
+        return [
+          `uv.lock takes ${name} ${version} from somewhere other than PyPI`,
+        ];
+      }
       const files = entry.match(/\{ url = "[^}]*\}/g) ?? [];
       const uploads = files.map(
         (file) => /upload-time = "([^"]+)"/.exec(file)?.[1],
@@ -36,7 +49,8 @@ export function lockProblems(lock: string, now: Date): string[] {
       if (uploads.includes(undefined)) {
         return [`uv.lock doesn't say when ${name} ${version} was published`];
       }
-      return uploads.some((at) => at !== undefined && new Date(at) > cutoff)
+      // Written so that a time that can't be read counts as too new.
+      return uploads.some((at) => !(new Date(at ?? "") <= cutoff))
         ? [
             `uv.lock has ${name} ${version}, published less than ${RELEASE_AGE_DAYS} days ago`,
           ]

@@ -38,6 +38,28 @@ describe("lockProblems", () => {
   });
 });
 
+describe("lockProblems on what PyPI's times can't vouch for", () => {
+  it.each([
+    'git = "https://github.com/acme/tidy?rev=main#0123abc"',
+    'url = "https://files.example/tidy.whl"',
+    'registry = "https://pypi.example/simple"',
+  ])("names a package from { %s }", (source) => {
+    const lock = entry("tidy", uploaded("2026-01-02T00:00:00Z")).replace(
+      'registry = "https://pypi.org/simple"',
+      () => source,
+    );
+    expect(lockProblems(lock, NOW)).toEqual([
+      "uv.lock takes tidy 1.0.0 from somewhere other than PyPI",
+    ]);
+  });
+
+  it("names a package whose upload time can't be read", () => {
+    expect(lockProblems(entry("odd", uploaded("long ago")), NOW)).toHaveLength(
+      1,
+    );
+  });
+});
+
 describe("withoutLockOptions", () => {
   it("takes out the cutoff and nothing else", () => {
     const rest = entry("old", uploaded("2026-12-01T00:00:00Z"));
