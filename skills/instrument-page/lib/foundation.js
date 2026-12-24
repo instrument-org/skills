@@ -84,6 +84,8 @@
       held = copy.querySelector("script[data-snap]");
       document.addEventListener("DOMContentLoaded", () => {
         take(null);
+        // The share widget's own element.
+        copy.querySelector("instrument-page")?.remove();
         window.__instrumentSource = "<!doctype html>\n" + copy.outerHTML;
       });
     }

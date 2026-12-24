@@ -18,6 +18,7 @@
 // `front`, drawn either side of them. Without that their shins cross the
 // cushion, which is the one mistake that reads as a drawing error.
 
+import { existsSync, realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 export const INK = "var(--gray-700)";
@@ -398,10 +399,13 @@ export function move(x1, y1, x2, y2, word, { tone = ACCENT } = {}) {
   );
 }
 
-// Run directly to check the kit works here.
+// Run directly to check the kit works here. realpath, since the skill may be
+// linked into an agent's skills folder; existsSync, since a script piped to
+// Node that imports this file has no path of its own.
 if (
   process.argv[1] &&
-  pathToFileURL(process.argv[1]).href === import.meta.url
+  existsSync(process.argv[1]) &&
+  import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href
 ) {
   const F = FLOOR();
   const ash = person(150, F, { arm: "hold" });

@@ -19,7 +19,7 @@
 // State is module-level, which is what keeps the calls short: one run writes
 // one board, and `write` clears the buffer so a script may write several.
 
-import { writeFileSync } from "node:fs";
+import { existsSync, realpathSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 export const INK = "#1e1e1e";
@@ -415,10 +415,13 @@ export function write(
   return scene;
 }
 
-// Run directly to check the kit works here.
+// Run directly to check the kit works here. realpath, since the skill may be
+// linked into an agent's skills folder; existsSync, since a script piped to
+// Node that imports this file has no path of its own.
 if (
   process.argv[1] &&
-  pathToFileURL(process.argv[1]).href === import.meta.url
+  existsSync(process.argv[1]) &&
+  import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href
 ) {
   text(0, 0, "A sample board", { size: 28 });
   const a = box(0, 70, 200, 80, "a thing", { fill: SAND });

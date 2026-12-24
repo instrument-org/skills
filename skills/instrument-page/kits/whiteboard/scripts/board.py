@@ -357,7 +357,7 @@ def write(path: str, name: str, *, grid=None, background="#ffffff") -> dict:
         "files": _files,
     }
     out = json.dumps(scene, separators=(",", ":"))
-    pathlib.Path(path).write_text(out)
+    pathlib.Path(path).write_text(out, encoding="utf-8")
     print(f"{path}: {len(_els)} elements, {len(_files)} file(s), {len(out) / 1024:.1f} KB")
     _els.clear()
     _files.clear()

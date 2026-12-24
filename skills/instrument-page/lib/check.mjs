@@ -487,24 +487,45 @@ const DOWNAME = [
   "Saturday",
 ];
 function weekdays(text, inputText, push) {
-  const count = (s) => {
+  const D = "(Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*\\.?,?";
+  const M =
+    "(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?:uary|ruary|ch|il|e|y|ust|t|tember|ober|ember)?\\.?";
+  // The years written in s, the most frequent first.
+  const yearsIn = (s) => {
     const c = {};
     for (const m of s.matchAll(/\b(20[2-4]\d)\b/g))
       c[m[1]] = (c[m[1]] || 0) + 1;
-    return Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0];
+    return Object.entries(c)
+      .sort((a, b) => b[1] - a[1])
+      .map(([y]) => Number(y));
   };
-  const year = Number(
-    count(text) || count(inputText) || new Date().getFullYear(),
-  );
-  const hasLate = /\b(Nov|Dec)[a-z]*\.?\s+\d/.test(text);
+  const onPage = yearsIn(text);
+  const written = onPage.length ? onPage : yearsIn(inputText).slice(0, 1);
+  if (!written.length) written.push(new Date().getFullYear());
+  // Every month written with its year ("15 January 2027").
+  const monthYears = [
+    ...(onPage.length ? text : inputText).matchAll(
+      new RegExp(
+        `\\b${M}(?:\\s+\\d{1,2}(?:st|nd|rd|th)?,?)?\\s+(20[2-4]\\d)\\b`,
+        "g",
+      ),
+    ),
+  ].map((m) => [MON.indexOf(m[1].toLowerCase()), Number(m[2])]);
+  const hasLate = /\b(Nov|Dec)[a-z]*\.?\s+\d|\d\s+(Nov|Dec)/.test(text);
+  // The years a date written without one may be in: the one that puts it
+  // nearest each month written with its year, so a December beside "January
+  // 2027" may be 2026's, and any year the page names.
+  const yearsFor = (mon) => [
+    ...monthYears.map(([m, y]) =>
+      mon - m > 6 ? y - 1 : m - mon > 6 ? y + 1 : y,
+    ),
+    ...written,
+    ...(mon === 0 && hasLate ? [written[0] + 1] : []),
+  ];
   const seen = new Set();
   const test = (raw, dow, mon, day, yr) => {
     const want = DOW.indexOf(dow.slice(0, 3).toLowerCase());
-    const years = yr
-      ? [Number(yr)]
-      : mon === 0 && hasLate
-        ? [year, year + 1]
-        : [year];
+    const years = yr ? [Number(yr)] : yearsFor(mon);
     if (
       years.some((y) => new Date(y, mon, day).getDay() === want) ||
       seen.has(raw)
@@ -518,8 +539,6 @@ function weekdays(text, inputText, push) {
       "compute weekdays with a script, never by hand, and fix every date on the page",
     );
   };
-  const D = "(Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*\\.?,?";
-  const M = "(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\\.?";
   for (const m of text.matchAll(
     new RegExp(
       `\\b${D}\\s+${M}\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b(?:,?\\s+(20\\d\\d))?`,
@@ -528,9 +547,9 @@ function weekdays(text, inputText, push) {
   ))
     test(m[0], m[1], MON.indexOf(m[2].toLowerCase()), +m[3], m[4]);
   for (const m of text.matchAll(
-    new RegExp(`\\b${D}\\s+(\\d{1,2})\\s+${M}\\b`, "g"),
+    new RegExp(`\\b${D}\\s+(\\d{1,2})\\s+${M}(?:,?\\s+(20\\d\\d))?\\b`, "g"),
   ))
-    test(m[0], m[1], MON.indexOf(m[3].toLowerCase()), +m[2]);
+    test(m[0], m[1], MON.indexOf(m[3].toLowerCase()), +m[2], m[4]);
   for (const m of text.matchAll(
     new RegExp(`\\b${M}\\s+(\\d{1,2})\\s*\\(${D}\\)`, "g"),
   ))
