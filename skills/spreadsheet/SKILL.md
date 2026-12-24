@@ -147,7 +147,10 @@ A Parquet file is one typed table with no sheets, formulas, formatting, or chart
 
 ```bash
 python "<spreadsheet-skill-path>/scripts/edit.py" "<path to budget.xlsx>" --output budget/budget.xlsx --set-cell "Inputs!B4=0.08" --set-formula "Inputs!B6=B4*B5"
+office recalc budget/budget.xlsx
 ```
+
+`office recalc` works out every total again and stores it in the file (see Quality gate). Read the totals you report from the recalculated file. Do not unzip the workbook to patch its XML and its stored totals by hand: a total you added up yourself is often wrong, and it is what a preview shows.
 
 Make other changes with `openpyxl`, which silently drops what it does not model: sparklines, slicers, text boxes, dropdowns whose list is on another sheet, some chart and conditional formatting settings, and more. List what this file would lose first:
 
