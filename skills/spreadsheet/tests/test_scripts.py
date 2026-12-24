@@ -1,19 +1,30 @@
 """Tests for spreadsheet skill Python scripts."""
 
+import io
 import json
+import os
 import subprocess
 import sys
 import zipfile
+from datetime import datetime, time
 from pathlib import Path
 from xml.etree import ElementTree
 
 import pytest
 import openpyxl
 import pandas
+import xlsxwriter
+from openpyxl.chart import LineChart, Reference
 from openpyxl.formatting.rule import ColorScaleRule
+from openpyxl.styles import Font
+from openpyxl.utils.datetime import MAC_EPOCH
 from openpyxl.worksheet.views import Selection
 
-SCRIPTS = Path(__file__).parent.parent / "scripts"
+SCRIPTS = Path(__file__).resolve().parent.parent / "scripts"
+sys.path.insert(0, str(SCRIPTS))
+
+from _workbook import lost  # noqa: E402
+from edit import Book  # noqa: E402
 
 
 def run(script: str, *args: str) -> subprocess.CompletedProcess:
@@ -405,7 +416,7 @@ class TestEdit:
             "--set-cell",
             "D2==1+1",
             "--add-row",
-            '["=2+2"]',
+            '["\'=2+2"]',
             "--output",
             str(out),
         )
@@ -416,6 +427,411 @@ class TestEdit:
         assert sheet["D2"].data_type == "s"
         assert sheet["A5"].value == "=2+2"
         assert sheet["A5"].data_type == "s"
+
+
+    def test_changes_only_the_cells_named(self, rich_workbook, tmp_path):
+        out = tmp_path / "new" / "edited.xlsx"
+        result = run(
+            "edit.py", str(rich_workbook), "--output", str(out),
+            "--set-cell", "Sales!B2=0.5", "--set-cell", "b3=00712",
+            "--set-formula", "Lists!B1=SUM(Sales!B2:B4)",
+        )
+
+        assert result.returncode == 0, result.stderr
+        assert lost(rich_workbook, out) == []
+        assert run("validate.py", str(out), "--original", str(rich_workbook)).returncode == 0
+        book = openpyxl.load_workbook(out)
+        assert book["Sales"]["B2"].value == 0.5
+        assert book["Sales"]["B3"].value == "00712"
+        assert book["Lists"]["B1"].value == "=SUM(Sales!B2:B4)"
+        assert book["Sales"]["A2"].value == "East"
+
+    def test_clears_results_the_edit_makes_stale(self, rich_workbook, tmp_path):
+        out = tmp_path / "edited.xlsx"
+        before = openpyxl.load_workbook(rich_workbook, data_only=True)
+        assert before["Sales"]["C2"].value == 20
+
+        run("edit.py", str(rich_workbook), "--output", str(out), "--set-cell", "Sales!B2=9")
+
+        assert openpyxl.load_workbook(out, data_only=True)["Sales"]["C2"].value is None
+        assert openpyxl.load_workbook(out).calculation.fullCalcOnLoad
+
+    def test_keeps_formulas_that_shared_one_with_the_edited_cell(self, sample_xlsx, tmp_path):
+        """Excel stores a filled-down formula once, on its first cell."""
+        source = replace_in_sheet(
+            sample_xlsx, tmp_path / "shared.xlsx", 'r="C2" t="n"><v>95</v>',
+            'r="C2"><f t="shared" ref="C2:C4" si="0">B2*2</f><v>60</v>',
+        )
+        source = replace_in_sheet(
+            source, tmp_path / "shared2.xlsx", 'r="C3" t="n"><v>82</v>',
+            'r="C3"><f t="shared" si="0"/><v>50</v>',
+        )
+        out = tmp_path / "edited.xlsx"
+
+        assert run("edit.py", str(source), "--output", str(out), "--set-cell", "C2=1").returncode == 0
+
+        sheet = openpyxl.load_workbook(out).active
+        assert (sheet["C2"].value, sheet["C3"].value) == (1, "=B3*2")
+
+    def test_table_grows_with_an_added_row_and_follows_a_renamed_header(self, tmp_path):
+        source, out = tmp_path / "table.xlsx", tmp_path / "edited.xlsx"
+        with xlsxwriter.Workbook(source) as book:
+            book.add_worksheet("Data").add_table(
+                "A1:B3", {"name": "People", "columns": [{"header": "Name"}, {"header": "Age"}],
+                          "data": [["Ann", 30], ["Bo", 40]]},
+            )
+
+        result = run("edit.py", str(source), "--output", str(out),
+                     "--set-cell", "B1=Years", "--add-row", '["Cy", 50]')
+
+        assert result.returncode == 0, result.stderr
+        table = openpyxl.load_workbook(out)["Data"].tables["People"]
+        assert table.ref == table.autoFilter.ref == "A1:B4"
+        assert table.column_names == ["Name", "Years"]
+
+    @pytest.mark.parametrize(
+        ("text", "number_format", "value", "shown_as"),
+        [
+            ("2026-03-01", "mmm d, yyyy", datetime(2026, 3, 1), "mmm d, yyyy"),
+            ("2026-03-01", "General", datetime(2026, 3, 1), "mm-dd-yy"),
+            ("2026-03-01 09:30", "General", datetime(2026, 3, 1, 9, 30), "m/d/yy h:mm"),
+            ("2026-03-01", "@", "2026-03-01", "@"),
+            ("2026-02-30", "General", "2026-02-30", "General"),
+            ("09:30", "h:mm", time(9, 30), "h:mm"),
+            ("09:30", "General", "09:30", "General"),
+            (".5", "$#,##0.00", 0.5, "$#,##0.00"),
+            ("+5", "General", 5, "General"),
+            (" 0.08", "0.0%", 0.08, "0.0%"),
+            ("8%", "General", 0.08, "0%"),
+            ("8.5%", "0.0%", 0.085, "0.0%"),
+            ("TRUE", "General", True, "General"),
+            ("00712", "General", "00712", "General"),
+            ("+15551234567", "General", "+15551234567", "General"),
+            ("1e999", "General", "1e999", "General"),
+        ],
+    )
+    def test_reads_a_value_as_excel_reads_typing(self, text, number_format, value, shown_as):
+        cell = edited_cell(number_format, text)
+        assert (cell.value, cell.number_format) == (value, shown_as)
+        assert cell.font.bold
+
+    def test_counts_dates_from_1904_where_the_workbook_does(self):
+        assert edited_cell("General", "2026-03-01", epoch=MAC_EPOCH).value == datetime(2026, 3, 1)
+
+    def test_says_when_text_lands_in_a_date_cell(self, capsys):
+        assert edited_cell("yyyy-mm-dd", "3/1/26").value == "3/1/26"
+        assert 'A1 holds the text "3/1/26"' in capsys.readouterr().err
+
+    def test_added_row_continues_the_table_above(self, tmp_path):
+        source, out = tmp_path / "sales.xlsx", tmp_path / "edited.xlsx"
+        with xlsxwriter.Workbook(source) as book:
+            money, day = (book.add_format({"num_format": f}) for f in ("$#,##0", "yyyy-mm-dd"))
+            sheet = book.add_worksheet("Sales")
+            sheet.add_table("A1:D3", {"name": "SalesTable", "columns": [
+                {"header": "Date", "format": day}, {"header": "Revenue", "format": money},
+                {"header": "Target", "format": money},
+                {"header": "Variance", "format": money, "formula": "=[@Revenue]-[@Target]"}],
+                "data": [[46053, 125, 120], [46053, 117, 115]]})
+            book.add_worksheet("Summary").write_formula("A1", "=SUM(Sales!B2:B3)")
+
+        result = run("edit.py", str(source), "--output", str(out), "--sheet", "Sales",
+                     "--add-row", '["2026-02-28", 130, 125]',
+                     "--add-row", '["2026-03-31", 140, null, "=B5*2"]')
+
+        assert result.returncode == 0, result.stderr
+        assert 'only to row 3, above what was added: Summary!A1.' in result.stderr
+        sheet = openpyxl.load_workbook(out)["Sales"]
+        assert sheet.tables["SalesTable"].ref == "A1:D5"
+        assert [c.value for c in sheet[4]] == [datetime(2026, 2, 28), 130, 125, sheet["D3"].value]
+        assert [c.value for c in sheet[5]] == [datetime(2026, 3, 31), 140, None, "=B5*2"]
+        assert [c.number_format for c in sheet[5]] == ["yyyy-mm-dd", "$#,##0", "$#,##0", "$#,##0"]
+        assert run("validate.py", str(out), "--original", str(source)).returncode == 0
+
+    def test_added_row_below_a_plain_list(self):
+        rows = [["Day", "In", "Balance", "Note"], ["2026-01-01", 5, "=SUM(B$2:B2)", "=B2"],
+                ["2026-01-02", 6, "=SUM(B$2:B3)", "=B2+1"]]
+        sheet = with_added_row(rows, ["2026-01-03", 7])
+        # Dates kept as text stay text; only the formula filled down the column goes on.
+        assert [c.value for c in sheet[4]] == ["2026-01-03", 7, "=SUM(B$2:B4)", None]
+
+        only_header = with_added_row([["Day", "In"]], ["2026-01-03", 7])
+        assert only_header["A2"].value == datetime(2026, 1, 3)
+        assert not only_header["B2"].font.bold
+
+    @pytest.mark.parametrize("total", ["=SUM(B2:B3)", "=B2+B3"])
+    def test_does_not_add_a_row_below_a_total(self, total):
+        with pytest.raises(SystemExit, match="holds a total"):
+            with_added_row([["Day", "In"], ["Mon", 5], ["Tue", 6], ["Total", total]], ["Wed", 7])
+
+    def test_does_not_add_a_row_below_a_table_total(self, tmp_path):
+        source, out = tmp_path / "table.xlsx", tmp_path / "out.xlsx"
+        with xlsxwriter.Workbook(source) as book:
+            book.add_worksheet().add_table("A1:A3", {"name": "Costs", "total_row": True, "data": [[1]],
+                                                     "columns": [{"header": "Cost", "total_function": "sum"}]})
+        result = run("edit.py", str(source), "--output", str(out), "--add-row", "[2]")
+        assert result.returncode == 1
+        assert "the totals of table Costs" in result.stderr
+        assert not out.exists()
+
+    def test_names_the_cell_whose_text_cannot_be_stored(self):
+        with pytest.raises(SystemExit, match="text for A1 holds the control character"):
+            edited_cell("General", "a\x0bb")
+
+    def test_delete_row_keeps_the_square_frame_of_a_chart(self, tmp_path):
+        source, out = tmp_path / "chart.xlsx", tmp_path / "out.xlsx"
+        book = openpyxl.Workbook()
+        for value in [1, 2, 3]:
+            book.active.append([value])
+        chart = LineChart()
+        chart.title = "Sales"
+        chart.roundedCorners = False
+        chart.add_data(Reference(book.active, min_col=1, min_row=1, max_row=3))
+        book.active.add_chart(chart, "C1")
+        book.save(source)
+
+        result = run("edit.py", str(source), "--output", str(out), "--delete-row", "3")
+
+        assert result.returncode == 0, result.stderr
+        assert lost(source, out) == []
+
+    def test_leaves_the_input_alone(self, sample_xlsx, tmp_path):
+        source = tmp_path / "book.xlsx"
+        source.write_bytes(sample_xlsx.read_bytes())
+
+        for extra in ([], ["--output", str(source)]):
+            result = run("edit.py", str(source), "--set-cell", "A1=x", *extra)
+            assert result.returncode == 1
+            assert "--output" in result.stderr and "--overwrite" in result.stderr
+            assert source.read_bytes() == sample_xlsx.read_bytes()
+
+        assert run("edit.py", str(source), "--set-cell", "A1=x", "--overwrite").returncode == 0
+        assert openpyxl.load_workbook(source).active["A1"].value == "x"
+
+    @pytest.mark.parametrize(
+        ("operation", "message"),
+        [
+            ([], "Nothing to do"),
+            (["--delete-row", "40"], "no row 40"),
+            (["--set-cell", "Costs!A1=5"], 'No sheet named "Costs". Sheets: Data'),
+            (["--set-cell", "Total=5"], "Expected one cell"),
+            (["--set-cell", "A1:B2=5"], "Expected one cell"),
+        ],
+    )
+    def test_saves_nothing_when_nothing_matches(self, sample_xlsx, tmp_path, operation, message):
+        out = tmp_path / "out.xlsx"
+        result = run("edit.py", str(sample_xlsx), "--output", str(out), *operation)
+        assert result.returncode == 1
+        assert message in result.stderr
+        assert not out.exists()
+
+    def test_delete_row_stops_where_the_save_would_lose_something(self, rich_workbook, tmp_path):
+        out = tmp_path / "out.xlsx"
+        command = ["edit.py", str(rich_workbook), "--output", str(out), "--sheet", "Sales",
+                   "--delete-row", "4"]
+
+        stopped = run(*command)
+        assert stopped.returncode == 1
+        assert "sparklines" in stopped.stderr
+        assert not out.exists()
+
+        accepted = run(*command, "--allow-loss")
+        assert accepted.returncode == 0
+        assert "keep their old addresses" in accepted.stderr
+
+
+def edited_cell(number_format, text, epoch=None):
+    """A bold, empty cell in this number format after --set-cell."""
+    workbook, before, after = openpyxl.Workbook(), io.BytesIO(), io.BytesIO()
+    if epoch:
+        workbook.epoch = epoch
+    workbook.active["A1"].number_format = number_format
+    workbook.active["A1"].font = Font(bold=True)
+    workbook.save(before)
+    book = Book(before.getvalue())
+    book.set(book.sheet(), 1, 1, text=text)
+    after.write(book.save())
+    return openpyxl.load_workbook(after).active["A1"]
+
+
+def with_added_row(rows, values):
+    workbook, before = openpyxl.Workbook(), io.BytesIO()
+    for row in rows:
+        workbook.active.append(row)
+    for cell in workbook.active[1]:
+        cell.font = Font(bold=True)
+    workbook.save(before)
+    book = Book(before.getvalue())
+    book.add_row(book.sheet(), values)
+    return openpyxl.load_workbook(io.BytesIO(book.save())).active
+
+
+def replace_in_sheet(source: Path, target: Path, old: str, new: str) -> Path:
+    """Rewrite text in the first sheet, for markup openpyxl and XlsxWriter do not make."""
+    with zipfile.ZipFile(source) as archive_in, zipfile.ZipFile(target, "w") as archive_out:
+        for item in archive_in.infolist():
+            data = archive_in.read(item.filename)
+            if item.filename == "xl/worksheets/sheet1.xml":
+                assert old in data.decode()
+                data = data.decode().replace(old, new).encode()
+            archive_out.writestr(item, data)
+    return target
+
+
+@pytest.fixture(scope="session")
+def rich_workbook(tmp_path_factory) -> Path:
+    """What Excel can hold and openpyxl cannot keep, as XlsxWriter writes it."""
+    folder = tmp_path_factory.mktemp("rich")
+    with xlsxwriter.Workbook(folder / "plain.xlsx") as book:
+        sales, lists = book.add_worksheet("Sales"), book.add_worksheet("Lists")
+        for row, (region, amount) in enumerate([("East", 10), ("West", 20), ("North", 30)], 1):
+            sales.write_row(row, 0, [region, amount])
+            sales.write_formula(row, 2, f"=B{row + 1}*2", None, amount * 2)
+        sales.write_dynamic_array_formula("E2", "=_xlfn._xlws.SORT(B2:B4)", None, 10)
+        sales.add_sparkline("D2", {"range": "Sales!B2:B4"})
+        sales.conditional_format("B2:B4", {"type": "data_bar", "data_bar_2010": True})
+        sales.insert_textbox("H1", "Prices exclude tax")
+        chart = book.add_chart({"type": "column"})
+        chart.add_series({"values": "=Sales!$B$2:$B$4",
+                          "data_labels": {"value": True, "custom": [{"value": "Best"}]}})
+        sales.insert_chart("H8", chart)
+        lists.write_column(0, 0, ["East", "West", "North"])
+    # Excel writes a dropdown whose list is on another sheet this way.
+    dropdown = (
+        '<ext xmlns:x14="http://schemas.microsoft.com/office/spreadsheetml/2009/9/main" '
+        'uri="{CCE6A557-97BC-4b89-ADB6-D9C93CAAB3DF}"><x14:dataValidations count="1" '
+        'xmlns:xm="http://schemas.microsoft.com/office/excel/2006/main">'
+        '<x14:dataValidation type="list" allowBlank="1"><x14:formula1><xm:f>Lists!$A$1:$A$3</xm:f>'
+        "</x14:formula1><xm:sqref>A2:A4</xm:sqref></x14:dataValidation></x14:dataValidations></ext>"
+    )
+    return replace_in_sheet(
+        folder / "plain.xlsx", folder / "rich.xlsx", "</extLst></worksheet>",
+        f"{dropdown}</extLst></worksheet>",
+    )
+
+
+class TestLoss:
+    EXPECTED = [
+        "dropdowns and input rules: 1 (\"Sales\": A2:A4 from Lists!$A$1:$A$3)",
+        "sparklines: 1 (\"Sales\": D2)",
+        "conditional formatting settings added in Excel 2010: 1 (\"Sales\": dataBar on B2:B4)",
+        "spilling formulas (left as fixed ranges): 1 (\"Sales\": E2)",
+        "text boxes and shapes: 1 (\"Sales\": \"Prices exclude tax\")",
+        "custom chart data labels: 1 (\"Sales\")",
+    ]
+
+    def test_tells_before_the_save_what_the_save_then_loses(self, rich_workbook, tmp_path):
+        before = run("validate.py", str(rich_workbook), "--openpyxl-loss", "--json")
+        assert before.returncode == 0
+        assert sorted(json.loads(before.stdout)["lost"]) == sorted(self.EXPECTED)
+
+        saved = tmp_path / "saved.xlsx"
+        openpyxl.load_workbook(rich_workbook).save(saved)
+        after = run("validate.py", str(saved), "--original", str(rich_workbook))
+        assert after.returncode == 1
+        assert all(line in after.stdout for line in self.EXPECTED)
+
+    def test_names_formulas_a_data_only_save_replaced(self, rich_workbook, tmp_path):
+        saved = tmp_path / "values.xlsx"
+        openpyxl.load_workbook(rich_workbook, data_only=True).save(saved)
+        assert any(line.startswith("formulas: ") for line in lost(rich_workbook, saved))
+
+    def test_a_renamed_sheet_has_lost_nothing(self, rich_workbook, tmp_path):
+        source, renamed, flat = (tmp_path / f"{name}.xlsx" for name in ("source", "renamed", "flat"))
+        book = openpyxl.load_workbook(rich_workbook)
+        book.save(source)
+        book["Sales"].title = "Sales 2026"
+        book.save(renamed)
+        assert lost(source, renamed) == []
+
+        book = openpyxl.load_workbook(source, data_only=True)
+        book["Sales"].title = "Sales 2026"
+        book.save(flat)
+        assert any(line.startswith("formulas: ") for line in lost(source, flat))
+
+        book = openpyxl.load_workbook(source)
+        del book["Lists"]
+        book.save(flat)
+        assert lost(source, flat) == ['sheets: 1 ("Lists")']
+
+    def test_names_note_sizes_and_chart_alt_text(self, tmp_path):
+        source, saved = tmp_path / "note.xlsx", io.BytesIO()
+        with xlsxwriter.Workbook(source) as book:
+            sheet = book.add_worksheet("Data")
+            sheet.write_comment("A1", "short")
+            sheet.write_comment("B2", "long", {"width": 500, "height": 300})
+            chart = book.add_chart({"type": "column"})
+            chart.add_series({"values": "=Data!$A$1:$A$3"})
+            sheet.insert_chart("D4", chart, {"description": "Sales by region"})
+        openpyxl.load_workbook(source).save(saved)
+        assert lost(source, saved) == [
+            'chart alt text: 1 ("Data": "Sales by region")',
+            "larger note boxes (set the note's width and height): 1 (\"Data\": B2)",
+        ]
+
+    def test_says_when_openpyxl_cannot_save_a_workbook(self, sample_xlsx, tmp_path):
+        # Excel's Strict Open XML format, which openpyxl opens as a workbook with no sheets.
+        strict = tmp_path / "strict.xlsx"
+        with zipfile.ZipFile(sample_xlsx) as source, zipfile.ZipFile(strict, "w") as target:
+            for name in source.namelist():
+                target.writestr(name, source.read(name).replace(
+                    b"http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+                    b"http://purl.oclc.org/ooxml/spreadsheetml/main").replace(
+                    b"http://schemas.openxmlformats.org/officeDocument/2006/relationships",
+                    b"http://purl.oclc.org/ooxml/officeDocument/relationships"))
+        result = run("validate.py", str(strict), "--openpyxl-loss")
+        assert result.returncode == 1
+        assert result.stderr.startswith("openpyxl cannot open and save")
+
+    def test_pictures_survive_a_save(self, sample_xlsx, tmp_path):
+        """openpyxl silently drops them where Pillow is not installed."""
+        from PIL import Image
+
+        Image.new("RGB", (8, 8), "red").save(tmp_path / "logo.png")
+        source = tmp_path / "picture.xlsx"
+        with xlsxwriter.Workbook(source) as book:
+            book.add_worksheet().insert_image("A1", str(tmp_path / "logo.png"))
+        result = run("validate.py", str(source), "--openpyxl-loss", "--json")
+        assert json.loads(result.stdout) == {"lost": []}
+
+
+class TestOutsideInstrument:
+    def python_without_packages(self, script, *args, **environment):
+        code = f"import runpy, sys; sys.argv = {[str(SCRIPTS / script), *args]!r}; " \
+            f"sys.path.insert(0, {str(SCRIPTS)!r}); runpy.run_path(sys.argv[0], run_name='__main__')"
+        env = {k: v for k, v in os.environ.items() if k != "INSTRUMENT_WORK"} | environment
+        return subprocess.run([sys.executable, "-S", "-c", code], capture_output=True, text=True, env=env)
+
+    @pytest.mark.parametrize("script", ["read.py", "query.py", "convert.py", "create.py", "edit.py", "validate.py"])
+    def test_names_the_command_that_has_the_packages(self, script, sample_xlsx, tmp_path):
+        args = {
+            "create.py": ["--output", str(tmp_path / "a.xlsx"), "--json", "[]"],
+            "convert.py": [str(sample_xlsx), "--output", str(tmp_path / "a.csv")],
+        }.get(script, [str(sample_xlsx)])
+        outside = self.python_without_packages(script, *args)
+        assert f'uv run --project "{SCRIPTS.parent}" python "{SCRIPTS / script}"' in outside.stderr
+        inside = self.python_without_packages(script, *args, INSTRUMENT_WORK=str(tmp_path))
+        assert "is unavailable. Reload this skill to retry dependency setup." in inside.stderr
+
+
+@pytest.mark.parametrize("script", ["read.py", "query.py", "convert.py"])
+def test_the_bridge_command_names_the_script_in_full(script, tmp_path):
+    source = tmp_path / "old.numbers"
+    source.write_bytes(b"PK")
+    result = run(script, str(source), *(["--output", "x.csv"] if script == "convert.py" else []))
+    assert f'node "{(SCRIPTS / "numbers-bridge.ts").as_posix()}"' in result.stderr
+
+
+def test_creates_the_folder_it_saves_into(sample_csv, tmp_path):
+    commands = [
+        ("create.py", "--input", str(sample_csv)),
+        ("convert.py", str(sample_csv)),
+        ("query.py", str(sample_csv)),
+        ("edit.py", str(tmp_path / "create.py" / "job" / "out.xlsx"), "--set-cell", "A1=x"),
+    ]
+    for command in commands:
+        out = tmp_path / command[0] / "job" / "out.xlsx"
+        assert run(*command, "--output", str(out)).returncode == 0
+        assert out.is_file()
 
 
 # A workbook as Excel saves it: a frozen corner plus one selection per pane.
@@ -502,6 +918,21 @@ class TestValidate:
         sheet = openpyxl.load_workbook(out).active
         assert sheet.freeze_panes == "B2"
         assert sheet["A2"].value == "Alice"
+
+    def test_accepts_the_attributes_current_excel_adds(self, sample_xlsx, tmp_path):
+        """Excel marks these as ones an older reader may ignore."""
+        out = replace_in_sheet(
+            sample_xlsx,
+            tmp_path / "excel.xlsx",
+            '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">',
+            '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+            'xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" '
+            'mc:Ignorable="x14ac" '
+            'xmlns:x14ac="http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac" '
+            'x14ac:dyDescent="0.25">',
+        )
+
+        assert run("validate.py", str(out)).returncode == 0
 
     def test_resetting_the_view_avoids_the_problem(self, frozen_source, tmp_path):
         out = tmp_path / "reset.xlsx"

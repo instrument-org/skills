@@ -5,10 +5,14 @@ Checks every worksheet part against the ECMA-376 spreadsheet schema and checks
 the sheet views for pane/selection combinations Excel rejects. Excel reports
 either class as unreadable content and offers to repair the file.
 
+--openpyxl-loss tells, before any edit, what loading a workbook with openpyxl
+and saving it would lose. --original tells what an edited file no longer has.
+
 Examples:
   python scripts/validate.py report.xlsx
   python scripts/validate.py report.xlsx --fix
-  python scripts/validate.py report.xlsx --json
+  python scripts/validate.py edited.xlsx --original upload.xlsx
+  python scripts/validate.py upload.xlsx --openpyxl-loss
 """
 
 import argparse
@@ -19,8 +23,11 @@ import tempfile
 import zipfile
 from pathlib import Path
 
+from _setup import missing
+
 SCHEMA = Path(__file__).resolve().parent.parent / "schemas" / "sml.xsd"
 NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+MC = "http://schemas.openxmlformats.org/markup-compatibility/2006"
 PANE_DEFAULT = "topLeft"
 
 
@@ -84,6 +91,23 @@ def repair_sheet_views(root):
     return repaired
 
 
+def drop_ignorable(root):
+    """Leave out what the sheet itself tells an older reader to ignore, as current Excel writes."""
+    from lxml import etree
+
+    # Excel writes xml:space itself, which the schema leaves out.
+    ignored = {MC, "http://www.w3.org/XML/1998/namespace"} | {
+        root.nsmap.get(prefix) for prefix in (root.get(f"{{{MC}}}Ignorable") or "").split()
+    }
+    for element in [e for e in root.iter() if isinstance(e.tag, str)]:
+        for name in element.attrib:
+            if etree.QName(name).namespace in ignored:
+                del element.attrib[name]
+        if element is not root and etree.QName(element).namespace in ignored:
+            if element.getparent() is not None:
+                element.getparent().remove(element)
+
+
 def worksheet_parts(archive):
     return sorted(n for n in archive.namelist() if n.startswith("xl/worksheets/sheet"))
 
@@ -92,7 +116,7 @@ def validate(path, fix=False):
     try:
         from lxml import etree
     except ImportError:
-        sys.exit("lxml is unavailable. Reload this skill to retry dependency setup.")
+        sys.exit(missing("lxml"))
 
     if not SCHEMA.is_file():
         sys.exit(f"Schema not found at {SCHEMA}")
@@ -115,6 +139,7 @@ def validate(path, fix=False):
                     )
 
             view_errors += check_sheet_views(root, part)
+            drop_ignorable(root)
             if not schema.validate(root):
                 schema_errors += [f"{part}: {e.message}" for e in schema.error_log]
 
@@ -156,16 +181,49 @@ def main():
         action="store_true",
         help="Repair inconsistent sheet view selections in place",
     )
+    parser.add_argument(
+        "--original",
+        metavar="FILE",
+        help="The workbook INPUT was made from: list what INPUT no longer has, and exit 1 if anything",
+    )
+    parser.add_argument(
+        "--openpyxl-loss",
+        action="store_true",
+        help="List what an openpyxl load and save of INPUT would lose, writing nothing",
+    )
     parser.add_argument("--json", action="store_true", help="Emit JSON")
     args = parser.parse_args()
 
-    if not Path(args.input).is_file():
-        sys.exit(f"Not a file: {args.input}")
+    for path in filter(None, [args.input, args.original]):
+        if not Path(path).is_file():
+            sys.exit(f"Not a file: {path}")
+        if not zipfile.is_zipfile(path):
+            sys.exit(f"{path} is not a readable .xlsx archive")
 
-    try:
-        result = validate(args.input, fix=args.fix)
-    except zipfile.BadZipFile:
-        sys.exit(f"{args.input} is not a readable .xlsx archive")
+    if args.openpyxl_loss:
+        try:
+            from _workbook import lost_by_openpyxl
+        except ImportError as error:
+            sys.exit(missing(error.name))
+        try:
+            gone = lost_by_openpyxl(args.input, keep_vba=args.input.lower().endswith(".xlsm"))
+        except Exception as error:
+            sys.exit(f"openpyxl cannot open and save {args.input}: {error}")
+        if args.json:
+            print(json.dumps({"lost": gone}, indent=2, ensure_ascii=False))
+        elif gone:
+            print(f"Saving {args.input} through openpyxl would lose:")
+            print("\n".join(f"  {line}" for line in gone))
+        else:
+            print(f"Saving {args.input} through openpyxl would lose nothing this checks for.")
+        return
+
+    result = validate(args.input, fix=args.fix)
+    gone = []
+    if args.original:
+        from _workbook import lost
+
+        gone = result["lost"] = lost(args.original, args.input)
 
     if args.json:
         print(json.dumps(result, indent=2))
@@ -182,8 +240,11 @@ def main():
                 print(f"  {label}: {message}")
         if result["status"] == "invalid" and not args.fix:
             print("Re-run with --fix to repair sheet view selections.")
+        if gone:
+            print(f"Lost since {args.original}:")
+            print("\n".join(f"  {line}" for line in gone))
 
-    sys.exit(0 if result["status"] == "valid" else 1)
+    sys.exit(0 if result["status"] == "valid" and not gone else 1)
 
 
 if __name__ == "__main__":

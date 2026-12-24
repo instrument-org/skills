@@ -39,24 +39,31 @@ options:
 ## `edit.py` Edit cells, formulas, and rows in an existing Excel spreadsheet.
 
 ```text
-usage: edit.py [-h] [--output OUTPUT] [--sheet SHEET] [--set-cell REF=VALUE]
-               [--set-formula REF=FORMULA] [--add-row JSON] [--delete-row N]
+usage: edit.py [-h] [--output OUTPUT] [--overwrite] [--sheet SHEET]
+               [--set-cell REF=VALUE] [--set-formula REF=FORMULA]
+               [--add-row JSON] [--delete-row N] [--allow-loss]
                input
 
 Edit an Excel spreadsheet
 
 positional arguments:
-  input                 Input .xlsx file
+  input                 Input .xlsx or .xlsm file
 
 options:
   -h, --help            show this help message and exit
-  --output OUTPUT       Output path (default: overwrite input)
-  --sheet SHEET         Target sheet name (default: first sheet)
-  --set-cell REF=VALUE  Set cell value, e.g. A1=Hello or Sheet1!B2=42
+  --output OUTPUT       Where to save; the input stays as it is
+  --overwrite           Save over the input instead
+  --sheet SHEET         Target sheet name (default: the sheet the file opens
+                        on)
+  --set-cell REF=VALUE  Set a cell's value, e.g. A1=Hello, Sheet1!B2=42 or
+                        B3=2026-03-01; repeatable
   --set-formula REF=FORMULA
-                        Set a formula, e.g. C2==SUM(A2:B2)
-  --add-row JSON        Append a row (JSON array), e.g. '["Alice",30]'
-  --delete-row N        Delete row N (1-indexed)
+                        Set a formula, e.g. C2=SUM(A2:B2); repeatable
+  --add-row JSON        Add a row below the last, e.g.
+                        '["2026-03-01",30,"=B9*2"]'; "'=" starts text that
+                        begins with =; repeatable
+  --delete-row N        Delete row N (1-indexed); formulas are not adjusted
+  --allow-loss          Delete the row even where saving loses other content
 ```
 
 ## `numbers-bridge.ts` Convert Apple Numbers and legacy XLS files through SheetJS.
@@ -127,15 +134,20 @@ options:
 ## `validate.py` Validate an Excel workbook's XML before delivering it.
 
 ```text
-usage: validate.py [-h] [--fix] [--json] input
+usage: validate.py [-h] [--fix] [--original FILE] [--openpyxl-loss] [--json]
+                   input
 
 Validate an Excel workbook's XML
 
 positional arguments:
-  input       Input .xlsx or .xlsm file
+  input            Input .xlsx or .xlsm file
 
 options:
-  -h, --help  show this help message and exit
-  --fix       Repair inconsistent sheet view selections in place
-  --json      Emit JSON
+  -h, --help       show this help message and exit
+  --fix            Repair inconsistent sheet view selections in place
+  --original FILE  The workbook INPUT was made from: list what INPUT no longer
+                   has, and exit 1 if anything
+  --openpyxl-loss  List what an openpyxl load and save of INPUT would lose,
+                   writing nothing
+  --json           Emit JSON
 ```

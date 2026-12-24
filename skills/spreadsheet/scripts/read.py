@@ -7,22 +7,14 @@ import json
 import sys
 from pathlib import Path
 
+from _setup import missing, numbers_bridge
+
 FORMATS = ".xlsx, .xlsm, .csv, .tsv, or .parquet"
-
-BRIDGE = (
-    "Apple Numbers and legacy .xls files need the TypeScript compatibility bridge: "
-    'node "$INSTRUMENT_SKILL_DIR/scripts/numbers-bridge.ts" <input> --output <output>'
-)
-
-PYARROW_MISSING = (
-    "pyarrow is unavailable, so this run cannot handle Parquet. Reload this skill "
-    "to retry dependency setup; Windows on ARM has no pyarrow build."
-)
 
 
 def unsupported(ext: str) -> str:
     if ext in (".numbers", ".xls"):
-        return BRIDGE
+        return numbers_bridge()
     return (
         f"Unsupported format: {ext or '(no extension)'}. Expected {FORMATS}. "
         "Handle any other format with pandas directly."
@@ -39,7 +31,7 @@ def read_parquet(path: str, limit: int | None) -> tuple[list[list], int]:
     try:
         import pyarrow.parquet as pq
     except ImportError:
-        sys.exit(PYARROW_MISSING)
+        sys.exit(missing("pyarrow"))
 
     parquet_file = pq.ParquetFile(path)
     names = parquet_file.schema_arrow.names
@@ -65,9 +57,7 @@ def read_excel(path: str, sheet: str | None = None) -> tuple[dict[str, list[list
     try:
         import openpyxl
     except ImportError:
-        sys.exit(
-            "openpyxl is unavailable. Reload this skill to retry dependency setup."
-        )
+        sys.exit(missing("openpyxl"))
 
     formulas = openpyxl.load_workbook(path, data_only=False)
     values = openpyxl.load_workbook(path, data_only=True)

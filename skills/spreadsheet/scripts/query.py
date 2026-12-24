@@ -13,21 +13,13 @@ import json
 import sys
 from pathlib import Path
 
+from _setup import missing, numbers_bridge
 
-BRIDGE = (
-    "Apple Numbers and legacy .xls files need the TypeScript compatibility bridge: "
-    'node "$INSTRUMENT_SKILL_DIR/scripts/numbers-bridge.ts" <input> --output <output>'
-)
-
-PYARROW_MISSING = (
-    "pyarrow is unavailable, so this run cannot handle Parquet. Reload this skill "
-    "to retry dependency setup; Windows on ARM has no pyarrow build."
-)
 
 
 def unsupported(ext: str, formats: str) -> str:
     if ext in (".numbers", ".xls"):
-        return BRIDGE
+        return numbers_bridge()
     return (
         f"Unsupported format: {ext or '(no extension)'}. Expected {formats}. "
         "Handle any other format with pandas directly."
@@ -38,9 +30,7 @@ def load(path: str, sheet: str | None = None):
     try:
         import pandas as pd
     except ImportError:
-        sys.exit(
-            "pandas is unavailable. Reload this skill to retry dependency setup."
-        )
+        sys.exit(missing("pandas"))
 
     ext = Path(path).suffix.lower()
     if ext in (".xlsx", ".xlsm"):
@@ -49,7 +39,7 @@ def load(path: str, sheet: str | None = None):
         try:
             return pd.read_parquet(path)
         except ImportError:
-            sys.exit(PYARROW_MISSING)
+            sys.exit(missing("pyarrow"))
     elif ext == ".tsv":
         return pd.read_csv(path, sep="\t")
     elif ext == ".csv":
@@ -76,7 +66,6 @@ def main():
     parser.add_argument("--json", action="store_true", dest="as_json")
     args = parser.parse_args()
 
-    import pandas as pd
     df = load(args.input, args.sheet)
 
     if args.describe:
@@ -98,19 +87,20 @@ def main():
 
     if args.output:
         ext = Path(args.output).suffix.lower()
+        if ext not in (".xlsx", ".parquet", ".tsv", ".csv"):
+            sys.exit(unsupported(ext, ".xlsx, .csv, .tsv, or .parquet"))
+        Path(args.output).parent.mkdir(parents=True, exist_ok=True)
         if ext == ".xlsx":
             df.to_excel(args.output, index=False)
         elif ext == ".parquet":
             try:
                 df.to_parquet(args.output, index=False)
             except ImportError:
-                sys.exit(PYARROW_MISSING)
+                sys.exit(missing("pyarrow"))
         elif ext == ".tsv":
             df.to_csv(args.output, sep="\t", index=False)
-        elif ext == ".csv":
-            df.to_csv(args.output, index=False)
         else:
-            sys.exit(unsupported(ext, ".xlsx, .csv, .tsv, or .parquet"))
+            df.to_csv(args.output, index=False)
         print(f"Saved {len(df)} rows -> {args.output}")
     elif args.as_json:
         print(df.to_json(orient="records", indent=2, default_handler=str))

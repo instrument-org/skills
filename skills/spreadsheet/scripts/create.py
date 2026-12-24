@@ -16,6 +16,8 @@ import json
 import sys
 from pathlib import Path
 
+from _setup import missing
+
 
 def set_literal_value(cell, value):
     cell.value = value
@@ -38,9 +40,7 @@ def main():
         import openpyxl
         from openpyxl.styles import Font, PatternFill, Alignment
     except ImportError:
-        sys.exit(
-            "openpyxl is unavailable. Reload this skill to retry dependency setup."
-        )
+        sys.exit(missing("openpyxl"))
 
     # Load data
     if args.json_data:
@@ -86,6 +86,7 @@ def main():
     if args.title:
         wb.properties.title = args.title
 
+    Path(args.output).parent.mkdir(parents=True, exist_ok=True)
     wb.save(args.output)
     print(f"Created: {args.output} ({len(rows)} rows)")
 

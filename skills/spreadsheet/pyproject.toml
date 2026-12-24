@@ -7,6 +7,8 @@ dependencies = [
   "lxml",
   "openpyxl",
   "pandas",
+  # Without it openpyxl drops every picture when it saves a loaded workbook.
+  "pillow",
   # pyarrow publishes no Windows on ARM wheel, and building Arrow from source is
   # not viable in the app runtime. Skipping it there keeps the rest of the skill
   # installable; the scripts report that Parquet is unavailable.
@@ -16,4 +18,4 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-test = ["pytest"]
+test = ["pytest", "xlsxwriter"]

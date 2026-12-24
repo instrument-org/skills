@@ -2,8 +2,9 @@
  * Convert Apple Numbers and legacy XLS files through SheetJS.
  * @note Use this compatibility bridge only for `.numbers` or `.xls` files. The Python scripts handle XLSX, XLSM, CSV, and TSV.
  */
-import { readFile, writeFile } from "node:fs/promises";
-import { extname, relative, resolve } from "node:path";
+import { realpathSync } from "node:fs";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { dirname, extname, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { cac } from "cac";
 import * as XLSX from "xlsx";
@@ -69,6 +70,7 @@ export async function convertNumbers({
   }
 
   const workbook = XLSX.read(await readFile(inputPath));
+  await mkdir(dirname(outputPath), { recursive: true });
 
   if (outputExtension === ".numbers") {
     await writeFile(
@@ -101,7 +103,10 @@ export async function convertNumbers({
 }
 
 const entrypoint = process.argv[1];
-if (entrypoint && import.meta.url === pathToFileURL(entrypoint).href) {
+if (
+  entrypoint &&
+  import.meta.url === pathToFileURL(realpathSync(entrypoint)).href
+) {
   const cli = cac("numbers-bridge");
   cli.usage("<input.numbers|input.xls> --output <path> [--sheet <name>]");
   cli.option("--output <path>", "Output .csv, .json, .numbers, or .xlsx path");

@@ -5,23 +5,15 @@ import argparse
 import sys
 from pathlib import Path
 
+from _setup import missing, numbers_bridge
+
 INPUT_FORMATS = ".csv, .tsv, .xlsx, .xlsm, or .parquet"
 OUTPUT_FORMATS = ".csv, .tsv, .xlsx, or .parquet"
-
-BRIDGE = (
-    "Apple Numbers and legacy .xls files need the TypeScript compatibility bridge: "
-    'node "$INSTRUMENT_SKILL_DIR/scripts/numbers-bridge.ts" <input> --output <output>'
-)
-
-PYARROW_MISSING = (
-    "pyarrow is unavailable, so this run cannot handle Parquet. Reload this skill "
-    "to retry dependency setup; Windows on ARM has no pyarrow build."
-)
 
 
 def unsupported(ext: str, formats: str) -> str:
     if ext in (".numbers", ".xls"):
-        return BRIDGE
+        return numbers_bridge()
     return (
         f"Unsupported format: {ext or '(no extension)'}. Expected {formats}. "
         "Handle any other format with pandas directly."
@@ -55,9 +47,7 @@ def main():
     try:
         import pandas as pd
     except ImportError:
-        sys.exit(
-            "pandas is unavailable. Reload this skill to retry dependency setup."
-        )
+        sys.exit(missing("pandas"))
 
     if src in (".xlsx", ".xlsm"):
         df = pd.read_excel(args.input, sheet_name=args.sheet or 0)
@@ -65,7 +55,7 @@ def main():
         try:
             df = pd.read_parquet(args.input)
         except ImportError:
-            sys.exit(PYARROW_MISSING)
+            sys.exit(missing("pyarrow"))
     elif src == ".tsv":
         df = pd.read_csv(args.input, sep="\t")
     elif src == ".csv":
@@ -75,6 +65,9 @@ def main():
         # into garbage rows.
         sys.exit(unsupported(src, INPUT_FORMATS))
 
+    if dst not in (".xlsx", ".parquet", ".tsv", ".csv"):
+        sys.exit(unsupported(dst, OUTPUT_FORMATS))
+    Path(args.output).parent.mkdir(parents=True, exist_ok=True)
     if dst == ".xlsx":
         df.to_excel(args.output, index=False)
         store_formula_like_values_as_text(args.output, df)
@@ -82,13 +75,11 @@ def main():
         try:
             df.to_parquet(args.output, index=False)
         except ImportError:
-            sys.exit(PYARROW_MISSING)
+            sys.exit(missing("pyarrow"))
     elif dst == ".tsv":
         df.to_csv(args.output, sep="\t", index=False)
-    elif dst == ".csv":
-        df.to_csv(args.output, index=False)
     else:
-        sys.exit(unsupported(dst, OUTPUT_FORMATS))
+        df.to_csv(args.output, index=False)
 
     print(f"Converted {len(df)} rows: {args.input} -> {args.output}")
 
