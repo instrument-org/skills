@@ -75,6 +75,119 @@ class TestExtractText:
         assert any(p["text"] == "Test Document" for p in data["paragraphs"])
 
 
+def numbered_docx(path: Path) -> Path:
+    """Lists of every kind Word counts: levels, letters, a shared list, a restarted one, and numbers from a style."""
+    from docx import Document
+    from docx.oxml import parse_xml
+    from docx.oxml.ns import nsdecls, qn
+
+    doc = Document()
+    root = doc.part.numbering_part.element
+    for element in list(root):
+        root.remove(element)
+
+    def level(at: int, kind: str, text: str, more: str = "") -> str:
+        return (
+            f'<w:lvl w:ilvl="{at}"><w:start w:val="1"/><w:numFmt w:val="{kind}"/>{more}'
+            f'<w:lvlText w:val="{text}"/><w:lvlJc w:val="left"/></w:lvl>'
+        )
+
+    clauses = (
+        level(0, "decimal", "%1.")
+        + level(1, "decimal", "%1.%2")
+        + level(2, "lowerLetter", "(%3)")
+        + level(3, "lowerRoman", "(%4)")
+    )
+    articles = level(0, "upperRoman", "Article %1", '<w:pStyle w:val="Heading1"/>') + level(
+        1, "decimal", "%1.%2", '<w:pStyle w:val="Heading2"/><w:isLgl/>'
+    )
+    bullets = level(0, "bullet", "-")
+    for key, levels in enumerate([clauses, articles, bullets]):
+        root.append(
+            parse_xml(
+                f'<w:abstractNum {nsdecls("w")} w:abstractNumId="{key}">'
+                f'<w:multiLevelType w:val="multilevel"/>{levels}</w:abstractNum>'
+            )
+        )
+    restart = '<w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride>'
+    for key, (abstract, more) in enumerate([(0, ""), (0, ""), (0, restart), (1, ""), (2, "")], 1):
+        root.append(
+            parse_xml(
+                f'<w:num {nsdecls("w")} w:numId="{key}"><w:abstractNumId w:val="{abstract}"/>{more}</w:num>'
+            )
+        )
+    for at, name in enumerate(["Heading 1", "Heading 2"]):
+        properties = doc.styles[name].element.get_or_add_pPr()
+        properties.append(
+            parse_xml(f'<w:numPr {nsdecls("w")}><w:ilvl w:val="{at}"/><w:numId w:val="4"/></w:numPr>')
+        )
+
+    def add(text: str, number: int, at: int = 0) -> None:
+        properties = doc.add_paragraph(text)._p.get_or_add_pPr()
+        properties.append(
+            parse_xml(
+                f'<w:numPr {nsdecls("w")}><w:ilvl w:val="{at}"/><w:numId w:val="{number}"/></w:numPr>'
+            )
+        )
+
+    add("Services", 1)
+    add("Scope", 1, 1)
+    add("Weekdays", 1, 2)
+    add("Mornings", 1, 3)
+    add("Evenings", 1, 3)
+    add("Weekends", 1, 2)
+    add("Supplies", 1, 1)
+    add("Gloves", 1, 2)
+    doc.add_paragraph("A paragraph between")
+    add("Fees", 2)
+    add("", 1)
+    add("Late fees", 1, 1)
+    add("Schedule", 3)
+    add("Next item", 3)
+    add("A bullet", 5)
+    doc.add_heading("Definitions", 1)
+    doc.add_heading("Terms", 2)
+    doc.add_heading("Payment", 1)
+    doc.add_heading("Dates", 2)
+    add("Not numbered", 0)
+    assert root.find(qn("w:num")) is not None
+    doc.save(str(path))
+    return path
+
+
+class TestNumbers:
+    def test_prints_the_number_word_shows(self, tmp_path):
+        result = run("extract-text.py", str(numbered_docx(tmp_path / "lists.docx")))
+        assert result.returncode == 0, result.stderr
+        assert result.stdout.splitlines() == [
+            "1. Services",
+            "1.1 Scope",
+            "(a) Weekdays",
+            "(i) Mornings",
+            "(ii) Evenings",
+            "(b) Weekends",
+            "1.2 Supplies",
+            "(a) Gloves",
+            "A paragraph between",
+            "2. Fees",
+            "3.1 Late fees",
+            "1. Schedule",
+            "2. Next item",
+            "A bullet",
+            "Article I Definitions",
+            "1.1 Terms",
+            "Article II Payment",
+            "2.1 Dates",
+            "Not numbered",
+        ]
+
+    def test_json_keeps_the_number_beside_the_text(self, tmp_path):
+        result = run("extract-text.py", str(numbered_docx(tmp_path / "lists.docx")), "--json")
+        paragraphs = json.loads(result.stdout)["paragraphs"]
+        assert paragraphs[1] == {"style": "Normal", "text": "Scope", "number": "1.1"}
+        assert "number" not in paragraphs[8]
+
+
 class TestCreate:
     def test_creates_from_markdown(self, tmp_path):
         pytest.importorskip("docx")

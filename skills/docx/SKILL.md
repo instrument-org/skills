@@ -101,6 +101,8 @@ When the person asks to redline, mark up, or suggest edits, or the document is a
 
 Every reader sees an author's name on each change and comment, so choose it: the person or firm they say the markup is from, else the name you go by here (not your model's). Name it in your reply.
 
+Word generates most clause numbers, so `paragraph.text` and the document's XML do not hold them. Read them with `extract-text.py`, which prints each paragraph with the number Word shows, and call a clause by that number or by its heading, never by one you counted.
+
 ```bash
 python <job>/redline_contract.py "<docx-skill-path>/scripts" "<path to contract.docx>" "<author>"
 ```
@@ -225,7 +227,7 @@ Use scripts for bounded convenience operations. Full options are in [`reference.
 - `compose.py`: Start a new Word document in the typeface, accent and density you choose; import it.
 - `create.py`: Create a Word document (.docx) from Markdown or structured JSON.
 - `edit.py`: Edit an existing Word document: add content, modify paragraphs, or do find-and-replace.
-- `extract-text.py`: Extract text from a Word document (.docx).
+- `extract-text.py`: Extract text from a Word document (.docx), with the clause and list numbers Word shows.
 - `fill-template.py`: Fill a .docx Jinja2 template using docxtpl -- supports {{ var }}, {% for %}, {% if %}.
 - `preview.py`: Write an HTML page that lays out a Word document page by page, to print from the browser.
 - `redline.py`: Make tracked changes (redlines) in an existing Word document: replace, delete or insert text.

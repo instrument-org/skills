@@ -101,6 +101,8 @@ When the person asks to redline, mark up, or suggest edits, or the document is a
 
 Every reader sees an author's name on each change and comment, so choose it: the person or firm they say the markup is from, else the name you go by here (not your model's). Name it in your reply.
 
+Word generates most clause numbers, so `paragraph.text` and the document's XML do not hold them. Read them with `extract-text.py`, which prints each paragraph with the number Word shows, and call a clause by that number or by its heading, never by one you counted.
+
 ```bash
 python <job>/redline_contract.py "<docx-skill-path>/scripts" "<path to contract.docx>" "<author>"
 ```

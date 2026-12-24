@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extract text from a Word document (.docx)."""
+"""Extract text from a Word document (.docx), with the clause and list numbers Word shows."""
 
 import argparse
 import json
@@ -24,11 +24,15 @@ def main():
     except ImportError:
         sys.exit(missing("python-docx"))
 
+    from _numbering import paragraph_numbers
+
     doc = Document(args.input)
+    numbers = paragraph_numbers(doc)
 
     if args.as_json:
         paragraphs = [
             {"style": p.style.name, "text": p.text}
+            | ({"number": numbers[p._p]} if p._p in numbers else {})
             for p in doc.paragraphs
             if p.text.strip()
         ]
@@ -38,7 +42,11 @@ def main():
             tables.append(rows)
         print(json.dumps({"paragraphs": paragraphs, "tables": tables}, indent=2))
     else:
-        lines = [p.text for p in doc.paragraphs if p.text.strip()]
+        lines = [
+            f"{numbers[p._p]} {p.text}" if p._p in numbers else p.text
+            for p in doc.paragraphs
+            if p.text.strip()
+        ]
         for table in doc.tables:
             for row in table.rows:
                 lines.append("\t".join(cell.text for cell in row.cells))

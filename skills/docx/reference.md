@@ -65,7 +65,7 @@ options:
   --add-table JSON   Append a table from a JSON array of row arrays
 ```
 
-## `extract-text.py` Extract text from a Word document (.docx).
+## `extract-text.py` Extract text from a Word document (.docx), with the clause and list numbers Word shows.
 
 ```text
 usage: extract-text.py [-h] [--json] [--include-tables] input
