@@ -9,7 +9,7 @@ A guide is an Instrument page (`instrument-page` skill) with steps. Each step is
 
 Write the page with the `instrument-page` skill, and add the parts below.
 
-Two finished guides show every part in place; read one before writing your first: `$INSTRUMENT_SKILL_DIR/examples/health-records.html` (places, steps the reader ticks, a step with choices, a repeat line) and `$INSTRUMENT_SKILL_DIR/examples/tidy-downloads.html` (a script the guide comes with, steps that continue one chat, no place headings). Take their shape, never their words.
+Two finished guides show every part in place; read one before writing your first (`<guide-page-skill-path>` is the full path to this skill's folder): `<guide-page-skill-path>/examples/health-records.html` (places, steps the reader ticks, a step with choices, a repeat line) and `<guide-page-skill-path>/examples/tidy-downloads.html` (a script the guide comes with, steps that continue one chat, no place headings). Take their shape, never their words.
 
 <!-- prettier-ignore-start -->
 ## 1. The declaration
@@ -133,13 +133,12 @@ Titles, step sentences, captions and labels read like a well-made app printed th
 - No negative contrast ("X, not Y"), no "it" with nothing before it, no clipped telegraph lines that drop the small words.
 - Name things the way the apps they live in do (the portal's Downloads page, Finder, the message box), in sentence case.
 - What does the work is "the chat" ("the chat asks to use a folder"). The reader never sees the word agent, in the title included.
-- Read every title and sentence aloud; rewrite anything a person wouldn't say.
 
 Prompts are written for an agent: terse and direct.
 
 ## 3. How this guide works
 
-The page ends with a foot, open to read and quieter than the steps. Its section headed "How this guide works" has what the chat needs that the reader shouldn't have to say: file formats, where things live, what to show after each change. The chat a step starts sees the page, so it reads them there, and so can the reader. Write each line as a plain sentence about what the chat does ("The chat works on a copy and never changes a summary you downloaded"), true for both.
+The page ends with a foot, open to read and quieter than the steps. It stays, though `instrument-page` cuts notes at the bottom and sections that aren't the unit. Its section headed "How this guide works" has what the chat needs that the reader shouldn't have to say: file formats, where things live, what to show after each change. The chat a step starts sees the page, so it reads them there, and so can the reader. Write each line as a plain sentence about what the chat does ("The chat works on a copy and never changes a summary you downloaded"), true for both.
 
 ```html
 <section>
@@ -178,10 +177,10 @@ A guide has at most 20 files and 8 MB of them unpacked, and the whole page has t
 
 ## The look
 
-The look is [`guide.css`](guide.css) and the behavior [`kit.js`](kit.js), both in this skill's folder (`$INSTRUMENT_SKILL_DIR`). Never retype or edit either: leave an empty `<style data-guide-css></style>` at the top of `<body>` and an empty `<script data-guide-kit></script>` at the end of it, and fill both from the files, before building the page with `page.mjs`:
+The look is [`guide.css`](guide.css) and the behavior [`kit.js`](kit.js), both in this skill's folder. Never retype or edit either: leave an empty `<style data-guide-css></style>` at the top of `<body>` and an empty `<script data-guide-kit></script>` at the end of it, and fill both from the files, before building the page with `page.mjs`:
 
 ```sh
-node -e 'const fs = require("fs"); const [page, dir] = process.argv.slice(1); const read = (name) => fs.readFileSync(dir + "/" + name, "utf8"); fs.writeFileSync(page, fs.readFileSync(page, "utf8").replace(/<style data-guide-css>[\s\S]*?<\/style>/, () => "<style data-guide-css>\n" + read("guide.css") + "</style>").replace(/<script data-guide-kit>[\s\S]*?<\/script>/, () => "<script data-guide-kit>\n" + read("kit.js") + "</script>"))' guide.html "$INSTRUMENT_SKILL_DIR"
+node -e 'const fs = require("fs"); const [page, dir] = process.argv.slice(1); const read = (name) => fs.readFileSync(dir + "/" + name, "utf8"); fs.writeFileSync(page, fs.readFileSync(page, "utf8").replace(/<style data-guide-css>[\s\S]*?<\/style>/, () => "<style data-guide-css>\n" + read("guide.css") + "</style>").replace(/<script data-guide-kit>[\s\S]*?<\/script>/, () => "<script data-guide-kit>\n" + read("kit.js") + "</script>"))' guide.html "<guide-page-skill-path>"
 ```
 
 Run it again after any change to the page; it replaces what it filled before. Write each step in its markup:

@@ -32,7 +32,7 @@ const elementsWith = (html: string, attribute: string) =>
 const fillCommand = () => {
   const skill = fs.readFileSync(path.join(SKILL_DIR, "SKILL.md"), "utf8");
   const line =
-    /^```sh\n(node -e '.*' guide\.html "\$INSTRUMENT_SKILL_DIR")\n```$/m.exec(
+    /^```sh\n(node -e '.*' guide\.html "<guide-page-skill-path>")\n```$/m.exec(
       skill,
     )?.[1];
   const script = line && /^node -e '(.*)' guide\.html/.exec(line)?.[1];
