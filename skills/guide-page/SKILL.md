@@ -1,6 +1,6 @@
 ---
 name: guide-page
-description: Use when asked to make a guide, tutorial or lesson someone else can follow: a page of steps where each button writes the right words into a chat for the reader to send, so their agent does the work. Writes one HTML file that works in Instrument (buttons write each step's request into the chat beside the guide and show each step's progress) and anywhere else (buttons copy the words). Also test-runs a guide you wrote.
+description: "Use when asked to make a guide, tutorial or lesson someone else can follow: a page of steps where each button writes the right words into a chat for the reader to send, so their agent does the work. Writes one HTML file that works in Instrument (buttons write each step's request into the chat beside the guide and show each step's progress) and anywhere else (buttons copy the words). Also test-runs a guide you wrote."
 ---
 
 # Guide page
