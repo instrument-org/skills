@@ -52,7 +52,8 @@ fi
 
 filters=()
 while read -r dir; do
-  [[ -n "$dir" ]] && filters+=("--filter=...{./$dir}")
+  # A folder the change deletes has nothing left to run, and turbo refuses it.
+  [[ -d "$dir" ]] && filters+=("--filter=...{./$dir}")
 done < <(grep -oE '^(skills|templates|blocks|tools)/[^/]+' <<< "$changed" | sort -u || true)
 root=()
 if grep -qE '^[^/]+\.(ts|mts|mjs)$|^scripts/.*\.ts$|^tsconfig[^/]*\.json$|^package\.json$' <<< "$changed"; then
