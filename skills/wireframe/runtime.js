@@ -72,7 +72,8 @@
     if (s.verdict && s.pick) why.push("a frame is the pick or has a verdict, not both");
     if (s.group !== undefined && !Object.hasOwn(wf.groups, s.group))
       why.push(`its group \`${s.group}\` isn't declared; meta({ groups }) declares ${Object.keys(wf.groups).join(", ") || "none"}`);
-    if (s.pick && wf.states.some((t) => t.pick && t.group === s.group)) why.push(`another frame${s.group ? ` in group \`${s.group}\`` : ""} is already the pick; star one per group`);
+    const starred = s.pick && wf.states.find((t) => t.pick && t.group === s.group);
+    if (starred) why.push(`"${starred.title}" already has the star${s.group ? ` in group \`${s.group}\`, and a group takes one` : ", and frames outside a group share one"}; keep \`pick: true\` on the one you'd choose and delete it from the other`);
     if (why.length) return fail(title, why.join("; "), s);
     const state = {};
     for (const k of FRAME_FIELDS) if (s[k] !== undefined) state[k] = s[k];

@@ -20,9 +20,8 @@
 //
 // Neither step sees layout, styles or how a frame looks; a screenshot does.
 // Exit 0 when nothing failed, 1 when something did, 2 for a bad command.
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 import vm from "node:vm";
 
 import { checkFramesPage, isFramesPage } from "./frames.mjs";
@@ -300,9 +299,11 @@ export function check(html) {
   };
 }
 
+// realpath, since the skill may be linked into an agent's skills folder.
 if (
   process.argv[1] &&
-  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+  existsSync(process.argv[1]) &&
+  import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href
 ) {
   const files = process.argv.slice(2);
   if (!files.length) {

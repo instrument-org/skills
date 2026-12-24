@@ -35,6 +35,7 @@ if (Object.keys(store.pages).length) {
 }
 // The page names its part and this command, so a change goes into the part rather than the page.
 const from = { sources: [partPath], command: buildCommand() };
+fs.mkdirSync(path.dirname(outPath), { recursive: true });
 fs.writeFileSync(outPath, assemble({ part, runtime, meta: result.meta, head, repoDir: process.cwd(), from }));
 // The frames by label, so a frame the reader names is a block to go to.
 for (const line of frameList(result.index)) console.log(line);
