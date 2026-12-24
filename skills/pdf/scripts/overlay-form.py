@@ -8,6 +8,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from _setup import missing
+
 ALIGNMENTS = {"left", "center", "right"}
 # The short built-in font names a field may give, and the standard PDF font each is.
 BUILTIN_FONTS = {
@@ -32,7 +34,7 @@ LINE_HEIGHT = 1.2
 def darkline(*args: str) -> dict:
     program = shutil.which("darkline")
     if not program:
-        sys.exit("darkline is not installed yet. Run `darkline --version` in the shell once to install it, then run this again.")
+        sys.exit(missing("darkline"))
     result = subprocess.run([program, *args, "--json", "-q"], capture_output=True, text=True)
     if result.returncode:
         raise RuntimeError((result.stderr or result.stdout).strip() or f"darkline {args[0]} failed")
@@ -172,7 +174,10 @@ def load_fields(path: Path, pages: list[dict]) -> list[dict[str, object]]:
 
 def fitting_size(field: dict[str, object]) -> float:
     """The largest size from fontSize down to minFontSize, in half points, at which the text wraps inside its box."""
-    from reportlab.lib.utils import simpleSplit
+    try:
+        from reportlab.lib.utils import simpleSplit
+    except ImportError:
+        sys.exit(missing("reportlab"))
 
     _, _, width, height = field["box"]
     font_size = field["fontSize"]

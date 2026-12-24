@@ -2,6 +2,8 @@
 
 Recipes for a document generated with ReportLab Platypus, read from the pdf skill when its HTML route does not fit.
 
+A script that reads a file the person sent takes its path from the command line: `python make_report.py "<path to chart.png>"`.
+
 ## A Platypus document
 
 ```python
@@ -14,7 +16,7 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import inch
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
 
-output = Path("report.pdf")
+output = Path("report/report.pdf")
 output.parent.mkdir(parents=True, exist_ok=True)
 
 styles = getSampleStyleSheet()
@@ -83,7 +85,7 @@ story.append(table)
 ReportLab does not automatically constrain images to the document frame. Add the fitted image to `story` before `doc.build(story)`.
 
 ```python
-import os
+import sys
 
 from reportlab.lib.utils import ImageReader
 from reportlab.platypus import Image as PDFImage
@@ -97,7 +99,7 @@ def fitted_image(path: str, max_width: float, max_height: float) -> PDFImage:
 
 story.append(
     fitted_image(
-        os.path.join(os.environ["INSTRUMENT_ATTACHMENTS"], "chart.png"),
+        sys.argv[1],
         frame_width,
         frame_height * 0.55,
     )
@@ -109,7 +111,7 @@ story.append(
 Read the SVG with `svglib`, which turns it into a ReportLab drawing:
 
 ```python
-import os
+import sys
 from pathlib import Path
 
 from reportlab.graphics import renderPDF
@@ -117,10 +119,10 @@ from reportlab.lib.pagesizes import letter
 from reportlab.pdfgen import canvas
 from svglib.svglib import svg2rlg
 
-output = Path("chart-page.pdf")
+output = Path("chart/chart-page.pdf")
 output.parent.mkdir(parents=True, exist_ok=True)
 
-drawing = svg2rlg(os.path.join(os.environ["INSTRUMENT_ATTACHMENTS"], "chart.svg"))
+drawing = svg2rlg(sys.argv[1])
 scale = min(504 / drawing.width, 315 / drawing.height)
 drawing.scale(scale, scale)
 drawing.width, drawing.height = drawing.width * scale, drawing.height * scale

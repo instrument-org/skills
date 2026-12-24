@@ -1,13 +1,13 @@
 [project]
 name = "skill-document-to-markdown"
 version = "0.0.0"
-# onnxruntime 1.20.1, the newest magika allows on Windows, has no build for 3.14.
+# onnxruntime 1.23 has no build for 3.14.
 requires-python = ">=3.11,<3.14"
 dependencies = ["markitdown[docx,outlook,pdf,pptx,xls,xlsx]"]
 
 [tool.uv]
-# cryptography 49 ships no Intel Mac build, and the app installs without a compiler.
-constraint-dependencies = ["cryptography<49"]
+# cryptography 49 and onnxruntime 1.24 ship no Intel Mac build, and the app installs without a compiler.
+constraint-dependencies = ["cryptography<49", "onnxruntime<1.24"]
 
 [project.optional-dependencies]
 test = ["openpyxl", "pytest", "python-docx", "python-pptx", "reportlab"]

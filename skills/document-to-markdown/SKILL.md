@@ -1,11 +1,12 @@
 ---
 name: document-to-markdown
 description: "Convert PDF, Word, PowerPoint, Excel, and data files to Markdown for reading, search, or summarizing, not for final formatted output."
+compatibility: "Outside Instrument: run scripts with `uv run --project <this folder> python <script>`. PDFs also need the `darkline` command, from https://github.com/anomalyco/darkline/releases."
 ---
 
 # Document to Markdown
 
-Convert local files into Markdown that preserves useful semantic structure for an agent to read and reuse. This is a closed conversion task, so prefer the bundled script unless the output needs custom processing.
+Convert local files into Markdown that keeps the structure an agent reads: headings, lists, tables. Use the bundled script unless the output needs custom processing.
 
 ## Dependencies
 
@@ -24,36 +25,35 @@ The app installs the locked `markitdown` dependency when this skill is loaded. R
 Run `convert.py` with the Markdown file to write as `--output`, not a folder; the script makes the folder:
 
 ```bash
-python <document-to-markdown-skill-path>/scripts/convert.py "$INSTRUMENT_ATTACHMENTS/report.docx" --output report/report.md
+python <document-to-markdown-skill-path>/scripts/convert.py "<path to report.docx>" --output report/report.md
 ```
 
 ## PDFs
 
-A PDF goes through `darkline`, a shell command downloaded the first time it runs. It keeps headings, lists, footnotes and tables as GFM tables, where MarkItDown flattens a table into lines of numbers, and it is many times faster on a long report:
+A PDF goes through `darkline`, a shell command downloaded the first time it runs. It keeps headings, lists, footnotes and tables as GFM tables, where MarkItDown flattens a table into lines of numbers:
 
 ```bash
 mkdir -p report
-darkline export "$INSTRUMENT_ATTACHMENTS/report.pdf" --to md -o report/report.md
+darkline export "<path to report.pdf>" --to md -o report/report.md
 ```
 
-Add `--ocr auto` for a scan or a PDF of photographed pages, `-p 3-9` for part of it, and `--page-markers` to keep where each page starts. A folder named in `-o` must exist first. If `darkline` cannot be downloaded, `convert.py` converts a PDF too, with plainer tables.
+Add `--ocr auto` for a scan or a PDF of photographed pages (Linux has no OCR: `darkline render` the pages and read the images), `-p 3-9` for part of it, and `--page-markers` to keep where each page starts. A folder named in `-o` must exist first. If `darkline` cannot be downloaded, `convert.py` converts a PDF too, with plainer tables.
 
 ## Custom conversion pipeline
 
-Use the library directly when conversion is one step in a larger Python task:
+Use the library directly when conversion is one step in a larger Python task, run as `python convert_report.py "<path to input.docx>"`:
 
 ```python
-import os
+import sys
 from pathlib import Path
 
 from markitdown import MarkItDown
 
-source = Path(os.environ["INSTRUMENT_ATTACHMENTS"], "input.docx")
-result = MarkItDown(enable_plugins=False).convert_local(str(source))
+result = MarkItDown(enable_plugins=False).convert_local(sys.argv[1])
 markdown = result.text_content
 
 # Perform task-specific cleanup or combine it with other content here.
-output = Path("input.md")
+output = Path("report/input.md")
 output.parent.mkdir(parents=True, exist_ok=True)
 output.write_text(markdown, encoding="utf-8")
 ```
@@ -65,7 +65,7 @@ Keep plugins disabled. Use only local files, not URLs or cloud conversion servic
 Before using or delivering the Markdown:
 
 1. Read the output and confirm the expected sections are present.
-2. Compare representative tables, links, lists, and slide or sheet boundaries against the source.
+2. Compare a few tables, links, lists, and slide or sheet boundaries against the source.
 3. Report any content that the converter could not represent cleanly.
 
 ## Script reference

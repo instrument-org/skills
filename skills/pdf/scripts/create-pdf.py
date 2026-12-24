@@ -11,6 +11,8 @@ import sys
 from pathlib import Path
 from xml.sax.saxutils import escape
 
+from _setup import missing
+
 DEFAULT_FRAME_PADDING = 6
 
 # A line that is exactly one Markdown image: ![alt](path) or ![alt](<path>),
@@ -52,9 +54,7 @@ def image_flowable(
             from defusedxml import ElementTree as ET
             from svglib.svglib import svg2rlg
         except ImportError:
-            sys.exit(
-                "svglib or defusedxml is missing; the PDF skill dependencies were not installed"
-            )
+            sys.exit(missing("svglib or defusedxml"))
         try:
             root = ET.parse(path).getroot()
             if root.tag.rsplit("}", 1)[-1] != "svg":
@@ -137,7 +137,7 @@ def main():
         from reportlab.platypus import SimpleDocTemplate
         from reportlab.lib.pagesizes import letter
     except ImportError:
-        sys.exit("reportlab is missing; the PDF skill dependencies were not installed")
+        sys.exit(missing("reportlab"))
 
     if args.input:
         input_path = Path(args.input).resolve()
@@ -163,8 +163,10 @@ def main():
     # the document margins.
     max_image_width = doc.width - 2 * DEFAULT_FRAME_PADDING
     max_image_height = doc.height - 2 * DEFAULT_FRAME_PADDING
+    story = md_to_story(text, image_dirs, max_image_width, max_image_height)
+    Path(args.output).parent.mkdir(parents=True, exist_ok=True)
     doc.build(
-        md_to_story(text, image_dirs, max_image_width, max_image_height),
+        story,
         onFirstPage=set_metadata,
         onLaterPages=set_metadata,
     )

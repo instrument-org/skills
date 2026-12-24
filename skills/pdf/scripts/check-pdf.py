@@ -9,6 +9,11 @@ import json
 import shutil
 import subprocess
 import sys
+import tempfile
+from collections import Counter
+from pathlib import Path
+
+from _setup import missing
 
 # A line's glyphs rise about this share of its font size above the baseline,
 # and fall about this share below it.
@@ -21,6 +26,15 @@ SMALLEST_TYPE = 6.0
 # Running headers and footers sit in this band at the top and bottom of a
 # page and do not count toward where the content starts or ends.
 RUNNING_BAND = 54
+# Pictures count as content too. They are looked for in a small render, in the
+# middle share of the page's width, so a page border or a tinted sheet, which
+# is the same all the way across, does not count. Nor does a sidebar or a rule
+# that carries on down beside the end of the text, or a mark narrower than
+# PICTURE_WIDTH pixels.
+PICTURE_DPI = 36
+PICTURE_WIDTH = 3
+PICTURE_SPAN = (0.2, 0.8)
+PICTURE_CONTRAST = 16
 # A one-page document whose content ends above this share of the page height
 # stops partway down; a last page whose content ends above STRANDED holds a
 # few stranded lines.
@@ -31,7 +45,7 @@ STRANDED = 0.20
 def darkline(*args):
     program = shutil.which("darkline")
     if not program:
-        sys.exit("darkline is not installed yet. Run `darkline --version` in the shell once to install it, then run this again.")
+        sys.exit(missing("darkline"))
     result = subprocess.run([program, *args, "--json", "-q"], capture_output=True, text=True)
     if result.returncode:
         sys.exit((result.stderr or result.stdout).strip() or f"darkline {args[0]} failed")
@@ -84,6 +98,37 @@ def overlaps(lines):
             if gap < ASCENT * lower["size"] + DESCENT * upper["size"]:
                 pairs.append((upper, lower))
     return pairs
+
+
+def picture_bottom(path, number, text_bottom):
+    """How far down the page a picture reaches below the text, as a share of its height, running footer aside; `text_bottom` when there is none."""
+    try:
+        from PIL import Image
+    except ImportError:
+        sys.exit(missing("Pillow"))
+    with tempfile.TemporaryDirectory() as folder:
+        render = Path(folder) / "page.png"
+        darkline("render", path, "-p", str(number), "--dpi", str(PICTURE_DPI), "-o", str(render))
+        with Image.open(render) as image:
+            page = image.convert("L")
+    left, right = (round(share * page.width) for share in PICTURE_SPAN)
+    top = round(text_bottom * page.height) + 2
+    end = page.height - round(RUNNING_BAND * PICTURE_DPI / 72)
+    if top >= end:
+        return text_bottom
+    rows = [page.crop((left, y, right, y + 1)).tobytes() for y in range(top, end)]
+    paper = Counter(b"".join(rows)).most_common(1)[0][0]
+    # Columns still showing the sidebar or rule they held where the text ended.
+    bands = {x for x, value in enumerate(rows[0]) if abs(value - paper) > PICTURE_CONTRAST}
+    bottom = text_bottom
+    for y, row in enumerate(rows, top + 1):
+        beside = [value for x, value in enumerate(row) if x not in bands]
+        drawn = sum(abs(value - paper) > PICTURE_CONTRAST for value in beside)
+        if drawn >= PICTURE_WIDTH and max(beside) - min(beside) > PICTURE_CONTRAST:
+            bottom = y / page.height
+        # After the row is judged, so the blurred last row of a band is not taken for a picture.
+        bands = {x for x in bands if abs(row[x] - rows[0][x]) <= PICTURE_CONTRAST}
+    return bottom
 
 
 def quote(text):
@@ -141,16 +186,21 @@ def check(path, expected_pages=None):
     if smallest and smallest[0] < SMALLEST_TYPE:
         fails.append(f"FAIL tiny-type: page {smallest[1]}: {smallest[0]:.1f}pt, e.g. {quote(smallest[2])} -> nothing a reader needs below {SMALLEST_TYPE:.0f}pt")
 
-    if len(pages) > 1 and 0 < last_bottom < STRANDED:
+    stranded = len(pages) > 1 and 0 < last_bottom < STRANDED
+    stops_early = expected_pages == len(pages) == 1 and 0 < last_bottom < ONE_PAGE_FILL
+    if stranded or stops_early:
+        last_bottom = picture_bottom(path, len(pages), last_bottom)
+
+    if stranded and last_bottom < STRANDED:
         fails.append(
             f"FAIL stranded: page {len(pages)}: content ends {last_bottom:.0%} of the way down -> pull it back onto the page before "
             "or give the last page enough to stand on its own"
         )
 
-    if expected_pages == 1 and len(pages) == 1 and 0 < last_bottom < ONE_PAGE_FILL:
+    if stops_early and last_bottom < ONE_PAGE_FILL:
         fails.append(
             f"FAIL empty-band: page 1: content ends {last_bottom:.0%} of the way down -> a one-page document fills its page: "
-            "larger type, more space between sections, or a layout that uses the width"
+            "larger type, more space between sections, or a layout that uses the width (a letter may end where its words do: check it again without --pages)"
         )
 
     return summary, fails

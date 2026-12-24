@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-SCRIPTS = Path(__file__).parent.parent / "scripts"
+SCRIPTS = Path(__file__).resolve().parent.parent / "scripts"
 
 
 def darkline(*args: str) -> list[dict]:
@@ -27,11 +27,13 @@ def run(
     *args: str,
     input_text: str | None = None,
     cwd: Path | None = None,
+    env: dict[str, str] | None = None,
 ) -> subprocess.CompletedProcess:
     return subprocess.run(
         [sys.executable, str(SCRIPTS / script), *args],
         capture_output=True,
         cwd=cwd,
+        env=env,
         text=True,
     )
 
@@ -60,6 +62,14 @@ class TestCreatePdf:
         metadata = PdfReader(str(out)).metadata
         assert metadata.title == "Quarterly report"
         assert metadata.author == "Instrument"
+
+    def test_creates_the_folder_it_writes_into(self, tmp_path):
+        out = tmp_path / "report" / "final" / "created.pdf"
+
+        result = run("create-pdf.py", "--content", "Hello", "--output", str(out))
+
+        assert result.returncode == 0, result.stderr
+        assert out.exists()
 
     def test_escapes_heading_and_body_text(self, tmp_path):
         pytest.importorskip("reportlab")
@@ -477,3 +487,84 @@ class TestCheckPdf:
         pdf = draw_pdf(tmp_path / "x.pdf", [FULL_PAGE[:20]])
         assert "FAIL empty-band: page 1" in run("check-pdf.py", str(pdf), "--pages", "1").stdout
         assert run("check-pdf.py", str(pdf)).returncode == 0
+
+    @pytest.mark.parametrize("picture_page", [1, 2])
+    def test_a_picture_fills_a_page_as_text_does(self, tmp_path, picture_page):
+        from reportlab.pdfgen import canvas
+
+        path = tmp_path / "picture.pdf"
+        c = canvas.Canvas(str(path), pagesize=(612, 792))
+        for page in range(1, picture_page + 1):
+            c.drawString(72, 700, f"Heading of page {page}")
+            if page == picture_page:
+                c.circle(306, 350, 250, fill=1)
+            c.showPage()
+        c.save()
+
+        result = run("check-pdf.py", str(path), "--pages", str(picture_page))
+
+        assert result.returncode == 0, result.stdout + result.stderr
+
+    def test_a_page_border_does_not_fill_a_page(self, tmp_path):
+        from reportlab.pdfgen import canvas
+
+        path = tmp_path / "bordered.pdf"
+        c = canvas.Canvas(str(path), pagesize=(612, 792))
+        c.setFillColorRGB(0.95, 0.93, 0.88)
+        c.rect(20, 20, 572, 752, fill=1)
+        c.setFillColorRGB(0, 0, 0)
+        c.drawString(72, 700, "Two lines on a tinted sheet")
+        c.save()
+
+        assert "FAIL empty-band: page 1" in run("check-pdf.py", str(path), "--pages", "1").stdout
+
+    # A sidebar or rule that stops at the bottom margin, and one that runs off the page.
+    @pytest.mark.parametrize("bottom", [0, 72])
+    @pytest.mark.parametrize("width", [1, 187])
+    def test_a_sidebar_or_a_rule_does_not_fill_a_page_but_a_picture_beside_it_does(self, tmp_path, width, bottom):
+        from reportlab.pdfgen import canvas
+
+        def check(name, picture):
+            path = tmp_path / name
+            c = canvas.Canvas(str(path), pagesize=(612, 792))
+            c.setFillColorRGB(0.13, 0.2, 0.27)
+            c.rect(187 - width, bottom, width, 792 - bottom, stroke=0, fill=1)
+            c.drawString(230, 700, "Two lines beside it")
+            if picture:
+                c.lines([(230, 120, 540, 120), (230, 120, 230, 600), (230, 140, 540, 580)])
+            c.save()
+            return run("check-pdf.py", str(path), "--pages", "1")
+
+        assert "FAIL empty-band: page 1" in check("blank.pdf", False).stdout
+        chart = check("chart.pdf", True)
+        assert chart.returncode == 0, chart.stdout + chart.stderr
+
+
+class TestMissing:
+    """What a script says when what it needs is not there, word for word."""
+
+    @pytest.fixture
+    def bare(self, tmp_path) -> dict[str, str]:
+        """An environment with no darkline on PATH and no reportlab to import."""
+        hidden = tmp_path / "hidden"
+        hidden.mkdir()
+        (hidden / "reportlab.py").write_text("raise ImportError")
+        env = {k: v for k, v in os.environ.items() if k != "INSTRUMENT_WORK"}
+        return {**env, "PATH": str(hidden), "PYTHONPATH": str(hidden)}
+
+    def test_inside_instrument(self, bare, tmp_path):
+        env = {**bare, "INSTRUMENT_WORK": str(tmp_path)}
+        install = "darkline is not installed yet. Run `darkline --version` in the shell once to install it, then run this again.\n"
+        assert run("check-pdf.py", "x.pdf", env=env).stderr == install
+        assert run("overlay-form.py", "x.pdf", "f.json", "o.pdf", env=env).stderr == install
+        assert (
+            run("create-pdf.py", "--content", "x", "--output", str(tmp_path / "x.pdf"), env=env).stderr
+            == "reportlab is missing; the PDF skill dependencies were not installed\n"
+        )
+
+    def test_outside_instrument(self, bare, tmp_path):
+        assert "https://github.com/anomalyco/darkline/releases" in run("check-pdf.py", "x.pdf", env=bare).stderr
+        assert (
+            f'uv run --project "{SCRIPTS.parent}" python "{SCRIPTS / "create-pdf.py"}"'
+            in run("create-pdf.py", "--content", "x", "--output", str(tmp_path / "x.pdf"), env=bare).stderr
+        )
