@@ -95,3 +95,54 @@ class TestPalette:
 
         assert result.returncode != 0
         assert "Invalid opaque hex color" in result.stderr
+
+
+class TestChartPalette:
+    def test_names_the_pair_a_color_blind_reader_cannot_tell_apart(self):
+        result = run("chart-palette.py", "#D62728", "#2CA02C", "--json")
+
+        assert result.returncode == 1
+        problems = json.loads(result.stdout)["problems"]
+        assert problems == [
+            "#D62728 and #2CA02C: deutan difference is 3.9, needs 7"
+        ]
+
+    def test_names_neighbors_that_merge_in_grayscale(self):
+        colors = ["#0072B2", "#D55E00", "#009E73"]
+        in_order = run("chart-palette.py", *colors, "--json")
+        reordered = run(
+            "chart-palette.py", colors[0], colors[2], colors[1], "--json"
+        )
+
+        assert "#0072B2 and #D55E00: gray difference is 7.1, needs 8" in (
+            json.loads(in_order.stdout)["problems"]
+        )
+        assert "#0072B2 and #D55E00" not in reordered.stdout
+
+    def test_names_a_color_too_close_to_the_background(self):
+        on_white = run("chart-palette.py", "#F0E442")
+        on_black = run("chart-palette.py", "#F0E442", "--background", "#111827")
+
+        assert on_white.returncode == 1
+        assert "contrast with the background is 1.3:1, needs 3:1" in on_white.stdout
+        assert on_black.returncode == 0
+
+    @pytest.mark.parametrize("background", ["#FFFFFF", "#111827"])
+    @pytest.mark.parametrize("color", ["#2563EB", "#C8102E", "#0F766E"])
+    def test_adds_colors_that_pass(self, color, background):
+        result = run(
+            "chart-palette.py",
+            *(color, "--count", "7", "--background", background, "--json"),
+        )
+
+        output = json.loads(result.stdout)
+        assert output["problems"] == []
+        assert result.returncode == 0
+        assert output["colors"][0] == color
+        assert len(set(output["colors"])) == 7
+
+        again = run(
+            "chart-palette.py", *output["colors"], "--background", background
+        )
+        assert again.returncode == 0
+        assert again.stdout.endswith("PASS\n")

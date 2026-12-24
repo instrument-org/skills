@@ -2,6 +2,7 @@
  * Read and decode barcodes or QR codes from an image file
  * @note Supports all common formats automatically: QR Code, DataMatrix, Aztec, Code128, EAN, UPC, PDF417, and more. Pass --formats to restrict detection to specific types.
  */
+import { realpathSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
@@ -46,7 +47,10 @@ export async function readBarcode({
   return capped.map((r) => ({ format: r.format, text: r.text }));
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href
+) {
   const cli = cac("read-barcode");
   cli.usage("<imagePath> [options]");
   cli.option(

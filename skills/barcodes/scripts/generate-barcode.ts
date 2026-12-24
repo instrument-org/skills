@@ -2,9 +2,10 @@
  * Generate a barcode or QR code image from text content
  * @note The image format is always PNG. Use --format to produce any supported barcode type (e.g. QRCode, Code128, DataMatrix, Aztec, EAN13). Defaults to QRCode.
  */
-import { readFile, writeFile } from "node:fs/promises";
+import { realpathSync } from "node:fs";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
-import { relative, resolve } from "node:path";
+import { dirname, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { cac } from "cac";
 import {
@@ -48,11 +49,15 @@ export async function generateBarcode({
   }
   const buffer = Buffer.from(await result.image.arrayBuffer());
   const resolvedOutput = resolve(outputPath);
+  await mkdir(dirname(resolvedOutput), { recursive: true });
   await writeFile(resolvedOutput, buffer);
   return { outputPath: resolvedOutput };
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href
+) {
   const cli = cac("generate-barcode");
   cli.usage("<content> [options]");
   cli.option(

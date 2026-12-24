@@ -2,6 +2,27 @@
 
 Complete command-line usage for the scripts indexed in `SKILL.md`.
 
+## `chart-palette.py` Check chart series colors, or add to them, so they stay distinct in grayscale and to color-blind readers.
+
+```text
+usage: chart-palette.py [-h] [--count COUNT] [--background BACKGROUND]
+                        [--json]
+                        colors [colors ...]
+
+Check chart series colors, or add to them, so they stay distinct in grayscale
+and to color-blind readers.
+
+positional arguments:
+  colors                Series colors in hex, in the order they are drawn
+
+options:
+  -h, --help            show this help message and exit
+  --count COUNT         Add colors until there are this many
+  --background BACKGROUND
+                        Chart background (default: #FFFFFF)
+  --json                Print JSON output
+```
+
 ## `check-contrast.py` Check WCAG contrast for a foreground and opaque background color.
 
 ```text

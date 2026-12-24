@@ -3,6 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
   "dependencies": {
     "cac": "^6.7.14",
     "zxing-wasm": "^3.0.2"

@@ -1,6 +1,9 @@
+import { execFile } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import AdmZip from "adm-zip";
 import { afterEach, describe, expect, it } from "vitest";
 import { createZip } from "../scripts/create-zip.ts";
@@ -312,5 +315,41 @@ describe("zip scripts", () => {
       }),
     ).toThrow(/extraction root is a symbolic link/);
     expect(fs.existsSync(path.join(outsideDir, "pwned.txt"))).toBe(false);
+  });
+
+  it("creates the folder of the archive and of an extraction", () => {
+    const sourceDir = makeTempDir();
+    tempDirs.push(sourceDir);
+    const file = path.join(sourceDir, "test.txt");
+    fs.writeFileSync(file, "content");
+    const zipPath = path.join(sourceDir, "new", "job", "archive.zip");
+    const extractDir = path.join(sourceDir, "other", "job", "extracted");
+
+    createZip({ inputPaths: [file], outputPath: zipPath });
+    extractZip({ inputPath: zipPath, outputDir: extractDir });
+    expect(fs.readFileSync(path.join(extractDir, "test.txt"), "utf8")).toBe(
+      "content",
+    );
+  });
+
+  it("runs every script through a symlinked skill folder", async () => {
+    const sourceDir = makeTempDir();
+    tempDirs.push(sourceDir);
+    const link = path.join(sourceDir, "zip");
+    fs.symlinkSync(
+      fileURLToPath(new URL("..", import.meta.url)),
+      link,
+      "junction",
+    );
+    const scripts = fs.readdirSync(path.join(link, "scripts"));
+    expect(scripts).toHaveLength(3);
+    const outputs = await Promise.all(
+      scripts.map(async (name) => {
+        const script = path.join(link, "scripts", name);
+        const run = promisify(execFile);
+        return (await run(process.execPath, [script, "--help"])).stdout;
+      }),
+    );
+    for (const stdout of outputs) expect(stdout).toContain("Usage:");
   });
 });

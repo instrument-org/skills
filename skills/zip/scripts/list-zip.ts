@@ -1,6 +1,7 @@
 /**
  * List entries in a ZIP archive with sizes
  */
+import { realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { cac } from "cac";
@@ -25,7 +26,10 @@ export function listZip({ inputPath }: { inputPath: string }): ZipEntryInfo[] {
   }));
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href
+) {
   const cli = cac("list-zip");
   cli.usage("<zipfile>");
   cli.help();

@@ -2,7 +2,7 @@
  * Extract all files from a ZIP archive
  * @note If --output is not specified, files are extracted into a directory named after the zip file (without the .zip extension) in the same location as the archive.
  */
-import { lstatSync } from "node:fs";
+import { lstatSync, realpathSync } from "node:fs";
 import {
   basename,
   dirname,
@@ -84,7 +84,10 @@ export function extractZip({
   };
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href
+) {
   const cli = cac("extract-zip");
   cli.usage("<zipfile> [--output <dir>]");
   cli.option("--output <dir>", "Output directory for extracted files");

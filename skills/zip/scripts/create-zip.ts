@@ -1,8 +1,14 @@
 /**
  * Create a ZIP archive from files or directories
  */
-import { existsSync, lstatSync, writeFileSync } from "node:fs";
-import { basename, resolve } from "node:path";
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  realpathSync,
+  writeFileSync,
+} from "node:fs";
+import { basename, dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { cac } from "cac";
 import AdmZip from "adm-zip";
@@ -34,6 +40,7 @@ export function createZip({
     }
   }
 
+  mkdirSync(dirname(resolvedOutput), { recursive: true });
   writeFileSync(resolvedOutput, zip.toBuffer(), {
     flag: overwrite ? "w" : "wx",
   });
@@ -45,7 +52,10 @@ export function createZip({
   };
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href
+) {
   const cli = cac("create-zip");
   cli.usage("--output <path> <input...>");
   cli.option("--output <path>", "Output ZIP file path");

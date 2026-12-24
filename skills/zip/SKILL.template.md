@@ -1,6 +1,7 @@
 ---
 name: zip
 description: "Create, extract, and list zip archives (.zip)."
+compatibility: "Outside Instrument: Node 22.18 or newer, and `npm install --omit=dev` in this skill's folder before its scripts run. The `7z` command needs 7-Zip."
 ---
 
 # Zip
@@ -9,29 +10,25 @@ Use the bundled scripts for ordinary archive creation, listing, and extraction. 
 
 ## Choose an approach
 
-| Need                                           | Approach                         |
-| ---------------------------------------------- | -------------------------------- |
-| Create, list, or fully extract a normal ZIP    | Use the matching bundled script  |
-| Control each member's path inside the archive  | Write a Python `zipfile` recipe  |
-| Read or extract selected members               | Write a Python `zipfile` recipe  |
-| Add, replace, or remove members                | Rebuild to a new archive         |
-| Inspect `.numbers` or another ZIP-based format | Read members without mutating it |
+| Need                                           | Approach                                                |
+| ---------------------------------------------- | ------------------------------------------------------- |
+| Create, list, or fully extract a normal ZIP    | Use the matching bundled script                         |
+| Control each member's path inside the archive  | Write a Python `zipfile` recipe                         |
+| Read or extract selected members               | Write a Python `zipfile` recipe                         |
+| Add, replace, or remove members                | Rebuild to a new archive                                |
+| Inspect `.numbers` or another ZIP-based format | Read members without mutating it                        |
+| A `.7z`, `.rar`, or password-protected archive | `7z x <archive> -o<folder>`, `-p<password>` when locked |
 
 ## Recipe: create an archive with exact member paths
 
+Save this as `<job>/pack.py`, then run `python <job>/pack.py <job>/package.zip "<path to report.csv>" "<path to readme.txt>"`. The recipes below take the archive's path the same way.
+
 ```python
-import os
-from pathlib import Path
+import sys
 from zipfile import ZIP_DEFLATED, ZipFile
 
-output = Path("package.zip")
-output.parent.mkdir(parents=True, exist_ok=True)
-
-attachments = Path(os.environ["INSTRUMENT_ATTACHMENTS"])
-members = {
-    attachments / "report.csv": "data/report.csv",
-    attachments / "readme.txt": "README.txt",
-}
+output, report, readme = sys.argv[1:]
+members = {report: "data/report.csv", readme: "README.txt"}
 
 with ZipFile(output, "x", compression=ZIP_DEFLATED) as archive:
     for source, archive_name in members.items():
@@ -43,10 +40,10 @@ Mode `"x"` refuses to overwrite an existing deliverable. Use a new output path w
 ## Recipe: inspect or read members without extracting
 
 ```python
-import os
+import sys
 from zipfile import ZipFile
 
-with ZipFile(os.path.join(os.environ["INSTRUMENT_ATTACHMENTS"], "archive.zip")) as archive:
+with ZipFile(sys.argv[1]) as archive:
     for member in archive.infolist():
         print(member.filename, member.file_size, member.compress_size)
 
@@ -61,15 +58,16 @@ This is the safest starting point for ZIP-based document bundles. Their internal
 Archive member names are untrusted paths. Validate them before extraction, including backslashes that become separators on Windows.
 
 ```python
-import os
+import sys
 from pathlib import Path, PurePosixPath
 from zipfile import ZipFile
 
-destination = Path("extracted").resolve()
+# "<path to archive.zip>" <job>/extracted
+destination = Path(sys.argv[2]).resolve()
 destination.mkdir(parents=True, exist_ok=False)
 wanted = {"data/report.csv", "manifest.json"}
 
-with ZipFile(os.path.join(os.environ["INSTRUMENT_ATTACHMENTS"], "archive.zip")) as archive:
+with ZipFile(sys.argv[1]) as archive:
     for member in archive.infolist():
         name = member.filename.replace("\\", "/")
         path = PurePosixPath(name)

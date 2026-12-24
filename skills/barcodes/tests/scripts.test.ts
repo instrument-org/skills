@@ -1,6 +1,9 @@
+import { execFile } from "node:child_process";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { beforeAll, describe, expect, it } from "vitest";
 import { readBarcodes } from "zxing-wasm/reader";
 import { writeBarcode } from "zxing-wasm/writer";
@@ -170,5 +173,31 @@ describe("readBarcode", () => {
     });
     expect(results[0].position.topLeft.x).toBeGreaterThanOrEqual(0);
     expect(results[0].position.bottomRight.y).toBeGreaterThan(0);
+  });
+});
+
+describe("the command line", () => {
+  it("runs through a symlinked skill folder and creates the output's folder", async () => {
+    const run = promisify(execFile);
+    const folder = await fs.mkdtemp(path.join(os.tmpdir(), "barcodes-"));
+    const link = path.join(folder, "barcodes");
+    await fs.symlink(
+      fileURLToPath(new URL("..", import.meta.url)),
+      link,
+      "junction",
+    );
+    const outputPath = path.join(folder, "new", "job", "code.png");
+
+    await run(process.execPath, [
+      path.join(link, "scripts/generate-barcode.ts"),
+      "https://example.com",
+      "--output",
+      outputPath,
+    ]);
+    const { stdout } = await run(process.execPath, [
+      path.join(link, "scripts/read-barcode.ts"),
+      outputPath,
+    ]);
+    expect(stdout).toBe("QRCode: https://example.com\n");
   });
 });

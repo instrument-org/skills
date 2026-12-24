@@ -1,6 +1,7 @@
 ---
 name: barcodes
 description: "Read and generate barcodes and QR codes. Use when an image may hold a code to decode, or the user wants a printable code."
+compatibility: "Outside Instrument: Node 22.18 or newer, and `npm install --omit=dev` in this skill's folder before its scripts run."
 ---
 
 # Barcodes
@@ -24,10 +25,10 @@ Common formats include `QRCode`, `Code128`, `Code39`, `DataMatrix`, `Aztec`, `PD
 
 ### Generate vector and raster versions
 
-Save this as `<job>/generate.ts` in your work folder, then run `node <job>/generate.ts`.
+Save this as `<job>/generate.ts` in your work folder, then run `node <job>/generate.ts <job>/check-in`, naming the outputs without an extension.
 
 ```ts
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { prepareZXingModule, writeBarcode } from "zxing-wasm/writer";
 
@@ -39,8 +40,8 @@ await prepareZXingModule({
   fireImmediately: true,
   overrides: { wasmBinary: (await readFile(wasm)).buffer },
 });
-await mkdir("output", { recursive: true });
 
+const output = process.argv[2];
 const payload = "https://example.com/check-in";
 const result = await writeBarcode(payload, {
   addQuietZones: true,
@@ -54,8 +55,8 @@ if (result.error || !result.image || !result.svg) {
 }
 
 await Promise.all([
-  writeFile("check-in.svg", result.svg),
-  writeFile("check-in.png", Buffer.from(await result.image.arrayBuffer())),
+  writeFile(`${output}.svg`, result.svg),
+  writeFile(`${output}.png`, Buffer.from(await result.image.arrayBuffer())),
 ]);
 ```
 
@@ -63,10 +64,10 @@ SVG is preferable for print and document composition. Keep the PNG for visual in
 
 ### Decode every code with positions
 
-Save this as `<job>/read.ts` in your work folder and run it the same way.
+Save this as `<job>/read.ts` in your work folder, then run `node <job>/read.ts "<path to codes.png>" <job>/barcodes.json`.
 
 ```ts
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { prepareZXingModule, readBarcodes } from "zxing-wasm/reader";
 
@@ -78,10 +79,9 @@ await prepareZXingModule({
   fireImmediately: true,
   overrides: { wasmBinary: (await readFile(wasm)).buffer },
 });
-await mkdir("output", { recursive: true });
 
-const bytes = await readFile(`${process.env.INSTRUMENT_ATTACHMENTS}/codes.png`);
-const results = await readBarcodes(bytes, {
+const [source, output] = process.argv.slice(2);
+const results = await readBarcodes(await readFile(source), {
   maxNumberOfSymbols: 0,
   returnErrors: true,
   tryDenoise: true,
@@ -101,7 +101,7 @@ const report = results.map((result) => ({
   valid: result.isValid,
 }));
 
-await writeFile("barcodes.json", JSON.stringify(report, null, 2));
+await writeFile(output, JSON.stringify(report, null, 2));
 ```
 
 Restrict `formats` when the expected type is known. It reduces false positives and can make difficult scans faster.
