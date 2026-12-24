@@ -1,6 +1,6 @@
 ---
 name: spreadsheet
-description: "Read, create, edit, and analyze spreadsheets and data files: Excel (.xlsx), Numbers, CSV, TSV, and Parquet."
+description: "For any job on a spreadsheet or data file, new or sent by the person: Excel (.xlsx), Numbers, CSV, TSV, Parquet. Load it first, before opening or building the file: new budgets and trackers, a figure changed with the rest kept, totals worked out again."
 compatibility: "Outside Instrument: run scripts with `uv run --project <this folder> python <script>`. Only the Apple Numbers and .xls bridge needs Node 22.18 or newer and `npm install --omit=dev --allow-remote=all` in this folder (npm 12 refuses its SheetJS package without the flag). The `office` command is Instrument's own; LibreOffice's `soffice` converts and recalculates too."
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: pdf
-description: "Read, create, and edit PDF files (.pdf): design new documents in HTML printed by the browser; read, OCR, export to Markdown with tables, fill forms, redact, merge, split, stamp and edit text with the darkline command."
+description: "For any job on a PDF (.pdf), new or sent by the person: read, OCR, fill in, redact, merge, split, stamp, edit, design. Load it first, before opening or building the file."
 compatibility: "Outside Instrument: run scripts with `uv run --project <this folder> python <script>`. Needs the `darkline` command, from https://github.com/anomalyco/darkline/releases, and `agent-browser` to print HTML."
 ---
 

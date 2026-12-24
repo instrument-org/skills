@@ -1,6 +1,6 @@
 ---
 name: docx
-description: "Read, create, and edit Word documents (.docx), including filling templates, tracked changes (redlines), and comments."
+description: "For any job on a Word document (.docx), new or sent by the person, with templates, tracked changes (redlines) and comments. Load it first, before opening or building the file."
 compatibility: "Outside Instrument: run scripts with `uv run --project <this folder> python <script>`. Looking at a document's pages also needs a network connection and, on PATH, agent-browser (npm) and darkline (https://github.com/anomalyco/darkline/releases). The `office` command is Instrument's own; LibreOffice's `soffice` does the same jobs."
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: document-to-markdown
-description: "Convert PDF, Word, PowerPoint, Excel, and data files to Markdown for reading, search, or summarizing, not for final formatted output."
+description: "For any PDF, Word, PowerPoint, Excel or data file wanted as Markdown, to keep, search or summarize, not for final formatted output. Load it first, before opening the file."
 compatibility: "Outside Instrument: run scripts with `uv run --project <this folder> python <script>`. PDFs also need the `darkline` command, from https://github.com/anomalyco/darkline/releases."
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: powerpoint
-description: "Read, create, and edit PowerPoint presentations (.pptx), including decks built from templates."
+description: "For any job on a PowerPoint deck (.pptx), new, from a template, or sent by the person. Load it first, before opening or building the file."
 compatibility: "Outside Instrument: run scripts with `uv run --project <this folder> python <script>`. Drawing slides needs a network connection, agent-browser (open the page by its full file:// address) and darkline from https://github.com/anomalyco/darkline/releases on PATH. Where a step names `office`, install LibreOffice and use scripts/soffice.py."
 ---
 
