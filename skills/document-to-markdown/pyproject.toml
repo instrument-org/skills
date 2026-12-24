@@ -1,7 +1,8 @@
 [project]
 name = "skill-document-to-markdown"
 version = "0.0.0"
-requires-python = ">=3.11"
+# onnxruntime 1.20.1, the newest magika allows on Windows, has no build for 3.14.
+requires-python = ">=3.11,<3.14"
 dependencies = ["markitdown[docx,outlook,pdf,pptx,xls,xlsx]"]
 
 [tool.uv]
