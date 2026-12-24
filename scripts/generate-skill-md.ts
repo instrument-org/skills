@@ -186,7 +186,7 @@ async function getPythonDocstring(
   scriptPath: string,
 ): Promise<string | undefined> {
   const pyCode =
-    'import ast,sys;t=ast.parse(open(sys.argv[1]).read());doc=ast.get_docstring(t);print(doc.splitlines()[0] if doc else "")';
+    'import ast,sys;t=ast.parse(open(sys.argv[1],encoding="utf-8").read());doc=ast.get_docstring(t);print(doc.splitlines()[0] if doc else "")';
   const [command, ...commandArgs] = getPythonCommand(
     dirname(dirname(scriptPath)),
   );
@@ -288,6 +288,8 @@ async function getScriptDocumentation(skillPath: string) {
     .filter(
       (entry) =>
         entry.isFile() &&
+        // A module the scripts share, not one an agent runs.
+        !entry.name.startsWith("_") &&
         (entry.name.endsWith(".ts") || entry.name.endsWith(".py")),
     )
     .map((entry) => entry.name)
