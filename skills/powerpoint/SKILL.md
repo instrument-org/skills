@@ -67,6 +67,7 @@ slide.notes_slide.notes_text_frame.text = "Discuss expansion of the pilot."
 
 - Slots: `TEXT_1`, `TEXT_2` (muted), `BACKGROUND_1`, `BACKGROUND_2` (cards; set their text to `TEXT_1`, since a shape's own text starts light), `ACCENT_1` to `ACCENT_6`.
 - Move or resize a frame for every slide on `prs.slide_master` or the layout, not slide by slide.
+- In a light deck the Title Slide and Section Header layouts have a dark background, in the text color. Their placeholders are light already; anything else you put there takes `BACKGROUND_1`.
 - Delete a placeholder you leave empty; PowerPoint shows "Click to add text" in it.
 
 ## Add a native chart

@@ -129,6 +129,25 @@ class TestCreate:
         # No empty body placeholder, which PowerPoint would show as a prompt.
         assert [shape.name for shape in second.placeholders] == ["Title 1"]
 
+    @pytest.mark.parametrize(("text", "background", "reversed_openers"), [("1F2A44", "FFFFFF", True), ("F5F5F5", "111827", False)])
+    def test_opens_a_light_deck_on_a_dark_slide(self, tmp_path, text, background, reversed_openers):
+        from pptx import Presentation
+
+        out = tmp_path / "start.pptx"
+        look = ["--fonts", "Georgia", "Arial", "--text", text, "--background", background, "--accents", "0F766E"]
+        result = run("create.py", "--output", str(out), *look)
+        assert result.returncode == 0, result.stderr
+        assert ("takes BACKGROUND_1" in result.stdout) == reversed_openers
+        assert run("validate.py", str(out)).returncode == 0
+        for layout in Presentation(out).slide_layouts:
+            fill = layout.element.find("{*}cSld/{*}bg/{*}bgPr/{*}solidFill/{*}schemeClr")
+            assert (fill is not None) == (reversed_openers and layout.name in {"Title Slide", "Section Header"}), layout.name
+            if fill is None:
+                continue
+            assert fill.get("val") == "tx1"
+            slots = [s.element.find(".//{*}lvl1pPr/{*}defRPr/{*}solidFill/{*}schemeClr").get("val") for s in layout.placeholders if s.placeholder_format.idx < 10]
+            assert slots == ["bg1", "bg2"]
+
     def test_fits_every_layout_to_a_wide_slide(self, tmp_path):
         from pptx import Presentation
         from pptx.util import Inches

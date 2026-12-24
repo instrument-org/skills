@@ -164,7 +164,27 @@ def set_theme(prs, fonts: list[str], text: str, background: str, muted: str, sur
         color.set("val", "tx2")
         color.remove(tint)
 
+    if not dark:
+        reverse_openers(prs)
+
     part.blob = etree.tostring(theme, xml_declaration=True, encoding="UTF-8", standalone=True)
+
+
+def reverse_openers(prs):
+    """Give the title and section layouts of a light deck a background in the text color, with light text."""
+    from pptx.oxml import parse_xml
+    from pptx.oxml.ns import nsdecls, qn
+
+    for layout in (prs.slide_layouts[0], prs.slide_layouts[2]):
+        layout.background.fill.solid()
+        layout.background.fill._xPr.find(qn("a:solidFill")).append(parse_xml(f'<a:schemeClr {nsdecls("a")} val="tx1"/>'))
+        for shape in layout.placeholders:
+            slot = "bg1" if shape.placeholder_format.idx == 0 else "bg2"
+            for run in shape.element.find(".//{*}lstStyle").iter(qn("a:defRPr")):
+                for fill in run.findall(qn("a:solidFill")):
+                    run.remove(fill)
+                line = run.find(qn("a:ln"))
+                run.insert(0 if line is None else 1, parse_xml(f'<a:solidFill {nsdecls("a")}><a:schemeClr val="{slot}"/></a:solidFill>'))
 
 
 def add_slide(prs, slide_def: dict):
@@ -285,6 +305,8 @@ def main():
     print(f"Created: {args.output} ({len(slides_def)} slides)")
     if not slides_def:
         print(describe_layouts(prs))
+        if brightness(args.background) >= brightness(args.text):
+            print("Title Slide and Section Header have a dark background: anything added there beside their placeholders takes BACKGROUND_1.")
 
 
 if __name__ == "__main__":
