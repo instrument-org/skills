@@ -3,7 +3,8 @@
 // the path. A script that compares its own address with the one it was started
 // by, and gets that wrong, prints nothing and exits 0, which reads as success.
 // One in a `scripts` folder must also exit 0, since one missing a package says
-// so and exits 1.
+// so and exits 1. Python starts with `-I`, as agents often run it, which leaves
+// a script's own folder off the import path.
 
 import { execFile } from "node:child_process";
 import {
@@ -74,7 +75,10 @@ async function starting(script: string): Promise<[string, string[]]> {
   if (extname(script) !== ".py") return [process.execPath, [path]];
   const skill = join(root, "linked skills", skillOf(script));
   if (!existsSync(join(skill, "uv.lock"))) {
-    return ["uv", ["run", "--no-project", "--python", PYTHON, "python", path]];
+    return [
+      "uv",
+      ["run", "--no-project", "--python", PYTHON, "python", "-I", path],
+    ];
   }
   // In the copy, since the skill's own environment is the one its tests may be
   // running in.
@@ -83,7 +87,7 @@ async function starting(script: string): Promise<[string, string[]]> {
     run("uv", ["sync", "--locked", "--python", PYTHON, "--project", skill]);
   environments.set(skill, environment);
   await environment;
-  return ["uv", ["run", "--no-sync", "--project", skill, "python", path]];
+  return ["uv", ["run", "--no-sync", "--project", skill, "python", "-I", path]];
 }
 
 describe.concurrent("a skill's script says something", () => {

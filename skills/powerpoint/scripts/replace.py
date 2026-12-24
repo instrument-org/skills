@@ -23,6 +23,7 @@ import json
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _paths import same_file
 from _setup import missing
 from _text import text_frames

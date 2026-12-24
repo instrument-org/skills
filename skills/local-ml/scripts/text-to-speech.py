@@ -25,6 +25,8 @@ import tempfile
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 # ONNX Runtime sends usage data to Microsoft by default, and reads this once,
 # when it is first imported.
 os.environ.setdefault("ORT_DISABLE_TELEMETRY", "1")

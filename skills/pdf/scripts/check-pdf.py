@@ -13,6 +13,7 @@ import tempfile
 from collections import Counter
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _setup import missing
 
 # A line's glyphs rise about this share of its font size above the baseline,

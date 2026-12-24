@@ -11,6 +11,7 @@ import json
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _setup import missing
 
 # Printed in place of the pages when the preview is printed before they are

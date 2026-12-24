@@ -25,6 +25,7 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _setup import missing
 
 SLIDE_WIDTH = 12192000  # 13.333 in

@@ -6,8 +6,9 @@ import importlib
 import json
 import math
 import sys
+from pathlib import Path
 
-
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 contrast = importlib.import_module("check-contrast")
 shades = importlib.import_module("generate-palette")
 

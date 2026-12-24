@@ -7,7 +7,9 @@ First run downloads the model (~90-400 MB depending on model).
 import argparse
 import json
 import sys
+from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _setup import missing
 
 

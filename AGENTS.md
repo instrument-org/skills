@@ -63,7 +63,7 @@ A site guide is a skill in `sites/<name>/` for using one website well in the in-
 
 - A script makes the folder it writes into, and never writes over its input unless given `--overwrite`. An edit that finds nothing to change saves nothing, says what it looked for, and exits 1.
 - A Node script that runs only when started directly compares real paths, `import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href`, since installers link a skill's folder into place. One that other scripts import checks `existsSync(process.argv[1])` first: a script piped to Node has the path `-`, which `realpathSync` throws on.
-- A module the scripts share starts with `_` (`_setup.py`), which keeps it out of the generated index and reference.
+- A module the scripts share starts with `_` (`_setup.py`), which keeps it out of the generated index and reference. A Python script that imports a file beside it runs `sys.path.insert(0, str(Path(__file__).resolve().parent))` first, since agents often start Python with `-I`, which leaves the script's folder off the import path.
 - Open text files with `encoding="utf-8"`; Windows reads them in another encoding otherwise. `check:python` catches the calls ruff can recognize, not one on an untyped variable.
 - What a missing package or program prints inside Instrument (`INSTRUMENT_WORK` is set) names the app's way to get it, and elsewhere a command that works there.
 - What a skill needs outside Instrument goes in its `compatibility` field, which the app's agent never sees, and not in its body.

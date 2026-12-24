@@ -5,6 +5,7 @@ import argparse
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _setup import missing, numbers_bridge
 
 INPUT_FORMATS = ".csv, .tsv, .xlsx, .xlsm, or .parquet"
