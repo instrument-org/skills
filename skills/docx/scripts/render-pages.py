@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Render the pages of a printed preview.py page to PNG images, refusing a print taken before the document was laid out, and failing when a page's body text runs past its bottom margin."""
+"""Render the PDF printed from a preview.py page to one PNG per page.
+
+Refuses a print taken before the document was laid out, and fails when a page's
+body text runs past its bottom margin.
+"""
 
 import argparse
 import json
@@ -9,14 +13,16 @@ import subprocess
 import sys
 import tempfile
 
+from _setup import missing
+
 OVERFLOW = "FAIL overflow:"
 
 
 def darkline(*args):
     program = shutil.which("darkline")
     if not program:
-        sys.exit("darkline is not installed yet. Run `darkline --version` in the shell once to install it, then run this again.")
-    result = subprocess.run([program, *args, "--json", "-q"], capture_output=True, text=True)
+        sys.exit(missing("darkline"))
+    result = subprocess.run([program, *args, "--json", "-q"], capture_output=True, encoding="utf-8")
     if result.returncode:
         sys.exit((result.stderr or result.stdout).strip() or f"darkline {args[0]} failed")
     return [json.loads(line) for line in result.stdout.splitlines() if line.strip()]

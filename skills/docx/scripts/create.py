@@ -9,13 +9,15 @@ JSON format: list of block objects with 'type' and 'text' (and optional 'level' 
 
 Examples:
   python scripts/create.py --input doc.md --output report.docx
-  python scripts/create.py --content "# Hello\n\nWorld" --output hello.docx
+  python scripts/create.py --content "# Hello" --output hello.docx
 """
 
 import argparse
 import json
 import re
 import sys
+
+from _output import output_path
 
 
 def add_inline(paragraph, text: str):
@@ -34,7 +36,8 @@ def add_inline(paragraph, text: str):
 
 
 def add_markdown(doc, text: str):
-    from docx.shared import Pt
+    from compose import add_numbered
+
     lines = text.splitlines()
     i = 0
     while i < len(lines):
@@ -60,10 +63,9 @@ def add_markdown(doc, text: str):
             i += 1
             continue
         # Numbered list
-        if re.match(r"^\d+\.\s+", line):
-            clean = re.sub(r"^\d+\.\s+", "", line)
-            paragraph = doc.add_paragraph(style="List Number")
-            add_inline(paragraph, clean)
+        m = re.match(r"^(\d+)\.\s+(.*)", line)
+        if m:
+            add_inline(add_numbered(doc, start=int(m.group(1))), m.group(2))
             i += 1
             continue
         # Empty line
@@ -77,6 +79,8 @@ def add_markdown(doc, text: str):
 
 
 def add_blocks(doc, blocks: list):
+    from compose import add_numbered
+
     for block in blocks:
         block_type = block.get("type", "paragraph")
         text = block.get("text", "")
@@ -85,7 +89,7 @@ def add_blocks(doc, blocks: list):
         elif block_type == "bullet":
             doc.add_paragraph(text, style="List Bullet")
         elif block_type == "numbered":
-            doc.add_paragraph(text, style="List Number")
+            add_numbered(doc, text)
         else:
             doc.add_paragraph(text)
 
@@ -97,16 +101,18 @@ def main():
     parser.add_argument("--input", help="Input Markdown or JSON file")
     parser.add_argument("--title", help="Document title (metadata)")
     parser.add_argument("--author", help="Document author (metadata)")
+    parser.add_argument("--typeface", default="Arial", help="Typeface (default: Arial)")
+    parser.add_argument("--accent", default="000000", metavar="RRGGBB", help="Heading color (default: 000000)")
     args = parser.parse_args()
 
-    try:
-        from docx import Document
-    except ImportError:
-        sys.exit(
-            "python-docx is unavailable. Reload this skill to retry dependency setup."
-        )
+    from compose import new_document
 
-    doc = Document()
+    try:
+        doc = new_document(
+            heading=args.typeface, text=args.typeface, accent=args.accent, size=10.5, line=1.2, margin=1
+        )
+    except ValueError as error:
+        sys.exit(f"--accent: {error}")
 
     if args.input:
         with open(args.input, encoding="utf-8") as f:
@@ -125,7 +131,7 @@ def main():
     if args.author:
         doc.core_properties.author = args.author
 
-    doc.save(args.output)
+    doc.save(output_path(args.output))
     print(f"Created: {args.output}")
 
 

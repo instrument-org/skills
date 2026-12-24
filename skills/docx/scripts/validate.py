@@ -14,7 +14,7 @@ original without a <w:ins>/<w:del> recording it fails the check.
 
 Examples:
   python scripts/validate.py report.docx
-  python scripts/validate.py redlined.docx --original contract.docx --author "Claude"
+  python scripts/validate.py redlined.docx --original contract.docx --author "<who the edits are from>"
   python scripts/validate.py report.docx --json
 """
 
@@ -26,9 +26,14 @@ import sys
 import zipfile
 from pathlib import Path, PurePosixPath
 
-from lxml import etree
-
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _setup import missing  # noqa: E402
+
+try:
+    from lxml import etree
+except ImportError:
+    sys.exit(missing("lxml"))
+
 from redline import REVISION_TAGS, paragraph_texts, resolve  # noqa: E402
 
 SCHEMAS = Path(__file__).resolve().parent.parent / "schemas"

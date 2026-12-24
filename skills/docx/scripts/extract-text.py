@@ -5,6 +5,8 @@ import argparse
 import json
 import sys
 
+from _setup import missing
+
 
 def main():
     parser = argparse.ArgumentParser(description="Extract text from a .docx file")
@@ -18,9 +20,7 @@ def main():
     try:
         from docx import Document
     except ImportError:
-        sys.exit(
-            "python-docx is unavailable. Reload this skill to retry dependency setup."
-        )
+        sys.exit(missing("python-docx"))
 
     doc = Document(args.input)
 

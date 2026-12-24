@@ -19,6 +19,9 @@ import re
 import sys
 import zipfile
 
+from _output import output_path
+from _setup import missing
+
 
 def list_placeholders(docx_path: str):
     with zipfile.ZipFile(docx_path) as zf:
@@ -29,6 +32,22 @@ def list_placeholders(docx_path: str):
             print(f"{{{{ {name} }}}}")
     else:
         print("No {{ variable }} expressions found in this template.")
+
+
+def template_variables(tpl, env) -> set[str]:
+    """The names the template asks for, in every part of the document docxtpl fills."""
+    from jinja2 import meta
+
+    names = tpl.get_undeclared_template_variables(env)  # the body, headers and footers
+    doc = tpl.get_docx()
+    properties = ("author", "comments", "identifier", "language", "subject", "title")
+    sources = [getattr(doc.core_properties, name) for name in properties]
+    sources += [
+        tpl.patch_xml(part.blob.decode("utf-8"))
+        for part in doc.part.package.iter_parts()
+        if part.content_type.endswith(".footnotes+xml")
+    ]
+    return names.union(*(meta.find_undeclared_variables(env.parse(source)) for source in sources))
 
 
 def main():
@@ -47,6 +66,7 @@ def main():
         action="store_true",
         help="Print all {{ variable }} names found in the template and exit",
     )
+    parser.add_argument("--overwrite", action="store_true", help="Allow the output to replace the template")
     args = parser.parse_args()
 
     if args.list_placeholders:
@@ -68,21 +88,29 @@ def main():
         from docxtpl import DocxTemplate
         from jinja2.sandbox import ImmutableSandboxedEnvironment
     except ImportError:
-        sys.exit(
-            "docxtpl is unavailable. Reload this skill to retry dependency setup."
-        )
+        sys.exit(missing("docxtpl"))
 
     tpl = DocxTemplate(args.input)
+    env = ImmutableSandboxedEnvironment(autoescape=True)
+    names = template_variables(tpl, env)
+    if names.isdisjoint(context):
+        sys.exit(
+            f"Nothing was saved: the template uses {', '.join(sorted(names)) or 'no variables'}, "
+            f"and the values given are {', '.join(sorted(context)) or 'none'}."
+        )
+    absent = sorted(names - context.keys())
+    if absent:
+        print(f"No value given for: {', '.join(absent)}")
     # A template is untrusted input: the default Jinja environment lets an
     # expression reach Python internals and run commands, so render in the
     # sandbox, which only reads the values passed in.
     tpl.render(
         context,
-        jinja_env=ImmutableSandboxedEnvironment(autoescape=True),
+        jinja_env=env,
         autoescape=True,
     )
-    tpl.save(args.output)
-    print(f"Rendered {len(context)} variable(s) -> {args.output}")
+    tpl.save(output_path(args.output, args.input, args.overwrite))
+    print(f"Rendered {len(names & context.keys())} variable(s) -> {args.output}")
 
 
 if __name__ == "__main__":

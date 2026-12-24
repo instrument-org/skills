@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write an HTML page that lays out a Word document page by page, for the agent's browser to open, print and look at.
+"""Write an HTML page that lays out a Word document page by page, to print from the browser.
 
 The page lays the document out with the same renderer Instrument uses to show a Word file to the person, loaded from a CDN, so it needs a network connection. Each page prints on its own sheet at the document's page size. When pagination has settled, the page sets `document.body.dataset.ready` to the page count; on failure it sets `document.body.dataset.error`. A page whose body text runs past its bottom margin, which Word would move to the next page, gets a `FAIL overflow` line printed onto it and listed in `document.body.dataset.overflow`.
 """
@@ -10,6 +10,8 @@ import html
 import json
 import sys
 from pathlib import Path
+
+from _setup import missing
 
 # Printed in place of the pages when the preview is printed before they are
 # laid out, and refused by render-pages.py, so an early print cannot pass as
@@ -22,7 +24,7 @@ OVERFLOW = "FAIL overflow:"
 
 # The renderer and the version Instrument itself ships, so the preview lays
 # out what the person will see when they open the document there.
-RENDERER = "@extend-ai/react-docx@0.15.0"
+RENDERER = "@extend-ai/react-docx@0.15.5"
 REACT = "19.2.0"
 EMU_PER_PIXEL = 9525
 
@@ -34,7 +36,7 @@ PAGE = """<!doctype html>
 <style>
   @page { size: __W__px __H__px; margin: 0; }
   html, body { margin: 0; background: #fff; }
-  [data-docx-page-wrapper] { break-after: page; }
+  [data-docx-page-wrapper] + [data-docx-page-wrapper] { break-before: page; }
   @media print {
     body:not([data-ready]) > * { display: none !important; }
     body:not([data-ready])::before { content: "__EARLY__"; display: block; padding: 48px; font: 28px sans-serif; }
@@ -148,7 +150,7 @@ def main():
     try:
         from docx import Document
     except ImportError:
-        sys.exit("python-docx is unavailable. Reload this skill to retry dependency setup.")
+        sys.exit(missing("python-docx"))
 
     source = Path(args.input)
     if not source.is_file():

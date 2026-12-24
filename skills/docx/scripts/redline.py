@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Make tracked changes (redlines) in an existing Word document: replace, delete, or insert text as revisions Word shows and can accept or reject.
+"""Make tracked changes (redlines) in an existing Word document: replace, delete or insert text.
 
 Import it to redline with python-docx directly:
 
-  import sys; sys.path.insert(0, "<docx-skill-path>/scripts")
+  import sys; sys.path.insert(0, sys.argv[1])  # this scripts folder, given on the command line
   from redline import Redline, view_text
-  rl = Redline(doc, author="Claude")
+  rl = Redline(doc, author="<who the edits are from>")
   rl.replace(paragraph, "thirty (30) days", "forty-five (45) days")
   rl.delete_paragraph(paragraph)
   rl.insert_paragraph_after(paragraph, "New clause text.")
@@ -14,7 +14,7 @@ Import it to redline with python-docx directly:
 
 Or apply a list of edits from JSON:
 
-  python scripts/redline.py contract.docx --author "Claude" --edits edits.json --output redlined.docx
+  python scripts/redline.py contract.docx --author "<who the edits are from>" --edits edits.json --output redlined.docx
   python scripts/redline.py redlined.docx --show accept
 
 edits.json is a list of objects, applied in order to every paragraph in the
@@ -35,13 +35,16 @@ import sys
 from copy import deepcopy
 from datetime import datetime, timezone
 
+from _output import output_path
+from _setup import missing
+
 try:
     from docx.oxml import OxmlElement
     from docx.oxml.ns import qn
     from docx.text.paragraph import Paragraph
     from docx.text.run import Run
 except ImportError:  # pragma: no cover
-    sys.exit("python-docx is unavailable. Reload this skill to retry dependency setup.")
+    sys.exit(missing("python-docx"))
 
 REVISION_TAGS = {qn(f"w:{t}") for t in ("ins", "del", "moveFrom", "moveTo")}
 # Run content that Run.text round-trips; a run holding anything else is not split.
@@ -365,9 +368,10 @@ def apply_edits(doc, edits, author: str) -> list[str]:
 def main():
     parser = argparse.ArgumentParser(description="Make tracked changes in a Word document")
     parser.add_argument("input", help="Input .docx file")
-    parser.add_argument("--author", help="Name the revisions are recorded under")
+    parser.add_argument("--author", help="Name Word shows on every revision")
     parser.add_argument("--edits", help="JSON file with a list of edits")
     parser.add_argument("--output", help="Output .docx path (required with --edits)")
+    parser.add_argument("--overwrite", action="store_true", help="Allow --output to replace the input")
     parser.add_argument("--show", choices=["accept", "reject"],
                         help="Print the body text with all tracked changes accepted or rejected, and exit")
     args = parser.parse_args()
@@ -389,7 +393,7 @@ def main():
     if problems:
         print("\n".join(f"FAIL {p}" for p in problems))
         sys.exit("Nothing was saved.")
-    doc.save(args.output)
+    doc.save(output_path(args.output, args.input, args.overwrite))
     print(f"Saved: {args.output}")
 
 

@@ -2,14 +2,16 @@
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
+from lxml import etree
 
-SCRIPTS = Path(__file__).parent.parent / "scripts"
+SCRIPTS = Path(__file__).resolve().parent.parent / "scripts"
 
 
 def run(script: str, *args: str) -> subprocess.CompletedProcess:
@@ -99,51 +101,270 @@ class TestCreate:
         assert out.exists()
 
 
-class TestLibraryRecipe:
-    def test_creates_a_styled_document(self, tmp_path):
+    def test_counts_each_numbered_list_from_the_number_it_was_given(self, tmp_path):
+        from docx import Document
+
+        out = tmp_path / "lists.docx"
+        text = "1. a\n\n2. b\n\n# Next\n\n1. c\n2. d\n\nAn aside.\n\n3. e"
+        assert run("create.py", "--content", text, "--output", str(out)).returncode == 0
+        assert numbers(Document(str(out))) == {"a": 1, "b": 2, "c": 1, "d": 2, "e": 3}
+        assert run("validate.py", str(out)).stdout.startswith("OK ")
+
+        blocks = tmp_path / "lists.json"
+        items = [("numbered", "a"), ("numbered", "b"), ("paragraph", "x"), ("numbered", "c")]
+        blocks.write_text(json.dumps([{"type": kind, "text": item} for kind, item in items]), encoding="utf-8")
+        assert run("create.py", "--input", str(blocks), "--output", str(out)).returncode == 0
+        assert numbers(Document(str(out))) == {"a": 1, "b": 2, "c": 1}
+
+    def test_takes_a_color_with_or_without_its_hash_and_names_one_it_cannot_read(self, tmp_path):
+        from docx import Document
+
+        out = tmp_path / "color.docx"
+        assert run("create.py", "--content", "# A", "--accent", "#1f4e79", "--output", str(out)).returncode == 0
+        doc = Document(str(out))
+        assert str(doc.styles["Heading 1"].font.color.rgb) == "1F4E79"
+        assert "#" not in etree.tostring(doc.styles["Report Table"].element.xpath("w:tblStylePr")[0]).decode()
+        refused = run("create.py", "--content", "# A", "--accent", "navy", "--output", str(out))
+        assert refused.returncode == 1
+        assert refused.stderr.strip() == "--accent: 'navy' is not a color here: give six hex digits, such as 1F4E79"
+
+
+def numbers(doc) -> dict[str, int]:
+    """The number Word shows beside each numbered item, by its text."""
+    numbering = doc.part.numbering_part.element
+    counts: dict[int, int] = {}
+    shown = {}
+    for paragraph in doc.paragraphs:
+        if paragraph.style.name == "List Number":
+            num_id = paragraph._p.pPr.numPr.numId.val
+            (start,) = numbering.num_having_numId(num_id).xpath("./w:lvlOverride/w:startOverride/@w:val")
+            counts[num_id] = shown[paragraph.text] = counts.get(num_id, int(start) - 1) + 1
+    return shown
+
+
+def recipe(contains: str) -> str:
+    """The Python recipe in SKILL.md that holds `contains`."""
+    text = (SCRIPTS.parent / "SKILL.md").read_text(encoding="utf-8")
+    (code,) = [block for block in re.findall(r"```python\n(.*?)```", text, re.S) if contains in block]
+    return code
+
+
+@pytest.fixture(scope="module")
+def report(tmp_path_factory) -> Path:
+    """What the styled document recipe makes, with its choices filled in."""
+    folder = tmp_path_factory.mktemp("recipe")
+    code = recipe("new_document(")
+    for choice, value in {
+        'heading="<typeface>"': 'heading="Verdana"',
+        'text="<typeface>"': 'text="Arial"',
+        "<RRGGBB>": "7A2E1F",
+        "<points>": "10",
+        "<spacing>": "1.2",
+        "<inches>": "1",
+        "<who it is from>": "Operations",
+        "<job>": "review",
+    }.items():
+        assert choice in code
+        code = code.replace(choice, value)
+    (folder / "build.py").write_text(code, encoding="utf-8")
+    result = subprocess.run(
+        [sys.executable, "build.py", str(SCRIPTS)], capture_output=True, text=True, cwd=folder
+    )
+    assert result.returncode == 0, result.stderr
+    return folder / "review" / "quarterly-review.docx"
+
+
+@pytest.fixture
+def new_document():
+    """compose.new_document with every choice made, any of them replaced by name."""
+    choices = {"heading": "Georgia", "text": "Arial", "accent": "1F4E79", "size": 10, "line": 1.1, "margin": 1}
+    return lambda **changed: load_script("compose").new_document(**choices | changed)
+
+
+class TestStyledDocument:
+    def test_is_a_valid_document(self, report):
+        assert run("validate.py", str(report)).stdout.startswith("OK ")
+
+    def test_sets_every_style_it_uses_without_theme_fonts_or_colors(self, report):
+        from docx import Document
+        from docx.oxml.ns import qn
+
+        doc = Document(str(report))
+        for name, font in {
+            "Normal": "Arial", "Title": "Verdana", "Subtitle": "Arial", "Heading 1": "Verdana",
+            "Heading 9": "Verdana", "List Bullet": "Arial", "Footer": "Arial", "Table Figure": "Arial",
+        }.items():
+            style = doc.styles[name]
+            fonts = style.element.rPr.find(qn("w:rFonts"))
+            assert dict(fonts.attrib) == {qn("w:ascii"): font, qn("w:hAnsi"): font}, name
+            assert "theme" not in etree.tostring(style.element.rPr).decode().split(">", 1)[1], name
+        assert str(doc.styles["Heading 1"].font.color.rgb) == "7A2E1F"
+
+    def test_table_repeats_its_header_and_aligns_figures_right_without_a_grid(self, report):
         from docx import Document
         from docx.enum.text import WD_ALIGN_PARAGRAPH
-        from docx.shared import Inches, Pt, RGBColor
+        from docx.oxml.ns import qn
 
-        output = tmp_path / "quarterly-review.docx"
+        (table,) = Document(str(report)).tables
+        assert table.style.name == "Report Table"
+        borders = table.style.element.find(qn("w:tblPr")).find(qn("w:tblBorders"))
+        assert [etree.QName(b).localname for b in borders] == ["bottom", "insideH"]
+        assert [bool(row._tr.xpath("./w:trPr/w:tblHeader")) for row in table.rows] == [True, False, False]
+        sides = [cell.paragraphs[0].style.paragraph_format.alignment for cell in table.rows[1].cells]
+        assert sides == [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT]
+
+    def test_footer_numbers_its_pages(self, report):
+        from docx import Document
+
+        footer = Document(str(report)).sections[0].footer.paragraphs[0]
+        assert footer._p.xpath("./w:fldSimple/@w:instr") == ["PAGE"]
+
+    def test_says_nothing_of_the_template_it_started_from(self, report):
+        import zipfile
+        from datetime import datetime, timezone
+
+        from docx import Document
+
+        properties = Document(str(report)).core_properties
+        assert (properties.author, properties.comments) == ("Operations", "")
+        assert (datetime.now(timezone.utc) - properties.created).days == 0
+        # Its page count of 1 is what Instrument's viewer shows for NUMPAGES.
+        assert "docProps/app.xml" not in zipfile.ZipFile(report).namelist()
+
+    def test_no_paragraph_style_keeps_a_theme_font_or_color(self, report):
+        from docx import Document
+        from docx.enum.style import WD_STYLE_TYPE
+
+        doc = Document(str(report))
+        styles = [style for style in doc.styles if style.type == WD_STYLE_TYPE.PARAGRAPH]
+        themed = [s.name for s in styles if s.element.xpath(".//@*[contains(local-name(), 'heme')]")]
+        assert themed == ["Quote"]  # its theme color is the text's black
+        assert doc.styles["Intense Quote"].element.xpath("w:pPr/w:pBdr/w:bottom/@w:color") == ["7A2E1F"]
+
+    def test_margin_sets_all_four_sides(self, new_document):
+        section = new_document(margin=0.8).sections[0]
+        sides = (section.top_margin, section.bottom_margin, section.left_margin, section.right_margin)
+        assert [side.inches for side in sides] == [0.8] * 4
+
+    def test_set_style_changes_only_what_it_is_given(self, new_document):
+        doc = new_document()
+        set_style = load_script("compose").set_style
+        font = doc.styles["Heading 1"].font
+        set_style(doc, "Heading 1", size=20)
+        assert (font.name, font.size.pt, str(font.color.rgb), font.bold) == ("Georgia", 20, "1F4E79", True)
+        set_style(doc, "Heading 1", font="Verdana", color="#444444", bold=False)
+        assert (font.name, font.size.pt, str(font.color.rgb), font.bold) == ("Verdana", 20, "444444", False)
+
+    def test_set_style_replaces_the_theme_font_and_color_of_someone_elses_document(self):
+        from docx import Document
+
         doc = Document()
-        section = doc.sections[0]
-        section.top_margin = Inches(0.7)
-        section.bottom_margin = Inches(0.7)
-        section.left_margin = Inches(0.8)
-        section.right_margin = Inches(0.8)
-        doc.styles["Normal"].font.name = "Aptos"
-        doc.styles["Normal"].font.size = Pt(10.5)
+        style = load_script("compose").set_style(doc, "Heading 1", font="Verdana", color="444444")
+        assert not style.element.xpath("w:rPr/w:rFonts/@w:asciiTheme | w:rPr/w:rFonts/@w:hAnsiTheme | w:rPr/w:color/@w:themeColor")
 
-        title = doc.add_heading("Quarterly Review", level=0)
-        title.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        table = doc.add_table(rows=1, cols=3)
-        table.style = "Table Grid"
-        for cell, label in zip(
-            table.rows[0].cells,
-            ["Metric", "Current", "Target"],
-            strict=True,
-        ):
-            cell.text = label
-            for run in cell.paragraphs[0].runs:
-                run.bold = True
-                run.font.color.rgb = RGBColor(31, 78, 121)
-        cells = table.add_row().cells
-        for cell, value in zip(cells, ["Retention", "94%", "92%"], strict=True):
-            cell.text = value
-        section.footer.paragraphs[0].text = "Confidential"
-        doc.core_properties.title = "Quarterly Review"
-        doc.save(output)
+    def test_table_columns_stand_apart(self, new_document):
+        margins = new_document().styles["Report Table"].element.xpath("w:tblPr/w:tblCellMar/*")
+        assert [etree.QName(side).localname for side in margins] == ["top", "left", "bottom", "right"]
 
-        check = Document(output)
-        assert check.core_properties.title == "Quarterly Review"
-        assert check.paragraphs[0].text == "Quarterly Review"
-        assert check.paragraphs[0].alignment == WD_ALIGN_PARAGRAPH.CENTER
-        assert check.styles["Normal"].font.name == "Aptos"
-        assert check.tables[0].cell(1, 1).text == "94%"
-        header_run = check.tables[0].cell(0, 0).paragraphs[0].runs[0]
-        assert header_run.font.color.rgb == RGBColor(31, 78, 121)
-        assert check.sections[0].footer.paragraphs[0].text == "Confidential"
+    def test_add_table_says_what_to_use_in_a_document_it_has_no_styles_for(self):
+        from docx import Document
+
+        with pytest.raises(ValueError, match="use doc.add_table with a table style the document has"):
+            load_script("compose").add_table(Document(), [("A", "B")], [1, 1])
+
+    def test_refuses_a_table_wider_than_the_text(self):
+        compose = load_script("compose")
+        doc = compose.new_document(heading="Arial", text="Arial", accent="000000", size=10, line=1, margin=1)
+        with pytest.raises(ValueError, match="the columns total 7.00 in and the text is 6.50 in wide"):
+            compose.add_table(doc, [("A", "B")], widths=[3.5, 3.5])
+
+
+class TestSaving:
+    """What every script that writes a document does with its output path."""
+
+    def commands(self, source: Path, folder: Path) -> dict[str, list[str]]:
+        edits = folder / "edits.json"
+        edits.write_text(json.dumps([{"find": "CLIENT_NAME", "replace": "Acme"}]), encoding="utf-8")
+        return {
+            "create.py": ["--content", "Hello"],
+            "edit.py": [str(source), "--find", "Dear", "--replace", "Hello"],
+            "fill-template.py": [str(source), "--values", '{"DATE": "today"}'],
+            "redline.py": [str(source), "--author", "Reviewer", "--edits", str(edits)],
+        }
+
+    @pytest.mark.parametrize("script", ["create.py", "edit.py", "fill-template.py", "redline.py"])
+    def test_creates_the_output_folder(self, script, template_docx, tmp_path):
+        out = tmp_path / "job" / "deeper" / "out.docx"
+        args = self.commands(template_docx, tmp_path)[script]
+        where = [str(out)] if script == "fill-template.py" else ["--output", str(out)]
+        result = run(script, *args[:1], *where, *args[1:]) if script == "fill-template.py" else run(script, *args, *where)
+        assert result.returncode == 0, result.stderr
+        assert out.exists()
+
+    @pytest.mark.parametrize("script", ["edit.py", "fill-template.py", "redline.py"])
+    def test_saves_over_its_input_only_when_told_to(self, script, template_docx, tmp_path):
+        source = tmp_path / "original.docx"
+        shutil.copy(template_docx, source)
+        before = source.read_bytes()
+        args = self.commands(source, tmp_path)[script]
+        where = [str(source)] if script == "fill-template.py" else ["--output", str(source)]
+        command = [*args[:1], *where, *args[1:]] if script == "fill-template.py" else [*args, *where]
+
+        refused = run(script, *command)
+        assert refused.returncode == 1
+        assert "--output" in refused.stderr and "--overwrite" in refused.stderr
+        assert source.read_bytes() == before
+
+        assert run(script, *command, "--overwrite").returncode == 0
+        assert source.read_bytes() != before
+
+    def test_saves_again_over_an_earlier_output(self, sample_docx, tmp_path):
+        out = tmp_path / "out.docx"
+        for text in ("One", "Two"):
+            assert run("edit.py", str(sample_docx), "--append", text, "--output", str(out)).returncode == 0
+
+
+class TestMissingPackages:
+    @pytest.mark.parametrize("inside", [True, False])
+    @pytest.mark.parametrize(
+        ("script", "args", "package"),
+        [
+            ("compose.py", [], "python-docx"),
+            ("create.py", ["--content", "Hi", "--output", "o.docx"], "python-docx"),
+            ("edit.py", ["a.docx", "--append", "x", "--output", "o.docx"], "python-docx"),
+            ("extract-text.py", ["a.docx"], "python-docx"),
+            ("fill-template.py", ["a.docx", "o.docx", "--values", "{}"], "docxtpl"),
+            ("preview.py", ["a.docx"], "python-docx"),
+            ("redline.py", ["a.docx"], "python-docx"),
+            ("validate.py", ["a.docx"], "lxml"),
+        ],
+    )
+    def test_says_what_to_run(self, inside, script, args, package):
+        env = {key: value for key, value in os.environ.items() if key != "INSTRUMENT_WORK"}
+        if inside:
+            env["INSTRUMENT_WORK"] = "work"
+        # -S leaves out site-packages, so no package is found.
+        result = subprocess.run(
+            [sys.executable, "-S", str(SCRIPTS / script), *args], capture_output=True, text=True, env=env
+        )
+        assert result.returncode == 1
+        assert result.stderr.strip() == (
+            f"{package} is unavailable. Reload this skill to retry dependency setup."
+            if inside
+            else f"{package} is not installed here. Run the script in this skill's environment: "
+            f'uv run --project "{SCRIPTS.parent}" python "{SCRIPTS / script}" ...'
+        )
+
+    @pytest.mark.parametrize(("inside", "says"), [(True, "Run `darkline --version`"), (False, "/darkline/releases")])
+    def test_says_how_to_get_darkline(self, inside, says, tmp_path):
+        env = {**os.environ, "PATH": str(tmp_path), "INSTRUMENT_WORK": "work"}
+        if not inside:
+            del env["INSTRUMENT_WORK"]
+        result = subprocess.run(
+            [sys.executable, str(SCRIPTS / "render-pages.py"), "a.pdf"], capture_output=True, text=True, env=env
+        )
+        assert result.returncode == 1
+        assert says in result.stderr
 
 
 class TestFillTemplate:
@@ -181,6 +402,33 @@ class TestFillTemplate:
         assert "Q4 Report" in text
         assert "Acme" in text
         assert "{{" not in text
+
+    def test_names_what_it_had_no_value_for_and_refuses_values_that_match_nothing(self, template_docx, tmp_path):
+        out = tmp_path / "out.docx"
+        filled = run("fill-template.py", str(template_docx), str(out), "--values", '{"DATE": "today", "extra": 1}')
+        assert filled.returncode == 0
+        assert filled.stdout.splitlines() == [
+            "No value given for: CLIENT_NAME, REPORT_TITLE",
+            f"Rendered 1 variable(s) -> {out}",
+        ]
+        out.unlink()
+        refused = run("fill-template.py", str(template_docx), str(out), "--values", '{"client": "Acme"}')
+        assert refused.returncode == 1
+        assert refused.stderr.strip() == (
+            "Nothing was saved: the template uses CLIENT_NAME, DATE, REPORT_TITLE, and the values given are client."
+        )
+        assert not out.exists()
+
+    def test_fills_a_template_whose_only_variable_is_in_its_properties(self, tmp_path):
+        from docx import Document
+
+        template, out = tmp_path / "template.docx", tmp_path / "out.docx"
+        doc = Document()
+        doc.core_properties.title = "{{ client }}"
+        doc.save(str(template))
+        result = run("fill-template.py", str(template), str(out), "--values", '{"client": "Acme"}')
+        assert result.returncode == 0, result.stderr
+        assert Document(str(out)).core_properties.title == "Acme"
 
     def test_escapes_xml_sensitive_values(self, template_docx, tmp_path):
         from docx import Document
@@ -225,7 +473,7 @@ class TestFillTemplate:
             str(template),
             str(tmp_path / "out.docx"),
             "--values",
-            "{}",
+            '{"cycler": "x"}',
         )
 
         assert not marker.exists()
@@ -274,6 +522,44 @@ class TestFillTemplate:
 
 
 class TestEdit:
+    def test_the_recipe_runs_as_written(self, sample_docx, tmp_path):
+        from docx import Document
+
+        script = tmp_path / "edit.py"
+        script.write_text(recipe('add_heading("Appendix"').replace("<job>", "job"), encoding="utf-8")
+        result = subprocess.run(
+            [sys.executable, str(script), str(sample_docx)], capture_output=True, text=True, cwd=tmp_path
+        )
+        assert result.returncode == 0, result.stderr
+        assert Document(str(tmp_path / "job" / "report.docx")).paragraphs[-1].text == "Appendix"
+
+    def test_find_replace_keeps_what_shares_a_run_with_the_text(self, tmp_path):
+        from docx import Document
+        from docx.enum.text import WD_BREAK
+        from PIL import Image
+
+        picture, source, out = tmp_path / "logo.png", tmp_path / "source.docx", tmp_path / "out.docx"
+        Image.new("RGB", (4, 4)).save(picture)
+        doc = Document()
+        for paragraph in (doc.sections[0].header.paragraphs[0], doc.add_paragraph()):
+            run_ = paragraph.add_run("Acme\tLtd")
+            run_.add_picture(str(picture))
+            run_.add_break(WD_BREAK.PAGE)
+            run_.add_text(" and Acme")
+        doc.save(str(source))
+        result = run("edit.py", str(source), "--find", "Acme", "--replace", "Zed\tCo", "--output", str(out))
+        assert result.stdout.splitlines()[0] == "Replaced: 4"
+        edited = Document(str(out))
+        for paragraph in (edited.sections[0].header.paragraphs[0], edited.paragraphs[0]):
+            assert paragraph.text == "Zed\tCo\tLtd and Zed\tCo"
+            assert [etree.QName(part).localname for part in paragraph.runs[0]._r] == [
+                "t", "tab", "t", "tab", "t", "drawing", "br", "t", "tab", "t",
+            ]
+
+    def test_reports_no_replacements_when_it_saves_nothing(self, sample_docx):
+        result = run("edit.py", str(sample_docx), "--find", "first", "--replace", "1st")
+        assert (result.returncode, result.stdout) == (1, "")
+
     def test_appends_paragraph(self, sample_docx, tmp_path):
         pytest.importorskip("docx")
         out = tmp_path / "edited.docx"
@@ -320,6 +606,37 @@ class TestEdit:
         assert replaced.text == "Final Version"
         assert replaced.runs[0].bold
 
+    def test_find_that_matches_nothing_saves_nothing(self, sample_docx, tmp_path):
+        out = tmp_path / "job" / "out.docx"
+        result = run(
+            "edit.py", str(sample_docx), "--find", "no such text", "--replace", "x", "--append", "y", "--output", str(out)
+        )
+        assert result.returncode == 1
+        assert "Nothing was saved: no match for 'no such text'." in result.stderr
+        assert not out.parent.exists()
+
+    def test_find_replace_reaches_headers_footers_and_merged_cells_once(self, tmp_path):
+        from docx import Document
+
+        source, out = tmp_path / "source.docx", tmp_path / "out.docx"
+        doc = Document()
+        doc.sections[0].header.paragraphs[0].text = "Acme"
+        doc.sections[0].footer.paragraphs[0].text = "Acme"
+        table = doc.add_table(rows=1, cols=2)
+        table.cell(0, 0).merge(table.cell(0, 1)).text = "Acme"
+        doc.save(str(source))
+        result = run("edit.py", str(source), "--find", "Acme", "--replace", "Acme Corp", "--output", str(out))
+        assert result.stdout.splitlines()[0] == "Replaced: 3"
+        edited = Document(str(out))
+        assert edited.sections[0].header.paragraphs[0].text == "Acme Corp"
+        assert edited.sections[0].footer.paragraphs[0].text == "Acme Corp"
+        assert edited.tables[0].cell(0, 0).text == "Acme Corp"
+
+    def test_refuses_to_run_with_nothing_to_do(self, sample_docx, tmp_path):
+        result = run("edit.py", str(sample_docx), "--output", str(tmp_path / "out.docx"))
+        assert result.returncode == 2
+        assert "nothing to do" in result.stderr
+
     def test_find_replace_requires_a_complete_pair(self, tmp_path):
         result = run("edit.py", str(tmp_path / "missing.docx"), "--find", "Draft")
 
@@ -343,7 +660,7 @@ class TestPreview:
         assert json.loads(result.stdout) == {"preview": str(out), "pageSize": [816, 1056]}
         page = out.read_text()
         assert "@page { size: 816px 1056px; margin: 0; }" in page
-        assert "@extend-ai/react-docx@0.15.0" in page
+        assert "@extend-ai/react-docx@0.15.5" in page
 
 
 def darkline_pdf(path: Path, pages: int, texts: list[tuple[int, str, str, str]] = ()) -> None:
@@ -414,6 +731,27 @@ def contract_docx(tmp_path) -> Path:
 
 
 class TestRedline:
+    def test_the_recipe_signs_changes_with_the_name_given(self, contract_docx, tmp_path):
+        from docx import Document
+        from docx.oxml.ns import qn
+
+        script = tmp_path / "redline_contract.py"
+        script.write_text(recipe("rl = Redline(doc").replace("<job>", "redline"), encoding="utf-8")
+        result = subprocess.run(
+            [sys.executable, str(script), str(SCRIPTS), str(contract_docx), "Dana Ruiz"],
+            capture_output=True, text=True, cwd=tmp_path,
+        )
+        assert result.returncode == 0, result.stderr
+        out = tmp_path / "redline" / "contract-redlined.docx"
+        body = Document(str(out)).element.body
+        assert {el.get(qn("w:author")) for el in body.iter() if el.tag in (qn("w:ins"), qn("w:del"))} == {"Dana Ruiz"}
+        checked = run("validate.py", str(out), "--original", str(contract_docx), "--author", "Dana Ruiz")
+        assert checked.stdout.startswith("OK ")
+
+    def test_no_file_names_an_author_for_the_agent(self):
+        files = [*SCRIPTS.glob("*.py"), SCRIPTS.parent / "SKILL.md", SCRIPTS.parent / "reference.md"]
+        assert [f.name for f in files if "Claude" in f.read_text(encoding="utf-8")] == []
+
     def test_accepted_and_rejected_views_read_right_after_reopening(self, contract_docx, tmp_path):
         from docx import Document
 
