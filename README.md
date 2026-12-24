@@ -64,7 +64,6 @@ Install any of them the same way: `npx skills add instrument-org/skills --skill 
 | [powerpoint](skills/powerpoint)                     | Reads, creates and edits PowerPoint decks, including decks built from templates            |
 | [spreadsheet](skills/spreadsheet)                   | Reads, creates, edits and analyzes Excel, Numbers, CSV, TSV and Parquet files              |
 | [document-to-markdown](skills/document-to-markdown) | Converts PDF, Word, PowerPoint, Excel and data files to Markdown for reading and search    |
-| [markdown](skills/markdown)                         | Converts HTML pages and fragments to Markdown                                              |
 
 ### Media and files
 
