@@ -19,7 +19,6 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
 import path from "node:path";
 import { setTimeout } from "node:timers/promises";
 
@@ -108,8 +107,10 @@ async function ensureBinary(): Promise<string> {
 
   // Extract to a scratch dir and move the binary into place as the last step, so
   // a killed download never leaves a half-written binary that the cache check
-  // above would treat as good.
-  const extractDir = mkdtempSync(path.join(tmpdir(), "typos-download-"));
+  // above would treat as good. It sits beside the binary's folder because a
+  // rename can't cross from the system's temp folder to a repo on another disk.
+  mkdirSync(CACHE_DIR, { recursive: true });
+  const extractDir = mkdtempSync(path.join(CACHE_DIR, "download-"));
   try {
     const archivePath = path.join(extractDir, asset);
     writeFileSync(archivePath, archive);

@@ -36,6 +36,7 @@ const config: KnipConfig = {
   ignoreBinaries: [
     "actionlint", // Used by scripts/check-actions.ts
     "uv",
+    "uvx",
     "python3",
     "powershell.exe",
   ],

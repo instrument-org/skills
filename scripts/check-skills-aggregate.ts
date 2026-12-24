@@ -26,23 +26,10 @@ const HOST_RE = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/;
  * host names separated by spaces (the Agent Skills spec's `metadata` maps
  * strings to strings).
  */
-function siteGuideHosts(content: string): string[] | undefined {
-  const end = content.indexOf("\n---", 3);
-  if (!content.startsWith("---") || end === -1) return undefined;
-  const lines = content.slice(4, end).split("\n");
-  const start = lines.findIndex((line) => /^metadata:\s*$/.test(line));
-  if (start === -1) return undefined;
-  for (const line of lines.slice(start + 1)) {
-    if (!/^\s/.test(line)) break;
-    const match = /^\s+hosts:\s*(.*)$/.exec(line);
-    if (match) {
-      return (match[1] ?? "")
-        .replace(/^["']|["']$/g, "")
-        .split(/\s+/)
-        .filter(Boolean);
-    }
-  }
-  return undefined;
+function siteGuideHosts(content: string): string[] {
+  const read = parseFrontmatter(content);
+  const hosts = "error" in read ? undefined : read.frontmatter.metadata?.hosts;
+  return typeof hosts === "string" ? hosts.split(/\s+/).filter(Boolean) : [];
 }
 
 async function checkSites(failures: SkillFailure[]): Promise<number> {
@@ -65,10 +52,10 @@ async function checkSites(failures: SkillFailure[]): Promise<number> {
       // checkSkill has said so.
     }
     const hosts = siteGuideHosts(content);
-    if (hosts === undefined || hosts.length === 0) {
+    if (hosts.length === 0) {
       errors.push('Missing "metadata.hosts" naming the hosts the guide covers');
     }
-    for (const host of hosts ?? []) {
+    for (const host of hosts) {
       if (!HOST_RE.test(host)) {
         errors.push(`"${host}" in metadata.hosts is not a bare host name`);
         continue;
@@ -122,19 +109,19 @@ async function main() {
       continue;
     }
 
-    const fm = parseFrontmatter(content);
-    if (!fm?.name) continue;
+    const read = parseFrontmatter(content);
+    // checkSkill says what is wrong with one that can't be read.
+    const name = "error" in read ? undefined : read.frontmatter.name;
+    if (!name) continue;
 
-    const existing = namesSeen.get(fm.name);
+    const existing = namesSeen.get(name);
     if (existing) {
       failures.push({
         skill: folder,
-        errors: [
-          `Duplicate skill name "${fm.name}" (also used by "${existing}")`,
-        ],
+        errors: [`Duplicate skill name "${name}" (also used by "${existing}")`],
       });
     } else {
-      namesSeen.set(fm.name, folder);
+      namesSeen.set(name, folder);
     }
   }
 

@@ -68,7 +68,9 @@ describe("addSnapshots", () => {
     expect(Object.values(store.sheets)).toEqual([SHEET]);
     const hash = Object.keys(store.sheets)[0] ?? "";
     const pages = JSON.stringify(store.pages);
-    expect(pages.split(`<style data-sheet=\\"${hash}\\"></style>`)).toHaveLength(3);
+    expect(
+      pages.split(`<style data-sheet=\\"${hash}\\"></style>`),
+    ).toHaveLength(3);
     expect(pages.split("<style>.small{}</style>")).toHaveLength(3);
   });
 
@@ -126,7 +128,9 @@ describe("writeInto", () => {
   it("refuses a page without the shell's last block", () => {
     expect(() =>
       writeInto("<html><body></body></html>", store, ""),
-    ).toThrowErrorMatchingInlineSnapshot(`[Error: no shell block at the end of the page's body; is it a wireframe page from new.mjs?]`);
+    ).toThrowErrorMatchingInlineSnapshot(
+      `[Error: no shell block at the end of the page's body; is it a wireframe page from new.mjs?]`,
+    );
   });
 });
 

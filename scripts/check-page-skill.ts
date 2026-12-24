@@ -43,7 +43,10 @@ const filesUnder = (dir: string): string[] =>
 function checkSkillShape(dir: string, errors: string[]) {
   const name = relative(REPO_ROOT, dir);
   const skillMd = readFileSync(join(dir, "SKILL.md"), "utf-8");
-  const description = parseFrontmatter(skillMd)?.description ?? "";
+  const read = parseFrontmatter(skillMd);
+  if ("error" in read) errors.push(`${name}: ${read.error}`);
+  const description =
+    "error" in read ? "" : (read.frontmatter.description ?? "");
   if (description.length > DESCRIPTION_MAX_LENGTH) {
     errors.push(
       `${name}: description is ${description.length} characters (max ${DESCRIPTION_MAX_LENGTH})`,

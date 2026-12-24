@@ -82,7 +82,36 @@ Install any of them the same way: `npx skills add instrument-org/skills --skill 
 
 ## Using a skill outside Instrument
 
-A skill's scripts run from its own folder. TypeScript skills list their packages in `package.json`, and Python skills in `pyproject.toml` with a committed `uv.lock`, so `uv run --project <skill>` gives a script what it needs. Instrument provides Node.js and Python itself; elsewhere, install Node.js and [uv](https://docs.astral.sh/uv/).
+`npx skills add` copies a skill's files and installs none of its packages; these commands do. `<skill>` is the folder it made, such as `.claude/skills/pdf`. Adding the skill again empties that folder, packages included.
+
+**Python skills** (color, docx, document-to-markdown, local-ml, pdf, powerpoint, spreadsheet) need [uv](https://docs.astral.sh/uv/), which downloads Python and the locked packages the first time. Your own Python runs in the same environment with the same command.
+
+```bash
+uv run --project <skill> python <skill>/scripts/<script>.py --help
+```
+
+Each of local-ml's features is an extra, named in its `pyproject.toml`: `uv run --project <skill> --extra upscale python <skill>/scripts/upscale-image.py photo.jpg`. On a Mac they need Apple silicon and macOS 14 or newer.
+
+**TypeScript skills** (barcodes, sharp-images, zip, and spreadsheet for Numbers files) need [Node.js](https://nodejs.org) 22.18 or newer. For spreadsheet, npm 12 also needs `--allow-remote=all`, since SheetJS publishes its package on its own site.
+
+```bash
+npm install --omit=dev --prefix <skill>
+node <skill>/scripts/<script>.ts --help
+```
+
+guide-page, instrument-page, open-in-instrument and wireframe need Node.js and nothing installed.
+
+**Programs** that Instrument provides as commands, and some skills call:
+
+- `darkline` reads, draws and edits PDFs, for pdf, for PDFs in document-to-markdown, and to look at pages in docx and powerpoint. Put the file for your computer from its [releases](https://github.com/anomalyco/darkline/releases) in a folder on your `PATH`. On an Apple silicon Mac:
+
+  ```bash
+  mkdir -p ~/.local/bin && curl -fsSL https://github.com/anomalyco/darkline/releases/download/v1.1.1/darkline-1.1.1-darwin-arm64.tar.gz | tar -xz -C ~/.local/bin darkline
+  ```
+
+- `agent-browser` opens and prints pages. It takes a page on your computer by its full `file://` address: `npm install -g agent-browser && agent-browser install`.
+- `office` is Instrument's own, over [LibreOffice](https://www.libreoffice.org/download/). With LibreOffice installed, `soffice --headless --convert-to pdf --outdir <folder> <file>` does the converting, to `docx`, `xlsx` or `pptx` as well.
+- `ffmpeg` and `yt-dlp`, for media, come from [FFmpeg](https://ffmpeg.org/download.html) and [yt-dlp](https://github.com/yt-dlp/yt-dlp#installation).
 
 ## Contributing
 

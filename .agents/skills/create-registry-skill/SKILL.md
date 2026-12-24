@@ -40,7 +40,7 @@ Start with the user's goal, then route between direct library use and bundled sc
 - Include a verification loop that tests the properties users care about. For visual artifacts, require rendering and inspection, not just file parsing.
 - Explain consequential traps and fidelity boundaries, not every library API.
 
-A loaded skill's folder is read-only, so recipes are files the agent writes in its work folder, reading what the person attached from `$INSTRUMENT_ATTACHMENTS`. The agent's Python scripts run in the skill's environment wherever no `.venv` is near. A skill's npm dependencies resolve only for the skill's own scripts, so custom TypeScript adds what it imports with `pnpm add`.
+A loaded skill's folder is read-only, so recipes are files the agent writes in its work folder, and a file the person sent is named by the full path in their message: a shell recipe writes `"<path to report.pdf>"`, and a Python or TypeScript recipe takes the path from its command line. The agent's Python scripts run in the skill's environment wherever no `.venv` is near. A skill's npm dependencies resolve only for the skill's own scripts, so custom TypeScript adds what it imports with `pnpm add`.
 
 ## SKILL.template.md
 

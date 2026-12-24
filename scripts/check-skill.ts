@@ -6,12 +6,14 @@
 //
 // Cross-skill checks (e.g. duplicate names) live in check-skills-aggregate.ts.
 
-import { existsSync, readFileSync, readdirSync } from "fs";
+import { existsSync, readFileSync, readdirSync, realpathSync } from "fs";
 import { spawn } from "node:child_process";
-import { basename, dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { basename, dirname, extname, join, relative, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { estimateTokenCount } from "tokenx";
+import { parse as parseYaml } from "yaml";
 import { lockProblems } from "./python-lock.ts";
+import { newestPythonMinor, wheelProblems } from "./python-wheels.ts";
 
 const NAME_MAX_LENGTH = 64;
 const DESCRIPTION_MAX_LENGTH = 1024;
@@ -28,28 +30,123 @@ export interface Frontmatter {
   name?: string;
   description?: string;
   compatibility?: string;
+  metadata?: Record<string, unknown>;
 }
 
-export function parseFrontmatter(content: string): Frontmatter | null {
-  if (!content.startsWith("---")) return null;
-  const end = content.indexOf("\n---", 3);
-  if (end === -1) return null;
-  const yaml = content.slice(4, end);
-  const result: Frontmatter = {};
-
-  for (const line of yaml.split("\n")) {
-    const match = line.match(/^(\w[\w-]*):\s*(.*)/);
-    if (!match) continue;
-    const [, key, value] = match;
-    if (
-      value !== undefined &&
-      (key === "name" || key === "description" || key === "compatibility")
-    ) {
-      result[key] = value.replace(/^["']|["']$/g, "").trim();
+/**
+ * A SKILL.md's frontmatter, read as strictly as the `skills` installer reads
+ * it: it skips a skill whose frontmatter is not valid YAML, as when an unquoted
+ * value holds a colon and a space. The app repairs that one and loads the skill.
+ */
+export function parseFrontmatter(
+  content: string,
+): { error: string } | { frontmatter: Frontmatter } {
+  const block = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(
+    content,
+  )?.[1];
+  if (block === undefined) return { error: "Missing YAML frontmatter" };
+  let parsed: unknown;
+  try {
+    parsed = parseYaml(block);
+  } catch (error) {
+    const [reason] = (
+      error instanceof Error ? error.message : String(error)
+    ).split("\n");
+    return { error: `Frontmatter is not valid YAML: ${reason}` };
+  }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    return { error: "Frontmatter is not a list of fields" };
+  }
+  const fields = { ...parsed } as Record<string, unknown>;
+  for (const key of ["name", "description", "compatibility"]) {
+    if (key in fields && typeof fields[key] !== "string") {
+      return { error: `"${key}" field is not text; quote it` };
     }
   }
+  if (
+    "metadata" in fields &&
+    (typeof fields.metadata !== "object" || fields.metadata === null)
+  ) {
+    return { error: '"metadata" field is not a map' };
+  }
+  // The fields named in `Frontmatter` have the types it gives them.
+  return { frontmatter: fields as Frontmatter };
+}
 
-  return result;
+/** The files a skill ships, leaving out its tests and what tools put beside them. */
+function shippedFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (!entry.isDirectory()) return [path];
+    return /^(\..*|__pycache__|node_modules|tests)$/.test(entry.name)
+      ? []
+      : shippedFiles(path);
+  });
+}
+
+const TEXT_EXTENSIONS = new Set([
+  ".css",
+  ".html",
+  ".js",
+  ".md",
+  ".mjs",
+  ".py",
+  ".ts",
+]);
+
+/**
+ * The variables the app's shell sets (`FOLDER_VARIABLES` and `CHAT_VARIABLE`
+ * in the app repo's `packages/workspace/src/constants.ts`), and the one the
+ * share scripts read. The app repo's `bundled-skills.test.ts` holds the skills
+ * it ships to its own list, so a variable the app drops fails there and one a
+ * skill invents fails here.
+ */
+const INSTRUMENT_VARIABLES = new Set([
+  "INSTRUMENT_CHAT",
+  "INSTRUMENT_CHATS",
+  "INSTRUMENT_FILES",
+  "INSTRUMENT_PROJECT",
+  "INSTRUMENT_SHARE_ENDPOINT",
+  "INSTRUMENT_SKILL_DIR",
+  "INSTRUMENT_WORK",
+  "INSTRUMENT_WORKSPACE_SKILLS",
+]);
+
+/** The skill whose text says what the variable is. */
+const EXPLAINS_SKILL_DIR = "open-in-instrument";
+
+/** Each `INSTRUMENT_` variable a skill's files name that is not set, or not to be used, when an agent gets to it. */
+export function variableProblems(
+  folderName: string,
+  skillPath: string,
+): string[] {
+  const filesByVariable = new Map<string, Set<string>>();
+  for (const path of shippedFiles(skillPath)) {
+    if (!TEXT_EXTENSIONS.has(extname(path))) continue;
+    const named = readFileSync(path, "utf-8").match(/\bINSTRUMENT_[A-Z0-9_]+/g);
+    for (const variable of named ?? []) {
+      filesByVariable.set(
+        variable,
+        (filesByVariable.get(variable) ?? new Set()).add(
+          relative(skillPath, path),
+        ),
+      );
+    }
+  }
+  return [...filesByVariable].flatMap(([variable, files]) => {
+    const where = [...files].join(", ");
+    if (!INSTRUMENT_VARIABLES.has(variable)) {
+      return [
+        `${variable} is set by nothing (${where}); there are ${[...INSTRUMENT_VARIABLES].join(", ")}`,
+      ];
+    }
+    return variable === "INSTRUMENT_SKILL_DIR" &&
+      folderName !== EXPLAINS_SKILL_DIR
+      ? [
+          `INSTRUMENT_SKILL_DIR is the folder of whichever skill loaded last (${where}); Markdown writes <${folderName}-skill-path>, and a script finds its folder from its own path`,
+        ]
+      : [];
+  });
 }
 
 function hasTsScripts(skillPath: string): boolean {
@@ -74,12 +171,13 @@ function validatePythonProject(skillPath: string): string[] {
     errors.push("Missing uv.lock for Python scripts");
     return errors;
   }
-  const problems = lockProblems(readFileSync(lockfile, "utf-8"), new Date());
+  const lock = readFileSync(lockfile, "utf-8");
+  const skill = basename(skillPath);
   errors.push(
-    ...problems.map(
-      (problem) =>
-        `${problem}; run \`pnpm lock:python ${basename(skillPath)}\``,
+    ...lockProblems(lock, new Date()).map(
+      (problem) => `${problem}; run \`pnpm lock:python ${skill}\``,
     ),
+    ...wheelProblems(lock, { newest: newestPythonMinor(), skill }),
   );
   return errors;
 }
@@ -354,11 +452,14 @@ export async function checkSkill({
     errors.push(`Folder name "${folderName}" is not kebab-case`);
   }
 
-  const fm = parseFrontmatter(content);
-  if (!fm) {
-    errors.push("Missing or invalid YAML frontmatter");
+  errors.push(...variableProblems(folderName, skillPath));
+
+  const read = parseFrontmatter(content);
+  if ("error" in read) {
+    errors.push(read.error);
     return errors;
   }
+  const fm = read.frontmatter;
 
   if (!fm.name) {
     errors.push('Missing required "name" field');
@@ -463,7 +564,10 @@ async function main() {
 
 // Only run as CLI when executed directly (not when imported by the aggregate
 // script for the agent-browser fallback).
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href
+) {
   main().catch((error) => {
     console.error(
       error instanceof Error ? (error.stack ?? error.message) : error,

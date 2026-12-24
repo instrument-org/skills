@@ -23,7 +23,11 @@ Skill/template registry for the Instrument desktop app. Not an app.
 
 Primary consumer: Instrument, a cross-platform Electron desktop app for knowledge workers. Users open a local project folder and delegate work to an agent. The agent operates on that folder using file I/O, shell commands, web search, browser automation, and image generation.
 
-Skills from this registry ship with the app and are read in place, read-only, when an agent loads one. Their scripts run by full path (`"$INSTRUMENT_SKILL_DIR/scripts/<script>"`) from the agent's work folder (`$INSTRUMENT_WORK`), not from this registry. Recipes read what the person attached from `$INSTRUMENT_ATTACHMENTS`, which is read-only, and write into a job folder in the work folder. Optimize for file-centric desktop workflows on Windows, Linux, and macOS. Avoid platform-specific assumptions unless documented. Do not optimize for CI, servers, or CLI-first workflows.
+Skills from this registry ship with the app and are read in place, read-only, when an agent loads one. Optimize for file-centric desktop workflows on Windows, Linux, and macOS. Avoid platform-specific assumptions unless documented. Do not optimize for CI, servers, or CLI-first workflows.
+
+- **The skill's folder** is `<NAME-skill-path>` in its text (`"<docx-skill-path>/scripts/edit.py"`), the full path the agent is given when it loads the skill. Never `$INSTRUMENT_SKILL_DIR`, which names whichever skill loaded last.
+- **A file the person sent** stays where they keep it, and their message gives its full path; no variable names it. A shell recipe writes `"<path to report.pdf>"`. A Python or TypeScript recipe takes that path, and the skill's folder when it needs it, from its command line, since on Windows the app translates paths in a command and not in a source file.
+- **Outputs** go in a folder for the job, `<job>/name.ext`, in the agent's work folder (`$INSTRUMENT_WORK`), where every command starts. The recipe and the check after it name the same path.
 
 ## Site guides
 
@@ -40,10 +44,10 @@ A site guide is a skill in `sites/<name>/` for using one website well in the in-
 
 - The product provides a Node.js runtime and a Python runtime for skill scripts. Implement scripts in TypeScript (npm deps) or Python (pip deps).
 - Python is available via bundled uv with managed CPython; agents call `python`, `pip`, and `uv` as shell commands. The app builds a skill's locked base dependencies from its `pyproject.toml` and `uv.lock` into an environment of its own, which `python` picks for any script in the skill's folder. Write `.py` scripts and use `pip install <pkg>` only for task-specific optional extras; with no `.venv` near, it makes `$INSTRUMENT_WORK/.venv`, which holds only what was installed there.
-- Python skills keep their complete dependency contract in `pyproject.toml` and a committed `uv.lock`, written by `pnpm lock:python <skill>`, which takes only releases at least a week old. Tests run with `uv run --locked --project .` so the manifest stays executable. Keep SKILL.md's dependency guidance aligned with the manifest: identify automatically installed base packages and any optional extras the agent must install for a requested workflow.
+- Python skills keep their complete dependency contract in `pyproject.toml` and a committed `uv.lock`, written by `pnpm lock:python <skill>`, which takes only releases at least a week old. `check:skill` fails a lock with no wheel for a Python its `requires-python` allows, up to the newest released, on any computer the app is built for; `scripts/python-wheels.ts` lists the exceptions. `check:python-wheels` asks the same of every skill and is never cached, since a new Python can break a lock nobody touched. Tests run with `uv run --locked --project .` so the manifest stays executable. Keep SKILL.md's dependency guidance aligned with the manifest: identify automatically installed base packages and any optional extras the agent must install for a requested workflow.
 - Native npm dependencies are acceptable only when they provide supported binaries for Windows, Linux, and macOS.
 - A tool available on a contributor's machine is not necessarily available to an installed skill. Treat the product runtime and the skill's declared dependencies as the execution environment.
-- The app provides some programs as shell commands, downloaded on first use where they are large (`darkline` for PDFs, `office` for LibreOffice). The version a skill is written and tested against is the app's pin: CI installs the same `darkline` version the app's `packages/workspace/src/lib/darkline/manifest.ts` pins, so a bump changes both together, and the app's PDF evals run against the new version before it ships.
+- The app provides some programs as shell commands, downloaded on first use where they are large (`darkline` for PDFs, `office` for LibreOffice). The version a skill is written and tested against is the app's pin: CI installs the same `darkline` version the app's `packages/workspace/src/lib/darkline/manifest.ts` pins, so a bump changes both, and README.md's command, together, and the app's PDF evals run against the new version before it ships.
 - Prefer Python for document manipulation (PDF, DOCX, XLSX, PPTX), data processing, and ML inference — the ecosystem is more stable and feature-rich than the Node equivalents. Prefer TypeScript for skills that are inherently browser/web or that wrap Node-native APIs.
 
 ## TypeScript
@@ -52,6 +56,17 @@ A site guide is a skill in `sites/<name>/` for using one website well in the in-
 - Reuse existing types/interfaces rather than redefining per file. Prefer short inline non-exported types.
 - Do not run `tsc`; use built-in diagnostics.
 - This repo installs no ESLint or oxlint, so nothing auto-fixes import or object key order. Match the surrounding file.
+
+## Skill scripts
+
+`pnpm test:scripts` starts every script with `--help`, through a link to its skill in a folder with a space in its path, and fails one that prints nothing, crashes or doesn't finish, and one in a `scripts/` folder that exits with an error.
+
+- A script makes the folder it writes into, and never writes over its input unless given `--overwrite`. An edit that finds nothing to change saves nothing, says what it looked for, and exits 1.
+- A Node script that runs only when started directly compares real paths, `import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href`, since installers link a skill's folder into place. One that other scripts import checks `existsSync(process.argv[1])` first: a script piped to Node has the path `-`, which `realpathSync` throws on.
+- A module the scripts share starts with `_` (`_setup.py`), which keeps it out of the generated index and reference.
+- Open text files with `encoding="utf-8"`; Windows reads them in another encoding otherwise. `check:python` catches the calls ruff can recognize, not one on an untyped variable.
+- What a missing package or program prints inside Instrument (`INSTRUMENT_WORK` is set) names the app's way to get it, and elsewhere a command that works there.
+- What a skill needs outside Instrument goes in its `compatibility` field, which the app's agent never sees, and not in its body.
 
 ## Zod
 
@@ -72,7 +87,7 @@ Feedback, crashes, hangs and errors people send from the app are problem reports
 A skill fix is tied to its report by the commit alone:
 
 - The commit carries `Report: <fingerprint>`, one line per report it fixes; `Report: <fingerprint> (partly)` when it leaves part of the report open, and `Related-report: <fingerprint>` for a change that fixes nothing.
-- Once the commit is on `main`, the reports worker ties it to the issue within seconds of the push (within ten minutes when GitHub's webhook delivery fails), resolves it, tells its Slack card, and records it as shipped, since a skill ships when it is pushed. Nothing is resolved by hand for a fix.
+- Once the commit is on `main`, the reports worker ties it to the issue within seconds of the push (within ten minutes when GitHub's webhook delivery fails), resolves it, tells its Slack card, and records it as shipped at the push. Nobody has it yet: the app bundles this repo as its `registry` submodule, so a fix reaches people with the next app release, which can't be tagged while that pin is behind this repo's `main`. A crash, hang or error reported in between by an app without the fix reopens its issue. Nothing is resolved by hand for a fix.
 - What you learned that no commit records goes into the issue's history with `reports note <fingerprint> "<text>" --finding`: a cause, a report artifact that is not a bug, a complaint the fix leaves open. A commit that went out without its line is tied with `reports link <fingerprint> skills <sha>`.
 - A commit made for an ask in Slack (a teammate's thread, not a report) carries `Slack: <link to the thread's first message>` instead, and needs no issue: once it is on `main`, the reports worker replies once in that thread linking the commit. A commit can carry both kinds of line. One that went out without it is tied with `reports link-thread <link> skills <sha>`. Never post to the thread yourself, and never file a Slack ask as a report to get the reply.
 
@@ -87,7 +102,9 @@ Run checks through Turbo from repo root for caching. Do not `cd skills/*` for re
 - `pnpm check-and-test` — full local check (includes spelling, format, etc.)
 - `pnpm check-and-test:ci` — what CI runs (omits pedantic checks that don't affect correctness)
 - `turbo run check:types` — all packages, or `--filter=@instrument-org/skill-<name>` for one
-- `turbo run check:python` — Python syntax checks for every Python skill
+- `turbo run check:python` — Python syntax checks for every Python skill, and text files any skill opens with no encoding
+
+A skill's tasks hash every file in it. A root task in `turbo.json` that lists its `inputs` names every file it reads, or a change to one it leaves out returns a cached pass; a `**` there also takes in ignored files, so it excludes `node_modules`.
 
 A format hook runs oxfmt on every file you Edit/Write, then oxfmt over all changed files on Stop. With no linter installed, formatting is the whole of it. So: expect files to change after you write them, don't hand-format, and run the checks above for type errors and skill-rule violations, which the hook does not cover.
 

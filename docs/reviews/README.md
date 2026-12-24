@@ -38,6 +38,7 @@ A review of the tree at one commit writes `Reviewed: snapshot at <sha>`. Line nu
    - `docs/decisions/`.
 
    A finding that reverses one of these is dropped, or reported with the record it reverses and the evidence that the reason no longer holds.
+
 4. **Write the file** when the review is delivered, every finding `open`. Update a finding's status when it is fixed or declined, in the commit that fixes it or in the same session that declines it.
 
 ## What stays out

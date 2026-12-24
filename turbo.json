@@ -2,54 +2,23 @@
   "$schema": "./node_modules/turbo/schema.json",
   "ui": "tui",
   "globalDependencies": [
+    ".oxfmtrc.json",
     "scripts/check-skill.ts",
     "scripts/generate-skill-md.ts",
-    "scripts/python-lock.ts"
+    "scripts/python-lock.ts",
+    "scripts/python-wheels.ts"
   ],
   "tasks": {
     "check:types": {
-      "inputs": [
-        "scripts/**/*.ts",
-        "tests/**/*.ts",
-        "tsconfig.json",
-        "package.json"
-      ],
       "outputs": []
     },
     "check:skill": {
-      "inputs": [
-        "SKILL.md",
-        "SKILL.template.md",
-        "reference.md",
-        "package.json",
-        "pyproject.toml",
-        "tsconfig.json",
-        "uv.lock",
-        "scripts/**"
-      ],
       "outputs": []
     },
     "check:python": {
-      "inputs": [
-        "package.json",
-        "pyproject.toml",
-        "scripts/**/*.py",
-        "tests/**/*.py",
-        "uv.lock"
-      ],
       "outputs": []
     },
     "test": {
-      "inputs": [
-        "**/*.{test,spec}.{js,jsx,ts,tsx,cjs,cjsx,cts,ctsx,mjs,mjx,mts,mtsx}",
-        "tests/**/*.py",
-        "pyproject.toml",
-        "scripts/**",
-        "vitest.config.ts",
-        "tsconfig.json",
-        "uv.lock",
-        "package.json"
-      ],
       "outputs": []
     },
     "//#check:actions": {
@@ -59,14 +28,36 @@
         "scripts/check-actions.ts"
       ]
     },
+    "//#check:python": {
+      "inputs": [
+        "skills/**/*.py",
+        "!skills/*/.venv/**",
+        "!**/node_modules/**",
+        "package.json"
+      ],
+      "outputs": []
+    },
+    "//#check:python-wheels": {
+      "cache": false
+    },
     "//#check:packages:install": {
-      "inputs": ["pnpm-lock.yaml", "**/package.json"]
+      "inputs": [
+        "**/pnpm-lock.yaml",
+        "**/package.json",
+        "!**/node_modules/**",
+        "pnpm-workspace.yaml"
+      ]
     },
     "//#check:packages:dedupe": {
-      "inputs": ["pnpm-lock.yaml"]
+      "inputs": [
+        "**/pnpm-lock.yaml",
+        "**/package.json",
+        "!**/node_modules/**",
+        "pnpm-workspace.yaml"
+      ]
     },
     "//#check:syncpack": {
-      "inputs": ["**/package.json", ".syncpackrc.ts"],
+      "inputs": ["**/package.json", "!**/node_modules/**", ".syncpackrc.ts"],
       "outputs": []
     },
     "//#check:unused": {
@@ -74,18 +65,15 @@
       "outputs": []
     },
     "//#check:gitignore": {
-      "inputs": ["templates/**/.gitignore", "scripts/check-gitignore.ts"],
+      "inputs": [
+        "templates/**",
+        "!**/node_modules/**",
+        "scripts/check-gitignore.ts"
+      ],
       "outputs": []
     },
     "//#check:skills": {
-      "inputs": [
-        "skills/*/SKILL.md",
-        "skills/*/SKILL.template.md",
-        "skills/*/reference.md",
-        "skills/*/package.json",
-        "sites/*/SKILL.md",
-        "scripts/check-skills-aggregate.ts"
-      ],
+      "inputs": ["$TURBO_DEFAULT$", "!docs/**", "!tools/**"],
       "outputs": []
     },
     "//#check:spelling": {
@@ -93,14 +81,7 @@
       "outputs": []
     },
     "//#test:scripts": {
-      "inputs": [
-        "scripts/**",
-        "skills/instrument-page/**",
-        "skills/wireframe/**",
-        "tools/**",
-        "vitest.config.ts",
-        "package.json"
-      ],
+      "inputs": ["$TURBO_DEFAULT$", "!docs/**"],
       "outputs": []
     },
     "//#check:format": {
@@ -111,6 +92,8 @@
       "inputs": [
         "scripts/**/*.ts",
         "tools/**/*.mjs",
+        "skills/instrument-page/**/*.mjs",
+        "skills/wireframe/*.mjs",
         "*.ts",
         "tsconfig.json",
         "package.json"
@@ -120,9 +103,9 @@
     "//#check:page-skill": {
       "inputs": [
         "skills/instrument-page/**",
+        "skills/wireframe/**",
         "allowed-sources.json",
-        "scripts/check-page-skill.ts",
-        "scripts/check-skill.ts"
+        "scripts/check-page-skill.ts"
       ],
       "outputs": []
     }
