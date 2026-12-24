@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Check a saved .pptx for the package faults PowerPoint refuses or offers to repair.
 
-Checks that every part is well-formed XML and has a content type, that every relationship resolves and every r:id names one, that slide, master and layout ids are unique and in range, that each slide has one layout and owns its notes, and that the slide XML matches the ECMA-376 PresentationML schema. Pass --original with the template a deck was built from: schema errors the template already had are not reported, so only what the edit introduced shows. python-pptx reopening a deck proves only that python-pptx can read it.
+Checks that every part is well-formed XML and has a content type, that every relationship resolves and every r:id names one, that slide, master and layout ids are unique and in range, that each slide has one layout and owns its notes, that each chart series has a label position its chart type takes, and that the slide XML matches the ECMA-376 PresentationML schema. Pass --original with the template a deck was built from: schema errors the template already had are not reported, so only what the edit introduced shows. python-pptx reopening a deck proves only that python-pptx can read it.
 
 Adapted from anthropics/skills (Apache-2.0), pptx/scripts/office/validate.py and validators/base.py, validators/pptx.py; changed: reads the zipped package without unpacking, checks every part's content type rather than a fixed list, flags parts nothing references only under ppt/, baselines a duplicated slide against every template part in its folder, and drops the pptxgenjs chart and theme checks and the auto-repair.
 """
+
+from __future__ import annotations
 
 import argparse
 import json
@@ -14,9 +16,12 @@ import zipfile
 from pathlib import Path
 from urllib.parse import unquote
 
+from _setup import missing
+
 SCHEMAS = Path(__file__).resolve().parent.parent / "schemas"
 RELS_NS = "http://schemas.openxmlformats.org/package/2006/relationships"
 CT_NS = "http://schemas.openxmlformats.org/package/2006/content-types"
+C_NS = "http://schemas.openxmlformats.org/drawingml/2006/chart"
 R_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 P_NS = "http://schemas.openxmlformats.org/presentationml/2006/main"
 MC_NS = "http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -37,6 +42,13 @@ OOXML_NAMESPACES = {
 }
 # Root elements whose part needs its own content type; the generic XML default makes PowerPoint repair the deck.
 TYPED_ROOTS = {"presentation", "sld", "sldLayout", "sldMaster", "notes", "notesMaster", "handoutMaster", "theme", "chartSpace"}
+# Where Office lets a series' labels sit, by chart type ([MS-OI29500] 2.1.1456); a type not listed takes no position.
+# Labels set for the whole plot may name any position.
+LABEL_POSITIONS = {
+    **dict.fromkeys(("pieChart", "pie3DChart", "ofPieChart"), ("bestFit", "outEnd", "inEnd", "ctr")),
+    **dict.fromkeys(("bubbleChart", "lineChart", "scatterChart", "stockChart"), ("l", "r", "t", "b", "ctr")),
+    "barChart": ("outEnd", "inEnd", "inBase", "ctr"),
+}
 ID_REFERENCES = {"sldId": "slide", "sldMasterId": "slideMaster", "sldLayoutId": "slideLayout",
                  "notesMasterId": "notesMaster", "handoutMasterId": "handoutMaster"}
 
@@ -200,6 +212,24 @@ def check_presentation(deck: Deck) -> list[str]:
     return problems
 
 
+def check_charts(deck: Deck) -> list[str]:
+    c = f"{{{C_NS}}}"
+    problems = []
+    for name, root in sorted(deck.trees.items()):
+        for plot in root.iterfind(f"{c}chart/{c}plotArea/*"):
+            chart_type = deck.etree.QName(plot).localname
+            allowed = LABEL_POSITIONS.get(chart_type, ())
+            grouping = plot.find(f"{c}grouping")
+            if chart_type == "barChart" and grouping is not None and grouping.get("val") in ("stacked", "percentStacked"):
+                chart_type = f"{grouping.get('val')} {chart_type}"
+                allowed = allowed[1:]
+            used = {position.get("val") for position in plot.iterfind(f"{c}ser//{c}dLblPos")}
+            problems += [f"{name}: a series in a {chart_type} has label position {value}; "
+                         + (f"it takes {', '.join(allowed)}" if allowed else "it takes none, so remove <c:dLblPos>")
+                         for value in sorted(used - set(allowed))]
+    return problems
+
+
 def schema_for(deck: Deck, name: str, schemas: dict):
     root = deck.trees.get(name)
     if root is None:
@@ -263,6 +293,7 @@ def validate(path: Path, original: Path | None = None) -> dict:
         "content_types": check_content_types(deck),
         "relationships": check_relationships(deck),
         "presentation": check_presentation(deck),
+        "charts": check_charts(deck),
     }
     current = schema_errors(deck, schemas)
     if original is not None:
@@ -278,7 +309,7 @@ def validate(path: Path, original: Path | None = None) -> dict:
 
 
 LABELS = [("xml", "XML"), ("content_types", "Content types"), ("relationships", "Relationships"),
-          ("presentation", "Presentation"), ("schema", "Schema")]
+          ("presentation", "Presentation"), ("charts", "Charts"), ("schema", "Schema")]
 
 
 def main():
@@ -294,7 +325,7 @@ def main():
     try:
         result = validate(Path(args.input), Path(args.original) if args.original else None)
     except ImportError:
-        sys.exit("lxml is unavailable. Reload this skill to retry dependency setup.")
+        sys.exit(missing("lxml"))
     except zipfile.BadZipFile:
         sys.exit(f"{args.input} is not a readable .pptx archive")
 

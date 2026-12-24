@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -11,13 +12,16 @@ from pathlib import Path
 import pytest
 
 SCRIPTS = Path(__file__).parent.parent / "scripts"
+LOOK = ("--fonts", "Georgia", "Verdana", "--text", "23302B", "--background", "FBFAF6", "--accents", "B4532A", "2F6F62")
+DARK_LOOK = ("--fonts", "Georgia", "Verdana", "--text", "F4EFE6", "--background", "14231F", "--accents", "E9A23B")
 
 
-def run(script: str, *args: str) -> subprocess.CompletedProcess:
+def run(script: str, *args: str, **options) -> subprocess.CompletedProcess:
     return subprocess.run(
         [sys.executable, str(SCRIPTS / script), *args],
         capture_output=True,
         text=True,
+        **options,
     )
 
 
@@ -57,6 +61,24 @@ class TestExtractText:
         assert data["slideCount"] == 2
         assert any("Test Presentation" in t for t in data["slides"][0]["texts"])
 
+    def test_reads_groups_and_tables(self, tmp_path):
+        result = run("extract-text.py", str(grouped_deck(tmp_path / "grouped.pptx")))
+        assert "Draft in a group" in result.stdout
+        assert "Draft in a cell" in result.stdout
+
+
+def grouped_deck(path: Path) -> Path:
+    from pptx import Presentation
+
+    prs = Presentation()
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    outer = slide.shapes.add_group_shape()
+    inner = outer.shapes.add_group_shape()
+    inner.shapes.add_textbox(0, 0, 100, 100).text_frame.text = "Draft in a group"
+    slide.shapes.add_table(1, 1, 0, 0, 100, 100).table.cell(0, 0).text = "Draft in a cell"
+    prs.save(path)
+    return path
+
 
 class TestCreate:
     def test_creates_from_json_string(self, tmp_path):
@@ -93,50 +115,125 @@ class TestCreate:
         assert result.returncode != 0
         assert "Unsupported layout" in result.stderr
 
+    def test_dashes_become_bullets_and_other_lines_do_not(self, tmp_path):
+        from pptx import Presentation
+
+        out = tmp_path / "deck.pptx"
+        slides = json.dumps([{"title": "Points", "content": "Intro\n- First\n• Second"}, {"title": "Alone"}])
+        assert run("create.py", "--content", slides, "--output", str(out)).returncode == 0
+        first, second = Presentation(out).slides
+        paragraphs = first.placeholders[1].text_frame.paragraphs
+        assert [(p.text, p.level, p._p.find(".//{*}buNone") is not None) for p in paragraphs] == [
+            ("Intro", 0, True), ("First", 0, False), ("Second", 0, False)
+        ]
+        # No empty body placeholder, which PowerPoint would show as a prompt.
+        assert [shape.name for shape in second.placeholders] == ["Title 1"]
+
+    def test_fits_every_layout_to_a_wide_slide(self, tmp_path):
+        from pptx import Presentation
+        from pptx.util import Inches
+
+        out = tmp_path / "made" / "start.pptx"
+        result = run("create.py", "--output", str(out), *LOOK)
+        assert result.returncode == 0, result.stderr
+        assert "Title Only: 0 Title (0.67, 0.50, 12.00, 1.15)" in result.stdout
+        prs = Presentation(out)
+        assert (prs.slide_width, prs.slide_height) == (12192000, 6858000)
+        for layout in prs.slide_layouts:
+            boxes = [(s.left, s.left + s.width, s.top + s.height) for s in layout.placeholders]
+            assert min(left for left, _, _ in boxes) >= Inches(0.5), layout.name
+            assert Inches(12.6) < max(right for _, right, _ in boxes) <= Inches(12.84), layout.name
+            assert max(bottom for _, _, bottom in boxes) <= prs.slide_height, layout.name
+        # The preview's renderer matches a layout's placeholder to the master's by idx alone, whatever its type.
+        footers = {int(ph.get("idx")) for ph in prs.slide_master.element.iter("{*}ph") if ph.get("type") in {"dt", "ftr", "sldNum"}}
+        assert len(footers) == 3
+        assert not footers & {s.placeholder_format.idx for layout in prs.slide_layouts for s in layout.placeholders}
+        assert run("validate.py", str(out)).returncode == 0
+
+    def test_puts_the_look_in_the_theme(self, tmp_path):
+        from pptx import Presentation
+
+        def theme(*look):
+            out = tmp_path / "start.pptx"
+            assert run("create.py", "--output", str(out), *look).returncode == 0
+            xml = next(data for name, data in package_parts(out).items() if name.startswith("ppt/theme/")).decode()
+            colors = dict(re.findall(r"<a:(dk1|lt1|dk2|lt2|accent\d)><a:srgbClr val=\"(\w+)\"", xml))
+            return colors, re.findall(r"<a:latin typeface=\"([^\"]+)\"", xml), xml, Presentation(out)
+
+        colors, fonts, xml, _ = theme(*LOOK)
+        assert fonts == ["Georgia", "Verdana"]
+        assert (colors["dk1"], colors["lt1"], colors["accent1"], colors["accent2"]) == ("23302B", "FBFAF6", "B4532A", "2F6F62")
+        assert len({colors[f"accent{i}"] for i in range(1, 7)}) == 6
+        assert "outerShdw" not in xml
+
+        # A dark deck keeps its dark color in the dark slot and swaps the master's mapping.
+        colors, _, _, prs = theme(*DARK_LOOK)
+        assert (colors["dk1"], colors["lt1"]) == ("14231F", "F4EFE6")
+        mapping = prs.slide_master.element.find("{*}clrMap")
+        assert (mapping.get("bg1"), mapping.get("tx1")) == ("dk1", "lt1")
+
+    @pytest.mark.parametrize(
+        "args, message",
+        [((), "an empty deck needs its look"), (LOOK[:5], "the look also needs --background, --accents"),
+         ((*LOOK, "--muted", "gray"), "not a six-digit hex color")],
+    )
+    def test_refuses_a_deck_without_a_whole_look(self, tmp_path, args, message):
+        out = tmp_path / "start.pptx"
+        result = run("create.py", "--output", str(out), *args)
+        assert result.returncode != 0
+        assert message in result.stderr
+        assert not out.exists()
+
+
+def skill_recipe(count: int) -> str:
+    """The first Python blocks of SKILL.md, which together are one build script."""
+    blocks = re.findall(r"```python\n(.*?)```", (SCRIPTS.parent / "SKILL.md").read_text(encoding="utf-8"), re.S)
+    return "\n".join(blocks[:count]).replace("<job>", "job")
+
 
 class TestLibraryRecipe:
-    def test_composes_a_positioned_slide(self, tmp_path):
+    @pytest.mark.parametrize("look", [LOOK, DARK_LOOK], ids=["light", "dark"])
+    def test_the_skills_own_recipe_builds_a_deck(self, tmp_path, look):
+        from PIL import Image
         from pptx import Presentation
-        from pptx.dml.color import RGBColor
-        from pptx.util import Inches, Pt
 
-        output = tmp_path / "quarterly-review.pptx"
-        prs = Presentation()
-        prs.slide_width = Inches(13.333)
-        prs.slide_height = Inches(7.5)
-        slide = prs.slides.add_slide(prs.slide_layouts[6])
-        background = slide.background.fill
-        background.solid()
-        background.fore_color.rgb = RGBColor(248, 249, 252)
+        assert run("create.py", "--output", "job/start.pptx", *look, cwd=tmp_path).returncode == 0
+        (tmp_path / "job" / "build.py").write_text(skill_recipe(3), encoding="utf-8")
+        photo = tmp_path / "a photo.png"
+        Image.new("RGB", (400, 300), "teal").save(photo)
+        built = subprocess.run([sys.executable, "job/build.py", str(photo)], cwd=tmp_path, capture_output=True, text=True)
+        assert built.returncode == 0, built.stderr
 
-        title = slide.shapes.add_textbox(
-            Inches(0.8),
-            Inches(0.65),
-            Inches(11.8),
-            Inches(0.7),
-        )
-        title.name = "Title"
-        title.text_frame.clear()
-        run = title.text_frame.paragraphs[0].add_run()
-        run.text = "Quarterly Review"
-        run.font.size = Pt(30)
-        run.font.bold = True
-        run.font.color.rgb = RGBColor(26, 31, 44)
-        slide.notes_slide.notes_text_frame.text = "Discuss the pilot."
-        prs.save(output)
-
-        check = Presentation(output)
-        checked_slide = check.slides[0]
-        by_name = {shape.name: shape for shape in checked_slide.shapes}
-        assert check.slide_width == Inches(13.333)
-        assert check.slide_height == Inches(7.5)
-        assert by_name["Title"].text == "Quarterly Review"
-        assert by_name["Title"].left >= 0
-        assert by_name["Title"].left + by_name["Title"].width <= check.slide_width
-        assert checked_slide.notes_slide.notes_text_frame.text == "Discuss the pilot."
+        deck = tmp_path / "job" / "deck.pptx"
+        checked = run("validate.py", str(deck))
+        assert checked.returncode == 0, checked.stdout
+        prs = Presentation(deck)
+        first, second = prs.slides
+        assert [slide.shapes.title.text for slide in prs.slides] == [
+            "Retention held at 94% while revenue grew by half", "The pilot store opened in May"
+        ]
+        # The title says nothing of its own look, so the master's holds.
+        assert first.shapes.title.element.find(".//{*}rPr") is None
+        assert first.has_notes_slide
+        for shape in (*first.shapes, *second.shapes):
+            assert shape.left >= 0 and shape.left + shape.width <= prs.slide_width
+            assert shape.top >= 0 and shape.top + shape.height <= prs.slide_height
+        chart = next(shape.chart for shape in first.shapes if shape.has_chart)
+        assert chart.chart_title.text_frame.text == "Revenue by quarter"
+        assert chart.plots[0].has_data_labels
+        mapping = chart._chartSpace.find("{*}clrMapOvr")
+        assert dict(mapping.attrib) == dict(prs.slide_master.element.find("{*}clrMap").attrib)
+        picture = second.shapes[-1]
+        assert abs(picture.width / picture.height - 4 / 3) < 0.01
+        assert picture._element.nvPicPr.cNvPr.get("descr") == "Customers at the pilot store's counter"
 
 
 class TestInventory:
+    def test_writes_into_a_new_folder(self, sample_pptx, tmp_path):
+        out = tmp_path / "new" / "inventory.json"
+        assert run("inventory.py", str(sample_pptx), "--output", str(out)).returncode == 0
+        assert "slide-0" in json.loads(out.read_text())
+
     def test_outputs_shape_map(self, sample_pptx):
         result = run("inventory.py", str(sample_pptx))
         assert result.returncode == 0
@@ -270,6 +367,46 @@ class TestReplace:
         assert "Updated" in all_text
         assert "Slide Two" not in all_text
 
+    def test_finds_text_in_groups_and_writes_into_a_new_folder(self, tmp_path):
+        source = grouped_deck(tmp_path / "grouped.pptx")
+        out = tmp_path / "new" / "replaced.pptx"
+        result = run("replace.py", str(source), str(out), "--find", "Draft", "--replace", "Final")
+        assert result.returncode == 0, result.stderr
+        assert "Replaced 2 occurrence(s)" in result.stdout
+        assert "Final in a group" in run("extract-text.py", str(out)).stdout
+
+    def test_saves_nothing_when_no_text_matches(self, sample_pptx, tmp_path):
+        out = tmp_path / "replaced.pptx"
+        result = run("replace.py", str(sample_pptx), str(out), "--find", "zebra", "--replace", "lion")
+        assert result.returncode == 1
+        assert "'zebra'" in result.stderr
+        assert not out.exists()
+
+    def test_saves_nothing_when_no_listed_shape_is_there(self, sample_pptx, tmp_path):
+        listed = tmp_path / "listed.json"
+        listed.write_text(json.dumps({"slide-9": {"shape-0": {"paragraphs": [{"text": "Lost"}]}}}))
+        out = tmp_path / "replaced.pptx"
+        result = run("replace.py", str(sample_pptx), str(listed), str(out))
+        assert result.returncode == 1
+        assert "slide-9/shape-0" in result.stderr
+        assert not out.exists()
+
+    def test_replaces_its_input_only_when_told_to(self, sample_pptx, tmp_path):
+        deck = tmp_path / "deck.pptx"
+        deck.write_bytes(sample_pptx.read_bytes())
+        change = ("--find", "Slide Two", "--replace", "Slide 2")
+        for args in ((str(deck), str(deck)), (str(deck),)):
+            result = run("replace.py", *args, *change)
+            assert result.returncode == 1
+            assert "--overwrite" in result.stderr
+            assert deck.read_bytes() == sample_pptx.read_bytes()
+        # A link stands in for a disk that ignores letter case: another spelling of the same file.
+        os.link(deck, tmp_path / "DECK2.pptx")
+        assert run("replace.py", str(deck), str(tmp_path / "DECK2.pptx"), *change).returncode == 1
+        assert deck.read_bytes() == sample_pptx.read_bytes()
+        assert run("replace.py", str(deck), "--overwrite", *change).returncode == 0
+        assert "Slide 2" in run("extract-text.py", str(deck)).stdout
+
 
 class TestPreview:
     def test_writes_a_page_holding_the_deck_at_its_slide_size(self, sample_pptx, tmp_path):
@@ -281,7 +418,7 @@ class TestPreview:
         assert summary == {"preview": str(out), "slides": 2, "slideSize": [960, 720]}
         page = out.read_text()
         assert "@page { size: 960px 720px; margin: 0; }" in page
-        assert "@extend-ai/react-pptx@0.1.2" in page
+        assert "@extend-ai/react-pptx@0.7.0" in page
         import base64
 
         assert base64.b64encode(sample_pptx.read_bytes()).decode() in page
@@ -487,6 +624,40 @@ class TestValidate:
         assert result.returncode == 1
         assert expected in result.stdout
 
+    @pytest.mark.parametrize(
+        "chart_type, position, problem",
+        [
+            ("COLUMN_CLUSTERED", "OUTSIDE_END", None),
+            ("PIE", "OUTSIDE_END", None),
+            ("COLUMN_STACKED", "OUTSIDE_END", "stacked barChart has label position outEnd; it takes inEnd, inBase, ctr"),
+            ("LINE_MARKERS", "OUTSIDE_END", "lineChart has label position outEnd; it takes l, r, t, b, ctr"),
+            ("DOUGHNUT", "CENTER", "doughnutChart has label position ctr; it takes none"),
+        ],
+    )
+    def test_reports_a_label_position_the_chart_type_does_not_take(self, tmp_path, chart_type, position, problem):
+        from pptx import Presentation
+        from pptx.chart.data import ChartData
+        from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION
+        from pptx.util import Inches
+
+        prs = Presentation()
+        data = ChartData()
+        data.categories = ["Q1", "Q2"]
+        data.add_series("Revenue", (2, 3))
+        slide = prs.slides.add_slide(prs.slide_layouts[6])
+        frame = slide.shapes.add_chart(XL_CHART_TYPE[chart_type], 0, 0, Inches(5), Inches(4), data)
+        # Office accepts any position on the whole plot's labels, and only some on a series'.
+        frame.chart.plots[0].has_data_labels = True
+        frame.chart.plots[0].data_labels.position = XL_LABEL_POSITION.OUTSIDE_END
+        deck = tmp_path / "deck.pptx"
+        prs.save(deck)
+        assert run("validate.py", str(deck)).returncode == 0
+        frame.chart.plots[0].series[0].data_labels.position = XL_LABEL_POSITION[position]
+        prs.save(deck)
+        result = run("validate.py", str(deck))
+        assert result.returncode == (1 if problem else 0), result.stdout
+        assert (problem or "valid") in result.stdout
+
     def test_original_hides_the_templates_own_schema_errors(self, tmp_path):
         source = build_template(tmp_path / "template.pptx", tmp_path / "red.png")
         template = rewrite_part(source, tmp_path / "flawed.pptx", "ppt/slides/slide2.xml",
@@ -582,9 +753,29 @@ class TestSoffice:
         assert result.returncode == 0, result.stderr
         assert (out / "linked.pdf").exists()
 
-    def test_says_so_when_libreoffice_is_missing(self, tmp_path):
+    def test_says_how_to_get_libreoffice(self, tmp_path):
         deck = self.linked_deck(tmp_path)
-        result = subprocess.run([sys.executable, str(SCRIPTS / "soffice.py"), str(deck)],
-                                capture_output=True, text=True, env={"PATH": ""})
-        assert result.returncode != 0
-        assert "not installed" in result.stderr
+        in_app = run("soffice.py", str(deck), env={"PATH": "", "INSTRUMENT_WORK": str(tmp_path)})
+        assert in_app.returncode == 1
+        assert "Run `soffice --version` in the shell once" in in_app.stderr
+        elsewhere = run("soffice.py", str(deck), env={"PATH": ""})
+        assert elsewhere.returncode == 1
+        assert "https://www.libreoffice.org/download/" in elsewhere.stderr
+
+
+class TestMissingPackages:
+    @pytest.mark.parametrize(
+        "script, args, package",
+        [("create.py", ("--output", "x.pptx", "--content", "[]"), "python-pptx"), ("extract-text.py", ("x",), "python-pptx"),
+         ("inventory.py", ("x",), "python-pptx"), ("preview.py", ("x",), "python-pptx"),
+         ("replace.py", ("x", "y", "--find", "a", "--replace", "b"), "python-pptx"),
+         ("slides.py", (__file__, "x", "--order", "1"), "lxml"), ("validate.py", (__file__,), "lxml")],
+    )
+    def test_says_what_to_run(self, tmp_path, script, args, package):
+        # -S leaves out the environment's packages.
+        command = [sys.executable, "-S", str(SCRIPTS / script), *args]
+        env = {name: value for name, value in os.environ.items() if name != "INSTRUMENT_WORK"}
+        in_app = subprocess.run(command, capture_output=True, text=True, cwd=tmp_path, env={**env, "INSTRUMENT_WORK": "/work"})
+        assert in_app.stderr == f"{package} is unavailable. Reload this skill to retry dependency setup.\n"
+        elsewhere = subprocess.run(command, capture_output=True, text=True, cwd=tmp_path, env=env)
+        assert f'uv run --project "{SCRIPTS.parent.resolve()}" python "{(SCRIPTS / script).resolve()}"' in elsewhere.stderr

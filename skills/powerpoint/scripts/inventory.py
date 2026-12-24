@@ -13,6 +13,8 @@ import json
 import sys
 from pathlib import Path
 
+from _setup import missing
+
 
 def main():
     parser = argparse.ArgumentParser(description="Inventory text shapes in a .pptx")
@@ -24,9 +26,7 @@ def main():
         from pptx import Presentation
         from pptx.util import Emu
     except ImportError:
-        sys.exit(
-            "python-pptx is unavailable. Reload this skill to retry dependency setup."
-        )
+        sys.exit(missing("python-pptx"))
 
     prs = Presentation(args.input)
     result = {}
@@ -62,6 +62,7 @@ def main():
 
     output = json.dumps(result, indent=2)
     if args.output:
+        Path(args.output).parent.mkdir(parents=True, exist_ok=True)
         Path(args.output).write_text(output, encoding="utf-8")
         print(f"Saved: {args.output}")
     else:

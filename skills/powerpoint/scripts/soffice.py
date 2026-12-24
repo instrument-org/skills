@@ -4,6 +4,8 @@
 Renders a copy of the deck, with every external link except web and mail hyperlinks blanked so a linked picture, movie or object cannot fetch a file:// or network target, under a throwaway user profile, since soffice hangs or exits silently when the person already has LibreOffice open. Adapted from anthropics/skills (Apache-2.0), pptx/scripts/office/soffice.py; changed: a convert command rather than a soffice passthrough, links blanked by relationship type (a linked picture at an https address is blanked too), lxml in place of defusedxml, a timeout, and no AF_UNIX socket shim.
 """
 
+from __future__ import annotations
+
 import argparse
 import os
 import shutil
@@ -12,6 +14,9 @@ import sys
 import tempfile
 import zipfile
 from pathlib import Path
+
+from _paths import same_file
+from _setup import missing
 
 HYPERLINK_TYPE = "/relationships/hyperlink"
 WEB_OR_MAIL = ("http://", "https://", "mailto:")
@@ -63,7 +68,7 @@ def convert(source: Path, to: str, outdir: Path, timeout: int = DEFAULT_TIMEOUT)
     """Convert source to the `to` format in outdir and return the written file."""
     soffice = find_soffice()
     if soffice is None:
-        raise RuntimeError("LibreOffice (soffice) is not installed.")
+        raise RuntimeError(missing("soffice"))
     outdir.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="soffice-", ignore_cleanup_errors=True) as tmp:
         work = Path(tmp)
@@ -83,7 +88,7 @@ def convert(source: Path, to: str, outdir: Path, timeout: int = DEFAULT_TIMEOUT)
         if result.returncode != 0 or not written:
             raise RuntimeError(f"LibreOffice could not convert {source.name}:\n{result.stderr.strip()}")
         target = outdir / written[0].name
-        if target.resolve() == source.resolve():
+        if same_file(source, target):
             raise RuntimeError(f"Converting {source.name} into its own folder would replace it; pass another --outdir.")
         shutil.move(str(written[0]), target)
         return target
@@ -98,6 +103,8 @@ def main():
     args = parser.parse_args()
     try:
         print(convert(Path(args.input), args.to, Path(args.outdir), args.timeout))
+    except ImportError:
+        sys.exit(missing("lxml"))
     except RuntimeError as error:
         sys.exit(str(error))
 

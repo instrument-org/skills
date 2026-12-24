@@ -12,6 +12,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from _setup import missing
+
 
 DEFAULT_COLS = 4
 THUMBNAIL_WIDTH = 280
@@ -23,7 +25,6 @@ FONT_SIZE = 11
 
 
 def convert_to_pdf(pptx_path: Path, temp_dir: Path) -> Path:
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
     from soffice import convert
 
     try:
@@ -35,7 +36,7 @@ def convert_to_pdf(pptx_path: Path, temp_dir: Path) -> Path:
 def darkline(*args: str) -> list[dict]:
     program = shutil.which("darkline")
     if not program:
-        sys.exit("darkline is not installed yet. Run `darkline --version` in the shell once to install it, then run this again.")
+        sys.exit(missing("darkline"))
     result = subprocess.run([program, *args, "--json", "-q"], capture_output=True, text=True)
     if result.returncode:
         sys.exit((result.stderr or result.stdout).strip() or f"darkline {args[0]} failed")
@@ -54,7 +55,7 @@ def create_grid(image_paths: list[Path], cols: int, output_path: Path, width: in
     try:
         from PIL import Image, ImageDraw, ImageFont
     except ImportError:
-        sys.exit("Pillow is unavailable. Reload this skill to retry dependency setup.")
+        sys.exit(missing("Pillow"))
 
     if not image_paths:
         sys.exit("No slide images found")

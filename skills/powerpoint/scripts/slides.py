@@ -16,6 +16,9 @@ import zipfile
 from pathlib import Path
 from urllib.parse import unquote
 
+from _paths import same_file
+from _setup import missing
+
 RELS_NS = "http://schemas.openxmlformats.org/package/2006/relationships"
 CT_NS = "http://schemas.openxmlformats.org/package/2006/content-types"
 R_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
@@ -388,12 +391,12 @@ def main():
     args = parser.parse_args()
 
     source, output = Path(args.input), Path(args.output)
-    if source.resolve() == output.resolve():
+    if same_file(source, output):
         sys.exit("Write to a new file; the output must not replace the input.")
     try:
         pkg = Package(source)
     except ImportError:
-        sys.exit("lxml is unavailable. Reload this skill to retry dependency setup.")
+        sys.exit(missing("lxml"))
     except (zipfile.BadZipFile, OSError) as error:
         sys.exit(f"{source} is not a readable .pptx: {error}")
 

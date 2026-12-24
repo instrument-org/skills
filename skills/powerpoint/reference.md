@@ -2,20 +2,34 @@
 
 Complete command-line usage for the scripts indexed in `SKILL.md`.
 
-## `create.py` Create a PowerPoint presentation (.pptx) from a JSON slide definition.
+## `create.py` Start a deck with its fonts and colors in the theme, empty or with text slides from JSON.
 
 ```text
 usage: create.py [-h] --output OUTPUT [--input INPUT] [--content CONTENT]
-                 [--title TITLE]
+                 [--title TITLE] [--fonts HEADING BODY] [--text HEX]
+                 [--background HEX] [--accents HEX [HEX ...]] [--muted HEX]
+                 [--surface HEX] [--title-size PT]
 
-Create a PowerPoint presentation
+Start a deck with its fonts and colors set in the theme, empty or with text
+slides from JSON
 
 options:
-  -h, --help         show this help message and exit
-  --output OUTPUT    Output .pptx path
-  --input INPUT      JSON file with slide definitions
-  --content CONTENT  JSON string with slide definitions
-  --title TITLE      Presentation title (metadata)
+  -h, --help            show this help message and exit
+  --output OUTPUT       Output .pptx path
+  --input INPUT         JSON file with slide definitions
+  --content CONTENT     JSON string with slide definitions
+  --title TITLE         Presentation title (metadata)
+  --fonts HEADING BODY  Heading and body fonts
+  --text HEX            Text color
+  --background HEX      Slide background; darker than the text for a dark deck
+  --accents HEX [HEX ...]
+                        One to six accent colors, the main one first; charts
+                        use them in order
+  --muted HEX           Secondary text color (default: mixed from text and
+                        background)
+  --surface HEX         Card and panel fill (default: mixed from text and
+                        background)
+  --title-size PT       Slide title size; body sizes follow it (default: 30)
 ```
 
 ## `extract-text.py` Extract text from a PowerPoint presentation (.pptx).
@@ -68,8 +82,8 @@ options:
 ## `replace.py` Replace text in a .pptx presentation using an inventory JSON.
 
 ```text
-usage: replace.py [-h] [--find FIND] [--replace REPLACE_WITH]
-                  input replacements_or_output [output]
+usage: replace.py [-h] [--find FIND] [--replace REPLACE_WITH] [--overwrite]
+                  input [replacements_or_output] [output]
 
 Replace text in a .pptx file
 
@@ -85,6 +99,7 @@ options:
   --find FIND           Text to find (simple mode)
   --replace REPLACE_WITH
                         Replacement text (simple mode)
+  --overwrite           Save over the input when no output path is given
 ```
 
 ## `slides.py` Duplicate, delete and reorder a deck's slides, which python-pptx cannot do.

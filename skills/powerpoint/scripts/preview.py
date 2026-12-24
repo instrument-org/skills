@@ -11,14 +11,15 @@ import json
 import sys
 from pathlib import Path
 
+from _setup import missing
+
 # Printed in place of the slides when the page is printed before they are
 # drawn, and refused by thumbnail.py, so an early print cannot pass as a deck.
 EARLY_PRINT = "This preview was printed before its slides were drawn. Wait for document.body.dataset.ready, then print again."
 
 # The renderer and the version Instrument itself ships, so the preview draws
 # what the person will see when they open the deck there.
-RENDERER = "@extend-ai/react-pptx@0.1.2"
-REACT = "19.2.0"
+RENDERER = "@extend-ai/react-pptx@0.7.0"
 EMU_PER_PIXEL = 9525
 
 PAGE = """<!doctype html>
@@ -33,6 +34,8 @@ PAGE = """<!doctype html>
   #pages > div { width: __W__px; height: __H__px; overflow: hidden; break-after: page; }
   #pages > div:last-child { break-after: auto; }
   body[data-ready] #viewer { display: none; }
+  /* As the app's viewer has it: a second-level bullet is a pixel wider than its indent and would wrap onto its own line. */
+  [data-rpv-bullet] { white-space: nowrap; }
   @media print {
     body:not([data-ready]) > * { display: none !important; }
     body:not([data-ready])::before { content: "__EARLY__"; display: block; padding: 48px; font: 28px sans-serif; }
@@ -44,9 +47,7 @@ PAGE = """<!doctype html>
 <div id="pages"></div>
 <script type="application/octet-stream" id="deck">__DECK__</script>
 <script type="module">
-import React from "https://esm.sh/react@__REACT__";
-import { createRoot } from "https://esm.sh/react-dom@__REACT__/client";
-import { ReactPptxViewer, setWasmSource } from "https://esm.sh/__RENDERER__?deps=react@__REACT__,react-dom@__REACT__";
+import { createPptxViewer, setWasmSource } from "https://cdn.jsdelivr.net/npm/__RENDERER__/dist/vanilla.js";
 
 const fail = (error) => { document.body.dataset.error = String(error?.message ?? error); };
 try {
@@ -67,24 +68,22 @@ try {
     }
     document.body.dataset.ready = String(total);
   };
-  createRoot(document.getElementById("viewer")).render(
-    React.createElement(ReactPptxViewer, {
-      source: bytes,
-      mode: "continuous",
-      virtualization: false,
-      zoom: 100,
-      height: "auto",
-      showToolbar: false,
-      showThumbnails: false,
-      viewportStyle: { height: "auto", overflow: "visible", padding: 0 },
-      onLoad: (presentation) => { total = presentation.document.slides.length; },
-      onSlideRendered: (index, element) => {
-        drawn.set(index, element);
-        if (total > 0 && drawn.size === total) requestAnimationFrame(() => finish().catch(fail));
-      },
-      onError: fail,
-    }),
-  );
+  createPptxViewer(document.getElementById("viewer"), {
+    source: bytes,
+    mode: "continuous",
+    virtualization: false,
+    defaultZoom: 100,
+    height: "auto",
+    showToolbar: false,
+    showThumbnails: false,
+    viewportStyle: { height: "auto", overflow: "visible", padding: 0 },
+    onLoad: (presentation) => { total = presentation.document.slides.length; },
+    onSlideRendered: (index, element) => {
+      drawn.set(index, element);
+      if (total > 0 && drawn.size === total) requestAnimationFrame(() => finish().catch(fail));
+    },
+    onError: fail,
+  });
 } catch (error) {
   fail(error);
 }
@@ -105,7 +104,7 @@ def main():
     try:
         from pptx import Presentation
     except ImportError:
-        sys.exit("python-pptx is unavailable. Reload this skill to retry dependency setup.")
+        sys.exit(missing("python-pptx"))
 
     deck = Path(args.input)
     if not deck.is_file():
@@ -119,7 +118,6 @@ def main():
         PAGE.replace("__TITLE__", html.escape(f"{deck.name} preview"))
         .replace("__EARLY__", EARLY_PRINT)
         .replace("__RENDERER__", RENDERER)
-        .replace("__REACT__", REACT)
         .replace("__W__", str(width))
         .replace("__H__", str(height))
         .replace("__DECK__", base64.b64encode(deck.read_bytes()).decode("ascii"))
