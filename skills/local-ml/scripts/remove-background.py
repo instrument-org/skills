@@ -10,6 +10,8 @@ import argparse
 import os
 import sys
 
+from _setup import missing, prepare_output
+
 # ONNX Runtime sends usage data to Microsoft by default, and reads this once,
 # when it is first imported.
 os.environ.setdefault("ORT_DISABLE_TELEMETRY", "1")
@@ -40,9 +42,10 @@ def main():
         from rembg import remove, new_session
         from PIL import Image
     except ImportError:
-        sys.exit('Required packages missing. Run: pip install "rembg[cpu]" Pillow "numba>=0.60"')
+        sys.exit(missing("Required packages missing", 'pip install "rembg[cpu]" Pillow "numba>=0.60"', "background"))
 
     out = args.output or os.path.splitext(args.input)[0] + "-nobg.png"
+    prepare_output(args.input, out)
     session = new_session(args.model)
 
     with open(args.input, "rb") as f:

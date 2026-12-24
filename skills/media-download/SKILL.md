@@ -1,7 +1,7 @@
 ---
 name: media-download
 description: "Download video, audio, captions, and metadata from web links with yt-dlp. Use when a task needs media from a URL, such as YouTube or a podcast, on disk."
-compatibility: "Requires yt-dlp and ffmpeg on PATH. Install yt-dlp with `pip install -U yt-dlp`, or run it without installing via `uvx yt-dlp`."
+compatibility: 'Outside Instrument: needs yt-dlp, ffmpeg and Node 22 or newer on PATH. Install yt-dlp with `pip install -U "yt-dlp[default,curl-cffi]"`, or put `uvx "yt-dlp[default,curl-cffi]@latest"` in place of `yt-dlp`. For a page that needs a sign-in, `--cookies-from-browser <browser>` works there.'
 ---
 
 # Media Download
@@ -14,17 +14,17 @@ Read [references/recipes.md](references/recipes.md) for metadata, thumbnails, ch
 
 ## Keep yt-dlp current
 
-Sites change their delivery constantly, and yt-dlp ships fixes on a much faster cadence than most tools. A stale copy is the single most common cause of failure.
+Sites change their delivery constantly, so a stale copy is the single most common cause of failure.
 
-**When extraction fails, update before debugging the command.**
+**Install it with this, and run it again when extraction fails, before debugging the command:**
 
 ```bash
-pip install -U yt-dlp
+pip install -U "yt-dlp[default,curl-cffi]"
 ```
 
-Do not pin yt-dlp in a lockfile or reuse a months-old install. `uvx yt-dlp <args>` fetches a current build into a throwaway environment and is a good default when nothing is installed.
+Only releases at least a week old install here, so when an updated copy still fails on something that plays in the browser, the fix may be too new: say so instead of retrying.
 
-If an error mentions unable to extract, a changed player response, or an unsupported URL that the site clearly still serves, update first. Retrying the same command against the same stale build wastes time.
+**On YouTube, add `--js-runtimes node` to every command.** Without it yt-dlp cannot solve the site's JavaScript challenges and finds fewer formats.
 
 ## Choose an approach
 
@@ -41,7 +41,7 @@ If an error mentions unable to extract, a changed player response, or an unsuppo
 
 1. Inspect the URL before committing to a download.
 2. Choose the smallest artifact that satisfies the request.
-3. Download into the workspace with an explicit output path.
+3. Download into the job's folder with `-P "<job>"`, which yt-dlp creates.
 4. Verify the output before reporting success.
 5. Hand off to the `ffmpeg` or `local-ml` skill for anything beyond acquisition.
 
@@ -58,7 +58,7 @@ Use the comma fallback in `%(filesize,filesize_approx)s`. Many extractors leave 
 Full metadata as JSON, still without downloading:
 
 ```bash
-yt-dlp --dump-json "$URL" > info.json
+yt-dlp --skip-download --write-info-json -P "<job>" -o "%(id)s" "$URL"
 ```
 
 List what is actually on offer:
@@ -68,20 +68,27 @@ yt-dlp --list-formats "$URL"
 yt-dlp --list-subs "$URL"
 ```
 
-Tell the user the duration and approximate size before starting anything long or large. A two-hour source is a very different proposition from a three-minute one, and the user may only want a section.
+Tell the user the duration and approximate size before starting anything long or large. They may only want a section.
 
 ## Captions before transcription
 
 For any transcript request, check for published captions first. They are a small text download, they are already speaker-timed, and they cost no inference. Local transcription costs a model download and minutes of CPU per hour of audio.
 
+Ask for the human-written ones, in the recording's language:
+
 ```bash
-yt-dlp --skip-download \
-  --write-subs --write-auto-subs \
-  --sub-langs "en.*" --convert-subs srt \
-  -o "%(title)s.%(ext)s" "$URL"
+yt-dlp --skip-download --write-subs --sub-langs "en.*" --convert-subs srt \
+  -P "<job>" -o "%(title)s.%(ext)s" "$URL"
 ```
 
-`--write-subs` takes human-authored captions, `--write-auto-subs` takes machine-generated ones. Requesting both prefers the human version when it exists. `--skip-download` means no media is fetched at all.
+When that writes no file (it still exits 0), ask for the automatic ones:
+
+```bash
+yt-dlp --skip-download --write-auto-subs --sub-langs en --convert-subs srt \
+  -P "<job>" -o "%(title)s.%(ext)s" "$URL"
+```
+
+Name the language exactly in the second: a pattern, or a language the recording is not in, asks YouTube for machine translations, which it refuses with HTTP 429.
 
 Only when `--list-subs` reports no usable track should you fall back to downloading audio and transcribing it. Say which route you took, because auto-generated captions and local transcription have different error profiles, and neither is a verbatim record.
 
@@ -96,13 +103,13 @@ The `local-ml` skill's speech-to-text expects mono 16 kHz audio. Produce it in o
 ```bash
 yt-dlp -x --audio-format wav \
   --postprocessor-args "ExtractAudio:-ar 16000 -ac 1" \
-  -o "audio.%(ext)s" "$URL"
+  -P "<job>" -o "audio.%(ext)s" "$URL"
 ```
 
 `-x` discards the video stream, so this downloads far less than a full video on most sources. For a listenable file rather than a transcription input, use the `mp3` preset instead:
 
 ```bash
-yt-dlp -t mp3 -o "%(title)s.%(ext)s" "$URL"
+yt-dlp -t mp3 -P "<job>" -o "%(title)s.%(ext)s" "$URL"
 ```
 
 Warn about cost before transcribing a long recording. State the duration, and note that the first local transcription downloads model weights.
@@ -112,13 +119,13 @@ Warn about cost before transcribing a long recording. State the duration, and no
 Use the built-in presets rather than hand-writing format selectors. `-t mp4` requests a broadly compatible H.264 and AAC result and remuxes it into MP4:
 
 ```bash
-yt-dlp -t mp4 -o "%(title)s.%(ext)s" "$URL"
+yt-dlp -t mp4 -P "<job>" -o "%(title)s.%(ext)s" "$URL"
 ```
 
 Cap resolution when full quality is not needed. This avoids pulling a 4K source for a file that will be watched in a window:
 
 ```bash
-yt-dlp -t mp4 -S "res:1080" -o "%(title)s.%(ext)s" "$URL"
+yt-dlp -t mp4 -S "res:1080" -P "<job>" -o "%(title)s.%(ext)s" "$URL"
 ```
 
 Order matters here. Each `-S` is prepended to the accumulated sort, so the last one on the command line has the highest priority. `-t mp4 -S "res:1080"` caps resolution, while `-S "res:1080" -t mp4` does not, because the preset's own sort then outranks it and picks the highest resolution available.
@@ -132,7 +139,7 @@ Merging separate video and audio streams requires ffmpeg. So do audio extraction
 Download only the part the user asked about instead of fetching hours to keep one minute:
 
 ```bash
-yt-dlp --download-sections "*3:20-5:00" -t mp4 -o "clip.%(ext)s" "$URL"
+yt-dlp --download-sections "*3:20-5:00" -t mp4 -P "<job>" -o "clip.%(ext)s" "$URL"
 ```
 
 The `*` prefix marks a time range. Without it the argument is a regular expression matched against chapter titles, which is the better choice when the user names a chapter rather than a timestamp.
@@ -141,10 +148,10 @@ Cuts land on keyframes, so the result usually runs slightly longer than the rang
 
 ## Output paths and filenames
 
-Write into the workspace with an explicit template. Media titles routinely contain slashes, colons, emoji, and right-to-left text, all of which break on at least one supported platform:
+Give every download an explicit template. Media titles routinely contain slashes, colons, emoji, and right-to-left text, all of which break on at least one supported platform:
 
 ```bash
-yt-dlp --restrict-filenames -P "output" -o "%(title)s.%(ext)s" "$URL"
+yt-dlp --restrict-filenames -P "<job>" -o "%(title)s.%(ext)s" "$URL"
 ```
 
 `--restrict-filenames` reduces names to ASCII without spaces or `&`. Use it whenever the filename will be passed to another command, and prefer a caller-chosen fixed name when the file is an intermediate that only this task will read.
@@ -166,24 +173,29 @@ Before downloading a playlist, print its length and tell the user. Confirm befor
 
 ## When access fails
 
-| Symptom                                      | Try                                                                 |
-| -------------------------------------------- | ------------------------------------------------------------------- |
-| Unable to extract, or a format that vanished | Update yt-dlp; this is the most likely cause                        |
-| Sign-in required, or age restriction         | `--cookies-from-browser chrome` (or firefox, safari, edge)          |
-| Blocked as a bot, or a challenge page        | `--impersonate chrome`, which needs `pip install "yt-dlp[default,curl-cffi]"` |
-| Cookie extraction fails on a running browser | Try another installed browser, or close the browser first           |
-| HTTP 429, or throttling partway through      | `--limit-rate 1M --sleep-requests 1`, or the `-t sleep` preset      |
-| Fragment errors on a long stream             | Rerun the same command; yt-dlp resumes rather than restarting       |
+| Symptom                                      | Try                                                            |
+| -------------------------------------------- | -------------------------------------------------------------- |
+| Unable to extract, or a format that vanished | Update yt-dlp; this is the most likely cause                   |
+| Sign-in required, or age restriction         | The in-app browser, below                                      |
+| Blocked as a bot, or a challenge page        | `--impersonate chrome`                                         |
+| HTTP 429, or throttling partway through      | `--limit-rate 1M --sleep-requests 1`, or the `-t sleep` preset |
+| Fragment errors on a long stream             | Rerun the same command; yt-dlp resumes rather than restarting  |
 
-`--cookies-from-browser` reads the user's real browser session. It sends their identity to the site, so use it when access genuinely requires a login, mention that you are doing so, and never write the extracted cookies into the deliverable.
+`--cookies-from-browser` fails here: the profiles of the user's browsers are closed to commands. When a page needs a sign-in, open it with `agent-browser`, have the user sign in there, and start the media playing. Its address is in `agent-browser network requests --type media`, or `--filter m3u8` for a stream (reload the page when it lists nothing), and yt-dlp takes it like any other link:
 
-Ask the user before reaching for cookies or impersonation. A sign-in wall is often a signal that the content is not meant to be fetched this way.
+```bash
+yt-dlp --add-header "Referer:<the page>" -P "<job>" -o "talk.%(ext)s" "<the media address>"
+```
+
+When the site refuses that address too, tell the user the media cannot be downloaded.
+
+Ask the user before using their sign-in or impersonation. A sign-in wall is often a signal that the content is not meant to be fetched this way.
 
 ## Scope
 
 - Download only what the user asked for. Do not opportunistically archive a channel because a URL happened to point into one.
 - Do not attempt to defeat DRM, paywalls, or access controls. If a source is protected, say so and stop.
-- Downloaded media belongs to someone. Keep it in the workspace, do not redistribute it, and note the source URL when producing a derived artifact.
+- Downloaded media belongs to someone. Do not redistribute it, and note the source URL when producing a derived artifact.
 - Treat `--write-info-json` output as potentially personal. It can carry uploader details and comments.
 
 ## Verify
@@ -209,7 +221,7 @@ Acquisition ends here. For anything further:
 
 - Trimming, converting, resizing, concatenating, extracting frames, or normalizing audio: the `ffmpeg` skill.
 - Transcribing audio with no published captions: the `local-ml` skill.
-- Pages that are not media, or media only reachable after interaction: the `agent-browser` skill.
+- Pages that are not media, or media only reachable after interaction: `agent-browser`.
 
 Downloading a file and re-encoding it in the same breath usually means the download flags were wrong. Prefer getting the right artifact from yt-dlp over fixing it afterwards.
 
@@ -221,8 +233,4 @@ Downloading a file and re-encoding it in the same breath usually means the downl
 | Requested format is not available              | Use `-S` sorting instead of a strict `-f` selector                |
 | Output has video when only audio was wanted    | Add `-x`, and confirm with ffprobe                                |
 | Merged output fails, or stays as two files     | ffmpeg is missing or not on PATH                                  |
-| Clip is longer than the requested range        | Keyframe boundaries; add `--force-keyframes-at-cuts`              |
-| Command downloads hundreds of files            | Playlist expansion; add `--no-playlist` or `-I`                   |
-| Filename breaks a later command                | `--restrict-filenames`, and quote every path                      |
 | Subtitles download but are empty               | The track was auto-generated and unavailable; check `--list-subs` |
-| `filesize_approx` prints `NA`                  | Use the `%(filesize,filesize_approx)s` fallback                   |

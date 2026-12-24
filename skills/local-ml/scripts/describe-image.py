@@ -4,6 +4,8 @@
 import argparse
 import sys
 
+from _setup import missing
+
 
 def main():
     parser = argparse.ArgumentParser(description="Describe an image")
@@ -15,7 +17,7 @@ def main():
         from PIL import Image
         from transformers import BlipForConditionalGeneration, BlipProcessor
     except ImportError:
-        sys.exit("transformers not installed. Run: pip install transformers torch Pillow")
+        sys.exit(missing("transformers not installed", "pip install transformers torch Pillow", "vision"))
 
     image = Image.open(args.input).convert("RGB")
     processor = BlipProcessor.from_pretrained(args.model)

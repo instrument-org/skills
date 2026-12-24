@@ -5,6 +5,8 @@ import argparse
 import json
 import sys
 
+from _setup import missing
+
 
 def main():
     parser = argparse.ArgumentParser(description="Detect objects in an image")
@@ -17,7 +19,7 @@ def main():
     try:
         from transformers import pipeline
     except ImportError:
-        sys.exit("transformers not installed. Run: pip install transformers torch Pillow")
+        sys.exit(missing("transformers not installed", "pip install transformers torch Pillow", "vision"))
 
     pipe = pipeline("object-detection", model=args.model)
     results = pipe(args.input, threshold=args.threshold)

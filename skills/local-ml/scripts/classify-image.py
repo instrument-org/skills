@@ -8,6 +8,8 @@ import argparse
 import json
 import sys
 
+from _setup import missing
+
 
 def main():
     parser = argparse.ArgumentParser(description="Classify an image")
@@ -20,7 +22,7 @@ def main():
     try:
         from transformers import pipeline
     except ImportError:
-        sys.exit("transformers not installed. Run: pip install transformers torch Pillow")
+        sys.exit(missing("transformers not installed", "pip install transformers torch Pillow", "vision"))
 
     if args.labels:
         labels = [l.strip() for l in args.labels.split(",")]

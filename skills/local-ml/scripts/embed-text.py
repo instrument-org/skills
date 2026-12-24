@@ -8,6 +8,8 @@ import argparse
 import json
 import sys
 
+from _setup import missing
+
 
 def main():
     parser = argparse.ArgumentParser(description="Embed text as a vector")
@@ -22,7 +24,7 @@ def main():
     try:
         from sentence_transformers import SentenceTransformer
     except ImportError:
-        sys.exit("sentence-transformers not installed. Run: pip install sentence-transformers")
+        sys.exit(missing("sentence-transformers not installed", "pip install sentence-transformers", "text"))
 
     model = SentenceTransformer(args.model)
 

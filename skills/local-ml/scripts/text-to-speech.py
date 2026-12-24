@@ -151,7 +151,10 @@ def main():
         import numpy
         import soundfile
     except ImportError:
-        sys.exit("kokoro-onnx is not installed. Run: pip install kokoro-onnx soundfile")
+        # Here, since a recipe that loads this file by path can't import it.
+        from _setup import missing
+
+        sys.exit(missing("kokoro-onnx is not installed", "pip install kokoro-onnx soundfile", "tts"))
 
     for kind, found in misread_parts(text):
         print(f"May be misread ({kind}): {found}. Write it the way it is said.", file=sys.stderr)

@@ -19,8 +19,9 @@ First run downloads the selected model (~140 MB for 'base').
 import argparse
 import json
 import os
-import shutil
 import sys
+
+from _setup import missing, prepare_output
 
 # ONNX Runtime sends usage data to Microsoft by default, and reads this once,
 # when it is first imported.
@@ -99,8 +100,11 @@ def main():
     try:
         from faster_whisper import WhisperModel
     except ImportError:
-        transcribe_with_openai_whisper(args)
-        return
+        sys.exit(missing("faster-whisper is not installed",
+                         "pip install faster-whisper 'av<19'", "speech"))
+
+    if args.output:
+        prepare_output(args.input, args.output)
 
     device, compute_type = resolve_device(args.device)
     initial_prompt, hotwords = build_bias(args.vocabulary)
@@ -179,40 +183,6 @@ def open_output(path):
     if not path:
         return _NoOutput()
     return open(path, "w", encoding="utf-8")
-
-
-def transcribe_with_openai_whisper(args):
-    try:
-        import whisper
-    except ImportError:
-        sys.exit(
-            "faster-whisper is not installed. Run: pip install faster-whisper 'av<19'"
-        )
-
-    if not shutil.which("ffmpeg"):
-        sys.exit(
-            "ffmpeg is required by the Windows on ARM OpenAI Whisper fallback. "
-            "Provide ffmpeg before using speech-to-text."
-        )
-
-    initial_prompt, _ = build_bias(args.vocabulary)
-
-    model = whisper.load_model(args.model)
-    result = model.transcribe(
-        args.input,
-        language=args.language,
-        condition_on_previous_text=False,
-        initial_prompt=initial_prompt,
-    )
-
-    if args.as_json:
-        print(json.dumps({
-            "text": result["text"],
-            "language": result.get("language"),
-            "segments": result.get("segments", []),
-        }, indent=2))
-    else:
-        print(result["text"])
 
 
 if __name__ == "__main__":

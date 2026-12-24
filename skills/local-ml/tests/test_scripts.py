@@ -4,8 +4,8 @@ Model-dependent tests (classify-image, describe-image, speech-to-text, etc.)
 are skipped by default because they require large downloads (~100MB-2GB).
 Run with: pytest tests/ -m "not slow"
 
-To run the full suite including model downloads:
-  pytest tests/ -m "slow" --timeout=300
+To run the ones that download and run a model:
+  uv run --locked --project . --all-extras pytest tests/ -m slow
 """
 
 import json
@@ -16,7 +16,10 @@ from pathlib import Path
 
 import pytest
 
-SCRIPTS = Path(__file__).parent.parent / "scripts"
+SKILL = Path(__file__).resolve().parent.parent
+SCRIPTS = SKILL / "scripts"
+# Where Python looks when it runs a script, for the scripts loaded here by path.
+sys.path.insert(0, str(SCRIPTS))
 
 
 def run(script: str, *args: str, env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
@@ -44,6 +47,41 @@ class TestRemoveBackground:
     def test_help_does_not_import_rembg(self):
         result = run("remove-background.py", "--help")
         assert result.returncode == 0
+
+    @pytest.fixture
+    def with_fake_rembg(self, tmp_path):
+        """An environment whose rembg fails when the output's folder is not there yet."""
+        (tmp_path / "rembg.py").write_text(
+            "import os\n"
+            "def new_session(name): assert os.path.isdir(os.environ['OUTPUT_FOLDER'])\n"
+            "def remove(data, **_): return b'cut out'\n"
+        )
+        return {**os.environ, "OUTPUT_FOLDER": str(tmp_path / "cutouts"), "PYTHONPATH": str(tmp_path)}
+
+    def test_makes_the_output_folder_before_the_model_loads(self, sample_image, tmp_path, with_fake_rembg):
+        out = tmp_path / "cutouts" / "out.png"
+        result = run("remove-background.py", str(sample_image), "--output", str(out), env=with_fake_rembg)
+        assert result.returncode == 0, result.stderr
+        assert out.read_bytes() == b"cut out"
+
+    def test_never_replaces_the_original(self, tmp_path, with_fake_rembg):
+        photo = tmp_path / "photo.png"
+        photo.write_bytes(b"original")
+        result = run("remove-background.py", str(photo), "--output", str(photo), env=with_fake_rembg)
+        assert result.returncode == 1
+        assert "would replace the original" in result.stderr
+        assert photo.read_bytes() == b"original"
+
+    @pytest.mark.parametrize("output_exists", [False, True])
+    def test_missing_input_is_named_and_makes_no_folder(self, tmp_path, with_fake_rembg, output_exists):
+        out = tmp_path / "cutouts" / "out.png"
+        if output_exists:
+            out.parent.mkdir()
+            out.write_bytes(b"earlier")
+        result = run("remove-background.py", str(tmp_path / "typo.png"), "--output", str(out), env=with_fake_rembg)
+        assert result.returncode == 1
+        assert result.stderr == f"No such file: {tmp_path / 'typo.png'}\n"
+        assert out.exists() == out.parent.exists() == output_exists
 
     @pytest.mark.slow
     def test_removes_background(self, sample_image, tmp_path):
@@ -216,31 +254,17 @@ class TestSpeechToText:
             "        if self.device == 'mps': raise RuntimeError('out of memory')\n"
             "        yield N(text=' two', start=1, end=2)\n"
         )
-        out = tmp_path / "out.txt"
+        recording = tmp_path / "a.wav"
+        recording.touch()
+        out = tmp_path / "interview" / "out.txt"
         result = run(
-            "speech-to-text.py", "a.wav", "--device", device, "--output", str(out),
+            "speech-to-text.py", str(recording), "--device", device, "--output", str(out),
             env={**os.environ, "PYTHONPATH": str(tmp_path)},
         )
         assert (result.returncode == 0) is ok
         if ok:
             assert result.stdout.strip() == "one two"
             assert out.read_text() == "one\ntwo\n"
-
-    def test_missing_dependency_exits_with_install_guidance(self, tmp_path):
-        (tmp_path / "faster_whisper.py").write_text(
-            "raise ImportError('faster-whisper unavailable')\n"
-        )
-        (tmp_path / "whisper.py").write_text(
-            "raise ImportError('openai-whisper unavailable')\n"
-        )
-        result = run(
-            "speech-to-text.py",
-            "audio.mp3",
-            env={**os.environ, "PYTHONPATH": str(tmp_path)},
-        )
-
-        assert result.returncode != 0
-        assert "faster-whisper is not installed" in result.stderr
 
 
 class TestUpscaleImage:
@@ -310,15 +334,6 @@ class TestTextToSpeech:
             reading_module.model_file("voices-v1.0.bin")
         assert list((tmp_path / "kokoro-onnx").iterdir()) == []
 
-    def test_missing_dependency_exits_with_install_guidance(self, tmp_path):
-        (tmp_path / "kokoro_onnx.py").write_text("raise ImportError('unavailable')\n")
-        result = run(
-            "text-to-speech.py", "--text", "Hello", "--output", str(tmp_path / "a.wav"),
-            env={**os.environ, "PYTHONPATH": str(tmp_path)},
-        )
-        assert result.returncode != 0
-        assert "pip install kokoro-onnx soundfile" in result.stderr
-
     @pytest.mark.slow
     @pytest.mark.parametrize("extension", ["wav", "mp3"])
     def test_reads_text_into_a_file(self, tmp_path, extension):
@@ -352,3 +367,43 @@ def test_help_is_available_without_optional_dependencies(script):
 
     assert result.returncode == 0
     assert "usage:" in result.stdout
+
+
+@pytest.mark.parametrize(
+    ("script", "args", "module", "extra", "in_app"),
+    [
+        ("classify-image.py", ["a.png"], "transformers", "vision",
+         "transformers not installed. Run: pip install transformers torch Pillow"),
+        ("classify-text.py", ["--text", "a"], "transformers", "text",
+         "transformers not installed. Run: pip install transformers torch"),
+        ("describe-image.py", ["a.png"], "transformers", "vision",
+         "transformers not installed. Run: pip install transformers torch Pillow"),
+        ("detect-objects.py", ["a.png"], "transformers", "vision",
+         "transformers not installed. Run: pip install transformers torch Pillow"),
+        ("embed-text.py", ["--text", "a"], "sentence_transformers", "text",
+         "sentence-transformers not installed. Run: pip install sentence-transformers"),
+        ("extract-entities.py", ["--text", "a"], "transformers", "text",
+         "transformers not installed. Run: pip install transformers torch"),
+        ("remove-background.py", ["a.png"], "rembg", "background",
+         'Required packages missing. Run: pip install "rembg[cpu]" Pillow "numba>=0.60"'),
+        ("speech-to-text.py", ["a.mp3"], "faster_whisper", "speech",
+         "faster-whisper is not installed. Run: pip install faster-whisper 'av<19'"),
+        ("text-to-speech.py", ["--text", "a", "--output", "a.wav"], "kokoro_onnx", "tts",
+         "kokoro-onnx is not installed. Run: pip install kokoro-onnx soundfile"),
+        ("upscale-image.py", ["a.png"], "onnxruntime", "upscale",
+         "Required packages missing. Run: pip install onnxruntime huggingface_hub Pillow"),
+    ],
+)
+def test_missing_package_names_the_command_that_works_there(tmp_path, script, args, module, extra, in_app):
+    (tmp_path / f"{module}.py").write_text("raise ImportError('unavailable')\n")
+    env = {**os.environ, "PYTHONPATH": str(tmp_path)}
+    env.pop("INSTRUMENT_WORK", None)
+
+    inside = run(script, *args, env={**env, "INSTRUMENT_WORK": str(tmp_path)})
+    assert (inside.returncode, inside.stderr.strip()) == (1, in_app)
+
+    outside = run(script, *args, env=env)
+    assert outside.returncode == 1
+    assert (
+        f'uv run --project "{SKILL}" --extra {extra} python "{SCRIPTS / script}" ...' in outside.stderr
+    )

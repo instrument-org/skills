@@ -16,6 +16,8 @@ import os
 import sys
 import time
 
+from _setup import missing, prepare_output
+
 # ONNX Runtime sends usage data to Microsoft by default, and reads this once,
 # when it is first imported.
 os.environ.setdefault("ORT_DISABLE_TELEMETRY", "1")
@@ -80,7 +82,10 @@ def main():
         from huggingface_hub import hf_hub_download
         from PIL import Image, ImageOps
     except ImportError:
-        sys.exit("Required packages missing. Run: pip install onnxruntime huggingface_hub Pillow")
+        sys.exit(missing("Required packages missing", "pip install onnxruntime huggingface_hub Pillow", "upscale"))
+
+    output = args.output or f"{os.path.splitext(args.input)[0]}-enlarged.png"
+    prepare_output(args.input, output)
 
     image = ImageOps.exif_transpose(Image.open(args.input))
     profile = image.info.get("icc_profile")
@@ -102,11 +107,9 @@ def main():
     if result.size != size:
         result = result.resize(size, Image.Resampling.LANCZOS)
 
-    output = args.output or f"{os.path.splitext(args.input)[0]}-enlarged.png"
     is_jpeg = output.lower().endswith((".jpg", ".jpeg"))
     if alpha is not None and not is_jpeg:
         result.putalpha(alpha)
-    os.makedirs(os.path.dirname(os.path.abspath(output)), exist_ok=True)
     result.save(output, icc_profile=profile, **({"quality": 92} if is_jpeg else {}))
     print(f"{output} ({size[0]} x {size[1]})")
 

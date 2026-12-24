@@ -5,6 +5,8 @@ import argparse
 import json
 import sys
 
+from _setup import missing
+
 
 def main():
     parser = argparse.ArgumentParser(description="Extract named entities from text")
@@ -20,7 +22,7 @@ def main():
     try:
         from transformers import pipeline
     except ImportError:
-        sys.exit("transformers not installed. Run: pip install transformers torch")
+        sys.exit(missing("transformers not installed", "pip install transformers torch", "text"))
 
     text = args.text
     if args.input:

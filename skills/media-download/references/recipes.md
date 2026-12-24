@@ -1,6 +1,6 @@
 # Media download recipes
 
-Extended recipes for yt-dlp. The main skill covers inspection, captions, audio, video, sections, playlists, and access failures. Everything here is a less common variation.
+Extended recipes for yt-dlp. The main skill covers inspection, captions, audio, video, sections, playlists, and access failures. Everything here is a less common variation. Add `-P "<job>"` to a command that writes files, so they land in the job's folder, and `--js-runtimes node` on YouTube.
 
 ## Metadata without downloading
 
@@ -67,18 +67,20 @@ List what exists before requesting anything. The output separates human-authored
 yt-dlp --list-subs "$URL"
 ```
 
-Language selection accepts regular expressions and a comma-separated list:
+Language selection accepts a comma-separated list and regular expressions:
 
 ```bash
 yt-dlp --skip-download --write-subs --sub-langs "en.*,es" --convert-subs srt "$URL"
 ```
 
-`en.*` matches `en`, `en-US`, `en-GB`, and `en-orig`, which matters because sites are inconsistent about which variant they publish. Requesting a bare `en` on a source that only offers `en-US` silently returns nothing.
+`en.*` matches `en`, `en-US`, `en-GB` and named tracks, which matters because sites are inconsistent about which variant they publish. Requesting a bare `en` on a source that only offers `en-US` silently returns nothing.
 
-Everything available:
+Use a pattern only with `--write-subs` alone. With `--write-auto-subs`, YouTube also offers every track machine-translated, hundreds in all, so `en.*` picks up `en-ja` and `en-de`, and each fails with HTTP 429. Name that language exactly, and ask for the two kinds in separate runs: the file name does not say which kind it holds.
+
+Every human-written track:
 
 ```bash
-yt-dlp --skip-download --write-subs --write-auto-subs --sub-langs all "$URL"
+yt-dlp --skip-download --write-subs --sub-langs all "$URL"
 ```
 
 Convert to plain text by stripping the timing from an SRT:
@@ -208,7 +210,7 @@ yt-dlp -I 2,4,6 "$PLAYLIST_URL"     # specific items
 Organize output into per-playlist folders:
 
 ```bash
-yt-dlp -P "output" -o "%(playlist_title)s/%(playlist_index)03d-%(title)s.%(ext)s" "$PLAYLIST_URL"
+yt-dlp -P "<job>" -o "%(playlist_title)s/%(playlist_index)03d-%(title)s.%(ext)s" "$PLAYLIST_URL"
 ```
 
 Skip items already fetched across runs:
@@ -260,28 +262,20 @@ Check the exit code and the per-item output afterwards. `--ignore-errors` makes 
 
 ## Access
 
-Cookies from a browser profile:
+A cookies file the user exported from their browser:
 
 ```bash
-yt-dlp --cookies-from-browser firefox "$URL"
-yt-dlp --cookies-from-browser "chrome:Profile 2" "$URL"
-```
-
-Supported browsers: brave, chrome, chromium, edge, firefox, opera, safari, vivaldi, whale. Extraction can fail while the browser holds its cookie database locked, so try another installed browser or close the running one.
-
-A cookies file exported by a browser extension:
-
-```bash
-yt-dlp --cookies cookies.txt "$URL"
+yt-dlp --cookies "<path to cookies.txt>" "$URL"
 ```
 
 Browser impersonation, for sources that fingerprint the TLS handshake:
 
 ```bash
-pip install -U "yt-dlp[default]"
 yt-dlp --impersonate chrome "$URL"
 yt-dlp --list-impersonate-targets
 ```
+
+Targets marked `(unavailable)` need the `curl-cffi` extra: `pip install -U "yt-dlp[default,curl-cffi]"`.
 
 Custom headers, when a source requires a referer or token:
 
@@ -301,7 +295,7 @@ yt-dlp -o "video.%(ext)s" "https://example.com/path/stream.m3u8"
 
 For a plain static file with a stable URL, an ordinary fetch is simpler and does not need yt-dlp at all. Reach for yt-dlp when the source is a page rather than a file, when streams need merging, or when a manifest has to be reassembled from fragments.
 
-When a page embeds media that yt-dlp cannot find, the `agent-browser` skill can open the page and surface the real media URL, which yt-dlp can then take.
+When a page embeds media that yt-dlp cannot find, `agent-browser` can: play it there, and `agent-browser network requests --type media` (or `--filter m3u8`) lists the address, which yt-dlp can then take.
 
 ## Live streams
 
@@ -361,7 +355,7 @@ Truncate long titles. Path length limits still bite on Windows, and some titles 
 Route different file types to different directories:
 
 ```bash
-yt-dlp -P "home:output" -P "temp:work" --write-subs --write-thumbnail "$URL"
+yt-dlp -P "home:<job>" -P "temp:partial" --write-subs --write-thumbnail "$URL"
 ```
 
 `temp` holds in-progress fragments, keeping partial files out of the deliverable until the download completes.

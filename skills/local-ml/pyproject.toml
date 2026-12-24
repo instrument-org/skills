@@ -1,16 +1,14 @@
 [project]
 name = "skill-local-ml"
 version = "0.0.0"
-requires-python = ">=3.11"
+# The locked onnxruntime, numba and torch have no build for 3.15.
+requires-python = ">=3.11,<3.15"
 dependencies = ["Pillow"]
 
 [project.optional-dependencies]
 background = ["numba>=0.60", "rembg[cpu]"]
-speech = [
-  "ctranslate2>=4.9; platform_system != 'Windows' or platform_machine != 'ARM64'",
-  "faster-whisper>=1.2.1; platform_system != 'Windows' or platform_machine != 'ARM64'",
-  "openai-whisper; platform_system == 'Windows' and platform_machine == 'ARM64'",
-]
+# av 19 dropped an argument faster-whisper passes, so it decodes nothing.
+speech = ["av<19", "ctranslate2>=4.9", "faster-whisper>=1.2.1"]
 text = ["sentence-transformers", "torch", "transformers"]
 test = ["pytest"]
 tts = ["kokoro-onnx>=0.6.1", "soundfile>=0.13"]
