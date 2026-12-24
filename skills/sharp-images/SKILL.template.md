@@ -1,6 +1,7 @@
 ---
 name: sharp-images
-description: "Resize, crop, convert, compress, and edit raster images (PNG, JPEG, WebP, and more) with Sharp."
+description: "Resize, crop, convert, compress, and edit images (PNG, JPEG, WebP, iPhone HEIC photos, and more) with Sharp."
+compatibility: "Outside Instrument: Node 22.18 or newer, and `npm install --omit=dev` in this skill's folder before its scripts run. HEIC photos also need an FFmpeg built with lcms2, for its `iccgen` filter."
 ---
 
 # Images
@@ -19,19 +20,22 @@ Use the supplied scripts for closed one-step operations. Write a Sharp pipeline 
 
 This skill's folder is read-only, and its `sharp` dependency resolves only for its own scripts. Put custom TypeScript in your work folder, add the package there with `pnpm add sharp`, and run the script by its path from the work folder.
 
+Sharp cannot open an iPhone's `.heic` photo, so make it a JPEG first. The filter restores the Display P3 profile FFmpeg drops, without which an iPhone camera's photo dulls. An sRGB photo comes out oversaturated, so leave `-filter_complex` out for one from anywhere else, or when it `matches no streams`.
+
+```bash
+mkdir -p <job> && ffmpeg -n -i "<path to photo.heic>" -filter_complex "[0:g:0]iccgen=color_primaries=smpte432:color_trc=iec61966-2-1" -frames:v 1 -update 1 -q:v 2 <job>/photo.jpg
+```
+
 ## Recipes
 
 ### Decode and encode only once
 
-Save this as `<job>/process.ts` in your work folder, then run `node <job>/process.ts`.
+Save this as `<job>/process.ts` in your work folder, then run `node <job>/process.ts "<path to photo.jpg>" <job>/photo-ready.jpg`. The other recipes run the same way.
 
 ```ts
-import { mkdir } from "node:fs/promises";
 import sharp from "sharp";
 
-await mkdir("output", { recursive: true });
-
-const source = `${process.env.INSTRUMENT_ATTACHMENTS}/photo.jpg`;
+const [source, output] = process.argv.slice(2);
 const result = await sharp(source, { failOn: "warning" })
   .rotate()
   .resize({
@@ -42,7 +46,7 @@ const result = await sharp(source, { failOn: "warning" })
   })
   .flatten({ background: "#ffffff" })
   .jpeg({ mozjpeg: true, quality: 84 })
-  .toFile("photo-ready.jpg");
+  .toFile(output);
 
 console.log(result);
 ```
@@ -63,11 +67,10 @@ The canvas recipe flattens transparency onto the background, so a cut-out PNG la
 `fit: "contain"` scales the whole file, so a cutout that already carries its own transparent or white padding keeps it and your margin will not match a reference. Trim to the subject first, then pad. To match a reference exactly, measure its subject the same way (`trim` on its background color) and reuse that fraction as `marginFraction`.
 
 ```ts
-import { mkdir } from "node:fs/promises";
 import sharp from "sharp";
 
-await mkdir("output", { recursive: true });
-
+// "<path to product.png>" <job>/product-square.jpg
+const [source, output] = process.argv.slice(2);
 const canvas = 1080;
 const marginFraction = 0.15; // whitespace on the subject's longest axis
 const content = Math.round(canvas * (1 - marginFraction * 2));
@@ -75,10 +78,7 @@ const padding = Math.round((canvas - content) / 2);
 const background = "#ffffff";
 
 // Trim the transparent (or uniform) border down to the subject's real box.
-const subject = await sharp(`${process.env.INSTRUMENT_ATTACHMENTS}/product.png`)
-  .rotate()
-  .trim()
-  .toBuffer();
+const subject = await sharp(source).rotate().trim().toBuffer();
 
 await sharp(subject)
   .resize({ background, fit: "contain", height: content, width: content })
@@ -91,24 +91,22 @@ await sharp(subject)
     top: padding,
   })
   .jpeg({ chromaSubsampling: "4:4:4", mozjpeg: true, quality: 90 })
-  .toFile("product-square.jpg");
+  .toFile(output);
 ```
 
 `trim()` on a transparent cutout removes fully clear margins; on an opaque source pass `trim({ background: "#ffffff" })`. A baked soft shadow is semi-transparent, so `trim` keeps it and `flatten` renders it gray -- see Traps to drop it when the brief says no shadow.
 
 ### Process a batch with bounded concurrency
 
-Sharp cannot open an iPhone's `.heic` photos: convert those to JPEG with the `ffmpeg` skill first, and tell the user about any file the batch skipped.
-
-Sharp is efficient, but decoding many large images simultaneously can exhaust memory. Keep a small worker pool.
+Sharp is efficient, but decoding many large images simultaneously can exhaust memory. Keep a small worker pool. Convert any `.heic` first, since this skips what Sharp cannot open.
 
 ```ts
 import { mkdir, readdir } from "node:fs/promises";
 import { extname, join } from "node:path";
 import sharp from "sharp";
 
-const inputDir = `${process.env.INSTRUMENT_ATTACHMENTS}/photos`;
-const outputDir = "photos";
+// "<path to photos folder>" <job>/photos
+const [inputDir, outputDir] = process.argv.slice(2);
 await mkdir(outputDir, { recursive: true });
 const names = (await readdir(inputDir)).filter((name) =>
   [".jpg", ".jpeg", ".png", ".webp"].includes(extname(name).toLowerCase()),
@@ -151,7 +149,7 @@ Opening the result matters, but model vision is unreliable for flat color and wh
 ```ts
 import sharp from "sharp";
 
-const { data, info } = await sharp("product-square.jpg")
+const { data, info } = await sharp(process.argv[2]) // <job>/product-square.jpg
   .raw()
   .toBuffer({ resolveWithObject: true });
 const px = (x: number, y: number) => {
@@ -180,9 +178,7 @@ if (!clean || info.channels === 4) {
 - Animated and multi-page inputs default to one page. Open them with `{ animated: true }` and verify page count and frame timing.
 - Do not write to the same path being read by a pipeline. Write a new file, verify it, then replace the original only when replacement is intended.
 - Large dimensions can exceed memory or Sharp's input-pixel safety limit. Read metadata first and use bounded concurrency.
-- A file extension does not enable a codec. Query `sharp.format` and inspect the actual output metadata.
 - A source's extension can lie about its real format and alpha; a CDN image may serve PNG-with-alpha under a `.jpg` name. Read metadata for the real `format` and `hasAlpha` before flattening or encoding.
-- `fit: "contain"` frames the whole file, not the subject. A cutout's own padding then inflates the margin. `trim()` to the subject box first when whitespace must match a target.
 - A semi-transparent baked shadow flattens to gray. When the brief says no shadow, binarize the alpha to 0 or 255 before `flatten` (threshold the extracted alpha channel, or zero every alpha below a cutoff in a raw pass), then trim and flatten.
 
 ## Verification

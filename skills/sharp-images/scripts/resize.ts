@@ -5,16 +5,16 @@
  * @note `--background` only fills the padding area added by `contain`; it does not touch the image's own pixels. Pass `--flatten` to composite existing transparency onto `--background` (e.g. a cut-out PNG onto solid white with no checkerboard). Removing an opaque background still needs a separate tool.
  * @note Output format follows the output file extension. Transparent input written to a format without alpha (e.g. `.jpg`) is flattened onto `--background` (default white), not left to turn black.
  */
-import { readFile, writeFile } from "node:fs/promises";
-import { extname, parse, resolve } from "node:path";
+import { realpathSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { parse, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { cac } from "cac";
 import sharp from "sharp";
 import type { FitEnum } from "sharp";
+import { encodeImage, formatOf, openPages, saveImage } from "./_image.ts";
 
 type Fit = keyof FitEnum;
-
-type OutputFormat = "avif" | "gif" | "jpeg" | "png" | "tiff" | "webp";
 
 const VALID_FITS = new Set<Fit>([
   "contain",
@@ -23,21 +23,6 @@ const VALID_FITS = new Set<Fit>([
   "inside",
   "outside",
 ]);
-
-const FORMAT_BY_EXTENSION: Record<string, OutputFormat> = {
-  ".avif": "avif",
-  ".gif": "gif",
-  ".jpeg": "jpeg",
-  ".jpg": "jpeg",
-  ".png": "png",
-  ".tif": "tiff",
-  ".tiff": "tiff",
-  ".webp": "webp",
-};
-
-// Formats without an alpha channel: transparent input must be flattened onto a
-// background before encoding, or Sharp drops the transparency to black.
-const OPAQUE_FORMATS = new Set<OutputFormat>(["jpeg"]);
 
 export async function resizeImage({
   inputPath,
@@ -50,6 +35,7 @@ export async function resizeImage({
   kernel,
   position,
   flatten,
+  overwrite,
 }: {
   background?: string;
   fit?: Fit;
@@ -64,12 +50,20 @@ export async function resizeImage({
     | "mitchell"
     | "nearest";
   outputPath: string;
+  overwrite?: boolean;
   position?: string;
   width?: number;
   withoutEnlargement?: boolean;
 }) {
   const buffer = await readFile(inputPath);
-  let pipeline = sharp(buffer).resize({
+  const format = formatOf(outputPath);
+  const { firstOnly, image, pageCount } = await openPages(buffer, format);
+  if (pageCount > 1 && (position === "attention" || position === "entropy")) {
+    throw new Error(
+      `--position ${position} picks a crop for one image, and this one has ${pageCount} frames or pages. Pass --position center, or a side such as north.`,
+    );
+  }
+  const pipeline = image.resize({
     background,
     fit,
     height,
@@ -79,40 +73,40 @@ export async function resizeImage({
     withoutEnlargement,
   });
 
-  // Encode to the format named by the output extension. Without this Sharp
-  // keeps the input format and silently writes, e.g., PNG bytes into a `.jpg`
-  // file -- so a transparent PNG "saved as JPEG" stays a transparent PNG.
-  const format = FORMAT_BY_EXTENSION[extname(outputPath).toLowerCase()];
+  const resized = await encodeImage(pipeline, {
+    background,
+    flatten,
+    format,
+  }).toBuffer({ resolveWithObject: true });
 
-  // Opaque formats must flatten or transparency turns black; `--flatten`
-  // forces it for any format so a cut-out lands on a solid background.
-  if (flatten || (format && OPAQUE_FORMATS.has(format))) {
-    pipeline = pipeline.flatten({ background: background ?? "#ffffff" });
-  }
-  if (format) {
-    pipeline = pipeline.toFormat(format);
-  }
-
-  const resized = await pipeline.toBuffer({ resolveWithObject: true });
-
-  await writeFile(outputPath, resized.data);
+  await saveImage({
+    data: resized.data,
+    inputPaths: [inputPath],
+    outputPath,
+    overwrite,
+  });
 
   return {
     bytes: resized.data.byteLength,
+    firstOnly,
     fit,
-    height: resized.info.height,
+    height: resized.info.pageHeight ?? resized.info.height,
     outputPath,
     width: resized.info.width,
   };
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href
+) {
   const cli = cac("resize");
   cli.usage("photo.jpg --width 800 --height 600 --output resized.jpg");
   cli.option("--width <px>", "Target width in pixels");
   cli.option("--height <px>", "Target height in pixels");
   cli.option("--fit <mode>", "Resize fit mode", { default: "cover" });
   cli.option("--output <path>", "Output image path");
+  cli.option("--overwrite", "Allow replacing the input image");
   cli.option("--background <color>", "Background color for contain fit");
   cli.option(
     "--flatten",
@@ -160,12 +154,14 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     inputPath,
     kernel: options.kernel as "lanczos3" | undefined,
     outputPath,
+    overwrite: options.overwrite,
     position: options.position,
     width,
-    withoutEnlargement: options.noEnlarge,
+    withoutEnlargement: !options.enlarge,
   });
   const displayOutput = options.output ?? `${parsed.name}-resized${parsed.ext}`;
   console.log(
     `Resized → ${displayOutput} (${result.width}×${result.height}, ${result.fit}, ${result.bytes} bytes)`,
   );
+  if (result.firstOnly) console.log(`Wrote ${result.firstOnly}`);
 }

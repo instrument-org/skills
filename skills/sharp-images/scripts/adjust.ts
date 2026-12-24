@@ -1,11 +1,12 @@
 /**
  * Adjust image color, brightness, blur, sharpen, and other visual properties
  */
-import { readFile, writeFile } from "node:fs/promises";
+import { realpathSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { parse, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { cac } from "cac";
-import sharp from "sharp";
+import { encodeImage, formatOf, openImage, saveImage } from "./_image.ts";
 
 export async function adjustImage({
   inputPath,
@@ -23,6 +24,7 @@ export async function adjustImage({
   tint,
   threshold,
   median,
+  overwrite,
 }: {
   blur?: number;
   brightness?: number;
@@ -35,13 +37,14 @@ export async function adjustImage({
   negate?: boolean;
   normalize?: boolean;
   outputPath: string;
+  overwrite?: boolean;
   saturation?: number;
   sharpen?: number;
   threshold?: number;
   tint?: string;
 }) {
   const buffer = await readFile(inputPath);
-  let pipeline = sharp(buffer);
+  let pipeline = openImage(buffer);
 
   const hasModulate =
     brightness !== undefined ||
@@ -99,8 +102,15 @@ export async function adjustImage({
     pipeline = pipeline.median(median);
   }
 
-  const result = await pipeline.toBuffer({ resolveWithObject: true });
-  await writeFile(outputPath, result.data);
+  const result = await encodeImage(pipeline, {
+    format: formatOf(outputPath),
+  }).toBuffer({ resolveWithObject: true });
+  await saveImage({
+    data: result.data,
+    inputPaths: [inputPath],
+    outputPath,
+    overwrite,
+  });
 
   return {
     bytes: result.data.byteLength,
@@ -110,7 +120,10 @@ export async function adjustImage({
   };
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href
+) {
   const cli = cac("adjust");
   cli.usage("photo.jpg --brightness 1.2 --output adjusted.jpg");
   cli.option("--brightness <n>", "Brightness multiplier");
@@ -127,6 +140,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   cli.option("--median <size>", "Median filter window size");
   cli.option("--lightness <n>", "Lightness multiplier");
   cli.option("--output <path>", "Output image path");
+  cli.option("--overwrite", "Allow replacing the input image");
   cli.help();
   const { args, options } = cli.parse();
   if (options.help) process.exit(0);
@@ -154,6 +168,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     negate: options.negate,
     normalize: options.normalize,
     outputPath,
+    overwrite: options.overwrite,
     saturation: options.saturation ? Number(options.saturation) : undefined,
     sharpen: options.sharpen ? Number(options.sharpen) : undefined,
     threshold: options.threshold ? Number(options.threshold) : undefined,

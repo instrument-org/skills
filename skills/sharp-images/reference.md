@@ -6,7 +6,7 @@ Complete command-line usage for the scripts indexed in `SKILL.md`.
 
 Exports:
 
-- `adjustImage({ inputPath, outputPath, brightness, saturation, hue, lightness, sharpen, blur, gamma, grayscale, negate, normalize, tint, threshold, median, }: { blur?: number; brightness?: number; gamma?: number; grayscale?: boolean; hue?: number; inputPath: string; lightness?: number; median?: number; negate?: boolean; normalize?: boolean; outputPath: string; saturation?: number; sharpen?: number; threshold?: number; tint?: string; }): Promise<{ bytes: number; height: number; outputPath: string; width: number; }>`
+- `adjustImage({ inputPath, outputPath, brightness, saturation, hue, lightness, sharpen, blur, gamma, grayscale, negate, normalize, tint, threshold, median, overwrite, }: { blur?: number; brightness?: number; gamma?: number; grayscale?: boolean; hue?: number; inputPath: string; lightness?: number; median?: number; negate?: boolean; normalize?: boolean; outputPath: string; overwrite?: boolean; saturation?: number; sharpen?: number; threshold?: number; tint?: string; }): Promise<{ bytes: number; height: number; outputPath: string; width: number; }>`
 
 ```text
 adjust
@@ -29,6 +29,7 @@ Options:
   --median <size>      Median filter window size
   --lightness <n>      Lightness multiplier
   --output <path>      Output image path
+  --overwrite          Allow replacing the input image
   -h, --help           Display this message
 ```
 
@@ -36,7 +37,7 @@ Options:
 
 Exports:
 
-- `annotateImage({ inputPath, outputPath, annotations, fontSize, strokeWidth, }: { annotations: Annotation[]; fontSize?: number; inputPath: string; outputPath: string; strokeWidth?: number; }): Promise<{ annotationCount: number; bytes: number; height: number; outputPath: string; width: number; }>`
+- `annotateImage({ inputPath, outputPath, annotations, fontSize, strokeWidth, overwrite, }: { annotations: Annotation[]; fontSize?: number; inputPath: string; outputPath: string; overwrite?: boolean; strokeWidth?: number; }): Promise<{ annotationCount: number; bytes: number; height: number; outputPath: string; width: number; }>`
 
 ```text
 annotate
@@ -50,6 +51,7 @@ Options:
   --stroke-width <px>  Annotation stroke width in pixels
   --font-size <px>     Annotation label font size in pixels
   --output <path>      Output image path
+  --overwrite          Allow replacing the input image
   -h, --help           Display this message
 ```
 
@@ -60,7 +62,7 @@ Options:
 
 Exports:
 
-- `compositeImages({ inputPath, outputPath, overlayPath, gravity, top, left, blend, tile, opacity, }: { blend?: Blend; gravity?: Gravity; inputPath: string; left?: number; opacity?: number; outputPath: string; overlayPath: string; tile?: boolean; top?: number; }): Promise<{ bytes: number; height: number; outputPath: string; width: number; }>`
+- `compositeImages({ inputPath, outputPath, overlayPath, gravity, top, left, blend, tile, opacity, overwrite, }: { blend?: Blend; gravity?: Gravity; inputPath: string; left?: number; opacity?: number; outputPath: string; overwrite?: boolean; overlayPath: string; tile?: boolean; top?: number; }): Promise<{ bytes: number; height: number; outputPath: string; width: number; }>`
 
 ```text
 composite
@@ -77,6 +79,7 @@ Options:
   --opacity <0-1>    Overlay opacity
   --tile             Tile the overlay image
   --output <path>    Output image path
+  --overwrite        Allow replacing the input image
   -h, --help         Display this message
 ```
 
@@ -84,7 +87,7 @@ Options:
 
 Exports:
 
-- `convertImage({ inputPath, outputPath, format, quality, }: { format: OutputFormat; inputPath: string; outputPath: string; quality?: number; }): Promise<{ bytes: number; format: OutputFormat; height: number; outputPath: string; width: number; }>`
+- `convertImage({ inputPath, outputPath, format, quality, overwrite, }: { format: OutputFormat; inputPath: string; outputPath: string; overwrite?: boolean; quality?: number; }): Promise<{ bytes: number; firstOnly: string | undefined; format: OutputFormat; height: number; outputPath: string; width: number; }>`
 
 ```text
 convert
@@ -96,14 +99,19 @@ Options:
   --format <fmt>     Target output image format
   --quality <1-100>  Encoder quality
   --output <path>    Output image path
+  --overwrite        Allow replacing the input image
   -h, --help         Display this message
 ```
+
+> [!NOTE]
+> Transparent input converted to jpeg is flattened onto white.
+> Frames are kept between gif and webp, and pages from tiff to tiff. Anything else writes the first, and the script says so.
 
 ## `crop.ts` Crop an image to exact dimensions, with optional auto-crop strategy
 
 Exports:
 
-- `cropImage({ inputPath, outputPath, left, top, width, height, strategy, }: { height: number; inputPath: string; left?: number; outputPath: string; strategy?: Strategy; top?: number; width: number; }): Promise<{ bytes: number; height: number; outputPath: string; width: number; }>`
+- `cropImage({ inputPath, outputPath, left, top, width, height, strategy, overwrite, }: { height: number; inputPath: string; left?: number; outputPath: string; overwrite?: boolean; strategy?: Strategy; top?: number; width: number; }): Promise<{ bytes: number; height: number; outputPath: string; width: number; }>`
 
 ```text
 crop
@@ -118,6 +126,7 @@ Options:
   --top <px>                      Top offset in pixels
   --strategy <entropy|attention>  Auto-crop strategy
   --output <path>                 Output image path
+  --overwrite                     Allow replacing the input image
   -h, --help                      Display this message
 ```
 
@@ -141,11 +150,14 @@ Options:
   -h, --help  Display this message
 ```
 
-## `optimize.ts` Re-encode an image to reduce file size while preserving format
+> [!NOTE]
+> Width and height are of the image turned upright by its EXIF orientation, as every script here reads it.
+
+## `optimize.ts` Re-encode an image to reduce file size
 
 Exports:
 
-- `optimizeImage({ inputPath, outputPath, quality, effort, progressive, lossless, }: { effort?: number; inputPath: string; lossless?: boolean; outputPath: string; progressive?: boolean; quality?: number; }): Promise<{ bytes: number; format: keyof FormatEnum; height: number; originalBytes: number; outputPath: string; savedBytes: number; savedPercent: number; width: number; }>`
+- `optimizeImage({ inputPath, outputPath, quality, effort, progressive, lossless, overwrite, }: { effort?: number; inputPath: string; lossless?: boolean; outputPath: string; overwrite?: boolean; progressive?: boolean; quality?: number; }): Promise<{ bytes: number; encodedBytes: number; firstOnly: string | undefined; format: OutputFormat; height: number; keptOriginal: boolean; originalBytes: number; outputPath: string; savedBytes: number; savedPercent: number; width: number; }>`
 
 ```text
 optimize
@@ -159,14 +171,18 @@ Options:
   --progressive      Enable progressive encoding if supported
   --lossless         Enable lossless mode if supported
   --output <path>    Output image path
+  --overwrite        Allow replacing the input image
   -h, --help         Display this message
 ```
+
+> [!NOTE]
+> Keeps the format unless --output names another. When re-encoding in the same format saves nothing or would lose pages, the output is the original's bytes, and the script says so.
 
 ## `resize.ts` Resize an image to specified dimensions with configurable fit mode
 
 Exports:
 
-- `resizeImage({ inputPath, outputPath, width, height, fit, withoutEnlargement, background, kernel, position, flatten, }: { background?: string; fit?: Fit; flatten?: boolean; height?: number; inputPath: string; kernel?: "cubic" | "lanczos2" | "lanczos3" | "linear" | "mitchell" | "nearest"; outputPath: string; position?: string; width?: number; withoutEnlargement?: boolean; }): Promise<{ bytes: number; fit: keyof FitEnum; height: number; outputPath: string; width: number; }>`
+- `resizeImage({ inputPath, outputPath, width, height, fit, withoutEnlargement, background, kernel, position, flatten, overwrite, }: { background?: string; fit?: Fit; flatten?: boolean; height?: number; inputPath: string; kernel?: "cubic" | "lanczos2" | "lanczos3" | "linear" | "mitchell" | "nearest"; outputPath: string; overwrite?: boolean; position?: string; width?: number; withoutEnlargement?: boolean; }): Promise<{ bytes: number; firstOnly: string | undefined; fit: keyof FitEnum; height: number; outputPath: string; width: number; }>`
 
 ```text
 resize
@@ -179,6 +195,7 @@ Options:
   --height <px>          Target height in pixels
   --fit <mode>           Resize fit mode (default: cover)
   --output <path>        Output image path
+  --overwrite            Allow replacing the input image
   --background <color>   Background color for contain fit
   --flatten              Composite transparency onto --background (default white)
   --kernel <kernel>      Resize kernel
@@ -197,7 +214,7 @@ Options:
 
 Exports:
 
-- `rotateImage({ inputPath, outputPath, angle, flip, flop, background, }: { angle?: number; background?: string; flip?: boolean; flop?: boolean; inputPath: string; outputPath: string; }): Promise<{ bytes: number; height: number; outputPath: string; width: number; }>`
+- `rotateImage({ inputPath, outputPath, angle, flip, flop, background, overwrite, }: { angle?: number; background?: string; flip?: boolean; flop?: boolean; inputPath: string; outputPath: string; overwrite?: boolean; }): Promise<{ bytes: number; height: number; outputPath: string; width: number; }>`
 
 ```text
 rotate
@@ -211,5 +228,6 @@ Options:
   --flip                Flip image vertically
   --flop                Flip image horizontally
   --output <path>       Output image path
+  --overwrite           Allow replacing the input image
   -h, --help            Display this message
 ```

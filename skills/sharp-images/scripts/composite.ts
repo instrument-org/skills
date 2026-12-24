@@ -1,12 +1,13 @@
 /**
  * Overlay one image on top of another with configurable position and blend mode. Requires an existing file as the base image.
  */
-import { readFile, writeFile } from "node:fs/promises";
+import { realpathSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { parse, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { cac } from "cac";
-import sharp from "sharp";
 import type { Blend } from "sharp";
+import { encodeImage, formatOf, openImage, saveImage } from "./_image.ts";
 
 type Gravity =
   | "center"
@@ -41,6 +42,7 @@ export async function compositeImages({
   blend,
   tile,
   opacity,
+  overwrite,
 }: {
   blend?: Blend;
   gravity?: Gravity;
@@ -48,6 +50,7 @@ export async function compositeImages({
   left?: number;
   opacity?: number;
   outputPath: string;
+  overwrite?: boolean;
   overlayPath: string;
   tile?: boolean;
   top?: number;
@@ -64,7 +67,7 @@ export async function compositeImages({
     throw new Error("Opacity must be between 0 and 1");
   }
 
-  let overlayInput = sharp(overlayBuffer);
+  let overlayInput = openImage(overlayBuffer);
   if (opacity !== undefined && opacity < 1) {
     overlayInput = overlayInput.ensureAlpha().composite([
       {
@@ -84,7 +87,7 @@ export async function compositeImages({
 
   const processedOverlay = await overlayInput.png().toBuffer();
 
-  const pipeline = sharp(baseBuffer).composite([
+  const pipeline = openImage(baseBuffer).composite([
     {
       blend,
       gravity:
@@ -97,8 +100,15 @@ export async function compositeImages({
     },
   ]);
 
-  const result = await pipeline.toBuffer({ resolveWithObject: true });
-  await writeFile(outputPath, result.data);
+  const result = await encodeImage(pipeline, {
+    format: formatOf(outputPath),
+  }).toBuffer({ resolveWithObject: true });
+  await saveImage({
+    data: result.data,
+    inputPaths: [inputPath, overlayPath],
+    outputPath,
+    overwrite,
+  });
 
   return {
     bytes: result.data.byteLength,
@@ -108,7 +118,10 @@ export async function compositeImages({
   };
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href
+) {
   const cli = cac("composite");
   cli.usage("base.jpg --overlay logo.png --output result.jpg");
   cli.option("--overlay <image>", "Overlay image path");
@@ -119,6 +132,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   cli.option("--opacity <0-1>", "Overlay opacity");
   cli.option("--tile", "Tile the overlay image");
   cli.option("--output <path>", "Output image path");
+  cli.option("--overwrite", "Allow replacing the input image");
   cli.help();
   const { args, options } = cli.parse();
   if (options.help) process.exit(0);
@@ -147,6 +161,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     opacity:
       options.opacity !== undefined ? Number(options.opacity) : undefined,
     outputPath,
+    overwrite: options.overwrite,
     overlayPath: resolve(options.overlay),
     tile: options.tile,
     top: options.top !== undefined ? Number(options.top) : undefined,

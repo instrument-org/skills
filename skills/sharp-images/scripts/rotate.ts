@@ -1,11 +1,12 @@
 /**
  * Rotate or flip an image
  */
-import { readFile, writeFile } from "node:fs/promises";
+import { realpathSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { parse, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { cac } from "cac";
-import sharp from "sharp";
+import { encodeImage, formatOf, openImage, saveImage } from "./_image.ts";
 
 export async function rotateImage({
   inputPath,
@@ -14,6 +15,7 @@ export async function rotateImage({
   flip,
   flop,
   background,
+  overwrite,
 }: {
   angle?: number;
   background?: string;
@@ -21,9 +23,10 @@ export async function rotateImage({
   flop?: boolean;
   inputPath: string;
   outputPath: string;
+  overwrite?: boolean;
 }) {
   const buffer = await readFile(inputPath);
-  let pipeline = sharp(buffer);
+  let pipeline = openImage(buffer);
 
   if (angle !== undefined) {
     pipeline = pipeline.rotate(angle, background ? { background } : undefined);
@@ -37,8 +40,15 @@ export async function rotateImage({
     pipeline = pipeline.flop();
   }
 
-  const result = await pipeline.toBuffer({ resolveWithObject: true });
-  await writeFile(outputPath, result.data);
+  const result = await encodeImage(pipeline, {
+    format: formatOf(outputPath),
+  }).toBuffer({ resolveWithObject: true });
+  await saveImage({
+    data: result.data,
+    inputPaths: [inputPath],
+    outputPath,
+    overwrite,
+  });
 
   return {
     bytes: result.data.byteLength,
@@ -48,7 +58,10 @@ export async function rotateImage({
   };
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href
+) {
   const cli = cac("rotate");
   cli.usage("photo.jpg --angle 90 --output rotated.jpg");
   cli.option("--angle <degrees>", "Rotation angle in degrees");
@@ -56,6 +69,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   cli.option("--flip", "Flip image vertically");
   cli.option("--flop", "Flip image horizontally");
   cli.option("--output <path>", "Output image path");
+  cli.option("--overwrite", "Allow replacing the input image");
   cli.help();
   const { args, options } = cli.parse();
   if (options.help) process.exit(0);
@@ -81,6 +95,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     flop: options.flop,
     inputPath,
     outputPath,
+    overwrite: options.overwrite,
   });
   const displayOutput = options.output ?? `${parsed.name}-rotated${parsed.ext}`;
   console.log(

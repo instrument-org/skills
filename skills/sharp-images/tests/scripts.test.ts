@@ -1,6 +1,9 @@
+import { execFile } from "node:child_process";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import sharp from "sharp";
 import { beforeAll, describe, expect, it } from "vitest";
 import { adjustImage } from "../scripts/adjust.ts";
@@ -586,5 +589,443 @@ describe("getImageMetadata", () => {
 
     expect(metadata.hasAlpha).toBe(true);
     expect(metadata.channels).toBe(4);
+  });
+});
+
+const SKILL_DIR = fileURLToPath(new URL("..", import.meta.url));
+const run = promisify(execFile);
+
+async function makeFolder() {
+  return fs.mkdtemp(path.join(os.tmpdir(), "sharp-images-"));
+}
+
+/** A 60x40 picture, red above blue, stored lying on its side as a phone does. */
+async function writePhonePhoto(folder: string) {
+  const inputPath = path.join(folder, "phone.jpg");
+  const upright = await sharp({
+    create: { background: "#ff0000", channels: 3, height: 40, width: 60 },
+  })
+    .composite([
+      {
+        input: {
+          create: { background: "#0000ff", channels: 3, height: 20, width: 60 },
+        },
+        left: 0,
+        top: 20,
+      },
+    ])
+    .png()
+    .toBuffer();
+  await sharp(upright)
+    .rotate(-90)
+    .withMetadata({ orientation: 6 })
+    .jpeg({ quality: 100 })
+    .toFile(inputPath);
+  return inputPath;
+}
+
+async function writeAnimation(folder: string) {
+  const inputPath = path.join(folder, "animation.gif");
+  const frames = await Promise.all(
+    ["red", "green", "blue"].map((background) =>
+      sharp({ create: { background, channels: 3, height: 40, width: 40 } })
+        .png()
+        .toBuffer(),
+    ),
+  );
+  await sharp(frames, { join: { animated: true } }).toFile(inputPath);
+  return inputPath;
+}
+
+/** A TIFF of flat pages, each `width` by `height`. */
+async function writeScan(
+  folder: string,
+  {
+    count = 3,
+    height = 40,
+    orientation = 1,
+    width = 40,
+  }: {
+    count?: number;
+    height?: number;
+    orientation?: number;
+    width?: number;
+  } = {},
+) {
+  const inputPath = path.join(folder, "scan.tiff");
+  const page = await sharp({
+    create: { background: "#dddddd", channels: 3, height, width },
+  })
+    .png()
+    .toBuffer();
+  await sharp(Array<Buffer>(count).fill(page), {
+    join: { animated: true },
+    limitInputPixels: false,
+  })
+    .withMetadata({ orientation })
+    .tiff({ compression: "packbits" })
+    .toFile(inputPath);
+  return inputPath;
+}
+
+/**
+ * A TIFF of two gray pages, 6x4 and 3x2, as a camera stores a photo and its
+ * preview. Written by hand, since Sharp only writes pages of one size.
+ */
+async function writePhotoWithPreview(folder: string) {
+  const inputPath = path.join(folder, "preview.tif");
+  const chunks = [Buffer.from("49492a0008000000", "hex")];
+  let offset = 8;
+  for (const [index, [width, height]] of (
+    [
+      [6, 4],
+      [3, 2],
+    ] as const
+  ).entries()) {
+    const entries = [
+      [256, width],
+      [257, height],
+      [258, 8],
+      [259, 1],
+      [262, 1],
+      [273, offset + 2 + 9 * 12 + 4],
+      [277, 1],
+      [278, height],
+      [279, width * height],
+    ] as const;
+    const directory = Buffer.alloc(2 + entries.length * 12 + 4);
+    directory.writeUInt16LE(entries.length, 0);
+    for (const [row, [tag, value]] of entries.entries()) {
+      directory.writeUInt16LE(tag, 2 + row * 12);
+      directory.writeUInt16LE(4, 4 + row * 12);
+      directory.writeUInt32LE(1, 6 + row * 12);
+      directory.writeUInt32LE(value, 10 + row * 12);
+    }
+    const pixels = Buffer.alloc(width * height, 200);
+    offset += directory.length + pixels.length;
+    directory.writeUInt32LE(index === 0 ? offset : 0, directory.length - 4);
+    chunks.push(directory, pixels);
+  }
+  await fs.writeFile(inputPath, Buffer.concat(chunks));
+  return inputPath;
+}
+
+/** Every script that writes, asked for a plain edit. */
+const WRITERS: [
+  string,
+  (paths: {
+    inputPath: string;
+    outputPath: string;
+    overwrite?: boolean;
+  }) => Promise<{ height: number; width: number }>,
+][] = [
+  ["adjust", (paths) => adjustImage({ ...paths, brightness: 1 })],
+  ["annotate", (paths) => annotateImage({ ...paths, annotations: [] })],
+  [
+    "composite",
+    (paths) => compositeImages({ ...paths, opacity: 0, overlayPath: testPng }),
+  ],
+  ["convert", (paths) => convertImage({ ...paths, format: "jpeg" })],
+  [
+    "crop",
+    (paths) => cropImage({ ...paths, height: 40, left: 0, top: 0, width: 60 }),
+  ],
+  ["optimize", (paths) => optimizeImage({ ...paths, quality: 80 })],
+  ["resize", (paths) => resizeImage({ ...paths, width: 60 })],
+  ["rotate", (paths) => rotateImage({ ...paths, angle: 0 })],
+];
+
+describe("every script that writes", () => {
+  // The overlay must fit the 60x40 photo.
+  beforeAll(async () => {
+    testPng = path.join(await makeFolder(), "small.png");
+    await sharp({
+      create: { background: "#00ff00", channels: 3, height: 10, width: 10 },
+    }).toFile(testPng);
+  });
+
+  it.each(WRITERS)("%s creates the output's folder", async (_name, edit) => {
+    const folder = await makeFolder();
+    const inputPath = await writePhonePhoto(folder);
+    const outputPath = path.join(folder, "new", "job", "out.jpg");
+    await edit({ inputPath, outputPath });
+    expect((await fs.stat(outputPath)).size).toBeGreaterThan(0);
+  });
+
+  it.each(WRITERS)(
+    "%s replaces its input only when asked",
+    async (_name, edit) => {
+      const folder = await makeFolder();
+      const inputPath = await writePhonePhoto(folder);
+      const before = await fs.readFile(inputPath);
+      const outputPath = path.join(folder, "link.jpg");
+      await fs.link(inputPath, outputPath);
+
+      await expect(edit({ inputPath, outputPath: inputPath })).rejects.toThrow(
+        /--output <path>.*--overwrite/,
+      );
+      await expect(edit({ inputPath, outputPath })).rejects.toThrow(
+        /would replace the original/,
+      );
+      expect((await fs.readFile(inputPath)).equals(before)).toBe(true);
+
+      await edit({ inputPath, outputPath: inputPath, overwrite: true });
+      expect((await sharp(inputPath).metadata()).format).toBe("jpeg");
+    },
+  );
+
+  it.each(WRITERS)("%s keeps a phone photo upright", async (_name, edit) => {
+    const folder = await makeFolder();
+    const inputPath = await writePhonePhoto(folder);
+    const outputPath = path.join(folder, "out.jpg");
+
+    expect(await edit({ inputPath, outputPath })).toMatchObject({
+      height: 40,
+      width: 60,
+    });
+    const { data, info } = await sharp(outputPath, { autoOrient: true })
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    expect([info.width, info.height]).toEqual([60, 40]);
+    const at = (x: number, y: number) => {
+      const i = (y * info.width + x) * info.channels;
+      return { blue: data[i + 2] ?? 0, red: data[i] ?? 0 };
+    };
+    expect(at(30, 3).red).toBeGreaterThan(at(30, 3).blue);
+    expect(at(30, 36).blue).toBeGreaterThan(at(30, 36).red);
+  });
+
+  it.each(WRITERS.filter(([name]) => name !== "convert"))(
+    "%s encodes the format its output is named for",
+    async (_name, edit) => {
+      const folder = await makeFolder();
+      const inputPath = await writePhonePhoto(folder);
+      const outputPath = path.join(folder, "out.png");
+      await edit({ inputPath, outputPath });
+      expect((await sharp(outputPath).metadata()).format).toBe("png");
+    },
+  );
+});
+
+describe("convertImage and resizeImage", () => {
+  it("puts transparent input on white when converting to JPEG", async () => {
+    const folder = await makeFolder();
+    const inputPath = path.join(folder, "clear.png");
+    await sharp({
+      create: {
+        background: { alpha: 0, b: 0, g: 0, r: 0 },
+        channels: 4,
+        height: 8,
+        width: 8,
+      },
+    }).toFile(inputPath);
+    const outputPath = path.join(folder, "clear.jpg");
+    await convertImage({ format: "jpeg", inputPath, outputPath });
+    expect([...(await sharp(outputPath).raw().toBuffer())].slice(0, 3)).toEqual(
+      [255, 255, 255],
+    );
+  });
+
+  it("keeps every frame of an animation", async () => {
+    const folder = await makeFolder();
+    const inputPath = await writeAnimation(folder);
+    const webp = path.join(folder, "out.webp");
+    const gif = path.join(folder, "out.gif");
+    const converted = await convertImage({
+      format: "webp",
+      inputPath,
+      outputPath: webp,
+    });
+    const resized = await resizeImage({
+      inputPath,
+      outputPath: gif,
+      width: 20,
+    });
+
+    expect(converted.height).toBe(40);
+    expect(resized.height).toBe(20);
+    expect((await sharp(webp).metadata()).pages).toBe(3);
+    expect((await sharp(gif).metadata()).pages).toBe(3);
+  });
+});
+
+describe("a file of several pages", () => {
+  it("becomes a still of page 1 in a format that holds frames", async () => {
+    const folder = await makeFolder();
+    const inputPath = await writeScan(folder);
+    for (const format of ["gif", "webp", "jpeg"] as const) {
+      const outputPath = path.join(folder, `out.${format}`);
+      const result = await convertImage({ format, inputPath, outputPath });
+      expect(result.firstOnly).toBe("page 1 of 3 only");
+      expect((await sharp(outputPath).metadata()).pages ?? 1).toBe(1);
+    }
+  });
+
+  it("keeps its pages past Sharp's pixel limit for one image", async () => {
+    const folder = await makeFolder();
+    const inputPath = await writeScan(folder, {
+      height: 10_000,
+      width: 10_000,
+    });
+    const outputPath = path.join(folder, "out.tiff");
+    const result = await resizeImage({ inputPath, outputPath, width: 20 });
+    expect(result).toMatchObject({ firstOnly: undefined, height: 20 });
+    expect((await sharp(outputPath).metadata()).pages).toBe(3);
+  });
+
+  it.each([
+    ["differ in size", writePhotoWithPreview, { height: 4, width: 6 }],
+    [
+      "are stored turned",
+      (folder: string) =>
+        writeScan(folder, { count: 2, orientation: 6, width: 60 }),
+      { height: 60, width: 40 },
+    ],
+  ])("gives page 1 when its pages %s", async (_why, write, size) => {
+    const folder = await makeFolder();
+    const inputPath = await write(folder);
+    const convert = (format: "tiff" | "webp") =>
+      convertImage({
+        format,
+        inputPath,
+        outputPath: path.join(folder, `out.${format}`),
+      });
+    expect(await convert("webp")).toMatchObject({
+      ...size,
+      firstOnly: "page 1 of 2 only",
+    });
+    const converted = await convert("tiff");
+    expect(converted).toMatchObject(size);
+    expect(converted.firstOnly).toMatch(/^page 1 of 2 only: the pages differ/);
+
+    const { stdout } = await run(process.execPath, [
+      path.join(SKILL_DIR, "scripts/resize.ts"),
+      ...[inputPath, "--width", "4"],
+      ...["--output", path.join(folder, "small.tiff")],
+    ]);
+    expect(stdout).toContain("\nWrote page 1 of 2 only: the pages differ");
+
+    const optimized = path.join(folder, "optimized.tiff");
+    const result = await optimizeImage({ inputPath, outputPath: optimized });
+    expect(result.keptOriginal).toBe(true);
+    expect((await sharp(optimized).metadata()).pages).toBe(2);
+  });
+
+  it.each(["attention", "entropy"])(
+    "names --position center when asked for %s",
+    async (position) => {
+      const folder = await makeFolder();
+      const inputPath = await writeAnimation(folder);
+      const options = { height: 10, inputPath, position, width: 20 };
+      await expect(
+        resizeImage({ ...options, outputPath: path.join(folder, "out.gif") }),
+      ).rejects.toThrow(/3 frames or pages\. Pass --position center/);
+      const still = path.join(folder, "out.png");
+      expect(
+        await resizeImage({ ...options, outputPath: still }),
+      ).toMatchObject({ firstOnly: "frame 1 of 3 only", height: 10 });
+    },
+  );
+});
+
+describe("optimizeImage's result", () => {
+  it("is the original when re-encoding saves nothing", async () => {
+    const folder = await makeFolder();
+    const inputPath = path.join(folder, "small.jpg");
+    await sharp(testPng).jpeg({ quality: 10 }).toFile(inputPath);
+    const outputPath = path.join(folder, "out.jpg");
+
+    const result = await optimizeImage({ inputPath, outputPath, quality: 100 });
+    expect(result.encodedBytes).toBeGreaterThan(result.originalBytes);
+    expect(result).toMatchObject({
+      bytes: result.originalBytes,
+      keptOriginal: true,
+      savedBytes: 0,
+      savedPercent: 0,
+    });
+    expect(
+      (await fs.readFile(outputPath)).equals(await fs.readFile(inputPath)),
+    ).toBe(true);
+
+    const { stdout } = await run(process.execPath, [
+      path.join(SKILL_DIR, "scripts/optimize.ts"),
+      inputPath,
+      "--quality",
+      "100",
+      "--output",
+      outputPath,
+    ]);
+    expect(stdout).toMatch(/^Not smaller: re-encoding takes \d+ bytes/);
+  });
+
+  it("is the new format's bytes when the output names one", async () => {
+    const folder = await makeFolder();
+    const inputPath = path.join(folder, "small.webp");
+    await sharp(testPng).webp({ quality: 10 }).toFile(inputPath);
+    const outputPath = path.join(folder, "out.png");
+    const result = await optimizeImage({ inputPath, outputPath });
+    expect(result).toMatchObject({ format: "png", keptOriginal: false });
+    expect((await sharp(outputPath).metadata()).format).toBe("png");
+  });
+
+  it("keeps every frame of an animation and every page of a TIFF", async () => {
+    const folder = await makeFolder();
+    const animation = await writeAnimation(folder);
+    const scan = path.join(folder, "scan.tiff");
+    await sharp(animation, { animated: true })
+      .tiff({ compression: "none" })
+      .toFile(scan);
+    for (const inputPath of [animation, scan]) {
+      const outputPath = path.join(folder, `out${path.extname(inputPath)}`);
+      const result = await optimizeImage({ inputPath, outputPath });
+      expect(result.height).toBe(40);
+      expect((await sharp(outputPath).metadata()).pages).toBe(3);
+    }
+  });
+
+  it("reads and writes an AVIF", async () => {
+    const folder = await makeFolder();
+    const inputPath = path.join(folder, "small.avif");
+    await sharp(testPng).avif().toFile(inputPath);
+    const outputPath = path.join(folder, "out.avif");
+    const result = await optimizeImage({ inputPath, outputPath });
+    expect(result.format).toBe("avif");
+  });
+});
+
+describe("the command line", () => {
+  it("runs every script through a symlinked skill folder", async () => {
+    const link = path.join(await makeFolder(), "sharp-images");
+    await fs.symlink(SKILL_DIR, link, "junction");
+    const scripts = (await fs.readdir(path.join(link, "scripts"))).filter(
+      (name) => !name.startsWith("_"),
+    );
+    expect(scripts).toHaveLength(9);
+    const outputs = await Promise.all(
+      scripts.map(async (name) => {
+        const script = path.join(link, "scripts", name);
+        return (await run(process.execPath, [script, "--help"])).stdout;
+      }),
+    );
+    for (const stdout of outputs) expect(stdout).toContain("Usage:");
+  });
+
+  it("does not enlarge with --no-enlarge", async () => {
+    const outputPath = path.join(await makeFolder(), "out.png");
+    const script = path.join(SKILL_DIR, "scripts/resize.ts");
+    const resize = (...options: string[]) =>
+      run(process.execPath, [
+        script,
+        testPng,
+        "--width",
+        "50",
+        "--output",
+        outputPath,
+        ...options,
+      ]);
+    await resize("--no-enlarge");
+    expect((await sharp(outputPath).metadata()).width).toBe(10);
+    await resize();
+    expect((await sharp(outputPath).metadata()).width).toBe(50);
   });
 });

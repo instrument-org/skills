@@ -3,11 +3,13 @@
  * @note Without --left/--top uses smart auto-crop (entropy or attention strategy). With --left/--top does a precise pixel-coordinate extract
  * @note Autocrop strategies find the most visually salient region and crop aggressively toward it -- subjects that fill the frame will be cut off. Use `resize` with `--fit contain` to preserve the full image instead.
  */
-import { readFile, writeFile } from "node:fs/promises";
+import { realpathSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { parse, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { cac } from "cac";
 import sharp from "sharp";
+import { encodeImage, formatOf, openImage, saveImage } from "./_image.ts";
 
 type Strategy = "attention" | "entropy";
 
@@ -21,17 +23,19 @@ export async function cropImage({
   width,
   height,
   strategy,
+  overwrite,
 }: {
   height: number;
   inputPath: string;
   left?: number;
   outputPath: string;
+  overwrite?: boolean;
   strategy?: Strategy;
   top?: number;
   width: number;
 }) {
   const buffer = await readFile(inputPath);
-  let pipeline = sharp(buffer);
+  let pipeline = openImage(buffer);
 
   if (left !== undefined && top !== undefined) {
     pipeline = pipeline.extract({ height, left, top, width });
@@ -44,8 +48,15 @@ export async function cropImage({
     });
   }
 
-  const result = await pipeline.toBuffer({ resolveWithObject: true });
-  await writeFile(outputPath, result.data);
+  const result = await encodeImage(pipeline, {
+    format: formatOf(outputPath),
+  }).toBuffer({ resolveWithObject: true });
+  await saveImage({
+    data: result.data,
+    inputPaths: [inputPath],
+    outputPath,
+    overwrite,
+  });
 
   return {
     bytes: result.data.byteLength,
@@ -55,7 +66,10 @@ export async function cropImage({
   };
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href
+) {
   const cli = cac("crop");
   cli.usage("photo.jpg --width 800 --height 600 --output cropped.jpg");
   cli.option("--width <px>", "Crop width in pixels");
@@ -64,6 +78,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   cli.option("--top <px>", "Top offset in pixels");
   cli.option("--strategy <entropy|attention>", "Auto-crop strategy");
   cli.option("--output <path>", "Output image path");
+  cli.option("--overwrite", "Allow replacing the input image");
   cli.help();
   const { args, options } = cli.parse();
   if (options.help) process.exit(0);
@@ -95,6 +110,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     inputPath,
     left,
     outputPath,
+    overwrite: options.overwrite,
     strategy: options.strategy as Strategy | undefined,
     top,
     width,

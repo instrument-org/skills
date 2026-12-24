@@ -2,11 +2,13 @@
  * Draw labeled bounding box annotations on an image
  * @note One of --json (inline JSON array) or --json-file (path to JSON file) is required. Each annotation object: `{ left, top, width, height, label?, color? }`. Colors cycle automatically when omitted.
  */
-import { readFile, writeFile } from "node:fs/promises";
+import { realpathSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { parse, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { cac } from "cac";
 import sharp from "sharp";
+import { encodeImage, formatOf, openImage, saveImage } from "./_image.ts";
 
 interface Annotation {
   color?: string;
@@ -76,33 +78,39 @@ export async function annotateImage({
   annotations,
   fontSize,
   strokeWidth,
+  overwrite,
 }: {
   annotations: Annotation[];
   fontSize?: number;
   inputPath: string;
   outputPath: string;
+  overwrite?: boolean;
   strokeWidth?: number;
 }) {
   const buffer = await readFile(inputPath);
-  const metadata = await sharp(buffer).metadata();
-
-  if (!metadata.width || !metadata.height) {
-    throw new Error("Could not read image dimensions");
-  }
+  const { autoOrient } = await sharp(buffer).metadata();
 
   const svg = buildSvgOverlay({
     annotations,
     fontSize,
-    imageHeight: metadata.height,
-    imageWidth: metadata.width,
+    imageHeight: autoOrient.height,
+    imageWidth: autoOrient.width,
     strokeWidth,
   });
 
-  const result = await sharp(buffer)
-    .composite([{ input: Buffer.from(svg), left: 0, top: 0 }])
-    .toBuffer({ resolveWithObject: true });
+  const annotated = openImage(buffer).composite([
+    { input: Buffer.from(svg), left: 0, top: 0 },
+  ]);
+  const result = await encodeImage(annotated, {
+    format: formatOf(outputPath),
+  }).toBuffer({ resolveWithObject: true });
 
-  await writeFile(outputPath, result.data);
+  await saveImage({
+    data: result.data,
+    inputPaths: [inputPath],
+    outputPath,
+    overwrite,
+  });
 
   return {
     annotationCount: annotations.length,
@@ -113,7 +121,10 @@ export async function annotateImage({
   };
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href
+) {
   const cli = cac("annotate");
   cli.usage(
     'photo.jpg --json \'[{"left":10,"top":10,"width":100,"height":50,"label":"Cat"}]\' --output annotated.jpg',
@@ -123,6 +134,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   cli.option("--stroke-width <px>", "Annotation stroke width in pixels");
   cli.option("--font-size <px>", "Annotation label font size in pixels");
   cli.option("--output <path>", "Output image path");
+  cli.option("--overwrite", "Allow replacing the input image");
   cli.help();
   const { args, options } = cli.parse();
   if (options.help) process.exit(0);
@@ -157,6 +169,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     fontSize: options.fontSize ? Number(options.fontSize) : undefined,
     inputPath,
     outputPath,
+    overwrite: options.overwrite,
     strokeWidth: options.strokeWidth ? Number(options.strokeWidth) : undefined,
   });
   const displayOutput =
