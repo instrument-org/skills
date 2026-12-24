@@ -1,17 +1,17 @@
 <div align="center">
-  <a href="https://instrument.work">
+  <a href="https://instrument.work/?utm_source=github-readme&utm_content=skills">
     <img src=".github/assets/readme-banner.png" width="100%" alt="Instrument: AI for everyday work" />
   </a>
   <br />
   <br />
   <p>
-    <a href="https://instrument.work/download"><img alt="Download for Mac, Windows and Linux" src="https://img.shields.io/badge/Download-Mac%20%C2%B7%20Windows%20%C2%B7%20Linux-0e7869?style=for-the-badge&labelColor=0a4a42&color=0e7869" /></a>
+    <a href="https://instrument.work/download?utm_source=github-readme&utm_content=skills"><img alt="Download for Mac, Windows and Linux" src="https://img.shields.io/badge/Download-Mac%20%C2%B7%20Windows%20%C2%B7%20Linux-0e7869?style=for-the-badge&labelColor=0a4a42&color=0e7869" /></a>
     <a href="https://instrument.work/discord"><img alt="Discord" src="https://img.shields.io/badge/Discord-Join-0e7869?style=for-the-badge&labelColor=0a4a42&color=0e7869&logo=discord&logoColor=white" /></a>
     <a href="LICENSE"><img alt="Apache 2.0 license" src="https://img.shields.io/badge/License-Apache%202.0-0e7869?style=for-the-badge&labelColor=0a4a42&color=0e7869" /></a>
   </p>
   <p>
-    <a href="https://instrument.work">Website</a> ·
-    <a href="https://instrument.work/pages">Instrument Pages</a> ·
+    <a href="https://instrument.work/?utm_source=github-readme&utm_content=skills">Website</a> ·
+    <a href="https://instrument.work/pages?utm_source=github-readme&utm_content=skills">Instrument Pages</a> ·
     <a href="https://github.com/instrument-org/instrument">App repository</a> ·
     <a href="https://instrument.work/discord">Discord</a>
   </p>
@@ -19,7 +19,7 @@
 
 ## The skills inside Instrument
 
-[Instrument](https://instrument.work) is an AI workspace for everyday work: a desktop app for Mac, Windows and Linux that puts your ChatGPT, Claude or Grok subscription to use in hundreds of apps, and keeps every chat and memory as plain files on your computer.
+[Instrument](https://instrument.work/?utm_source=github-readme&utm_content=skills) is an AI workspace for everyday work: a desktop app for Mac, Windows and Linux that puts your ChatGPT, Claude or Grok subscription to use in hundreds of apps, and keeps every chat and memory as plain files on your computer.
 
 This repository holds the skills its agent reads when it needs to do something well: make a page, edit a Word file, fill a PDF form, read a barcode. Instrument ships every one of them. Each is a plain [Agent Skill](https://agentskills.io), a folder with a `SKILL.md`, so Claude Code, Codex and any other agent that reads skills can use them too, with or without Instrument installed.
 
