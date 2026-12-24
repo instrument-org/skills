@@ -871,7 +871,8 @@ describe("a file of several pages", () => {
     const result = await resizeImage({ inputPath, outputPath, width: 20 });
     expect(result).toMatchObject({ firstOnly: undefined, height: 20 });
     expect((await sharp(outputPath).metadata()).pages).toBe(3);
-  });
+    // Three pages of 100 megapixels each: about a second alone, longer on a busy computer.
+  }, 30_000);
 
   it.each([
     ["differ in size", writePhotoWithPreview, { height: 4, width: 6 }],
