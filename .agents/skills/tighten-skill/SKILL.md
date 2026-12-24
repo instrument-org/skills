@@ -5,14 +5,14 @@ description: Audit and trim a skill's token usage. Use when a skill feels verbos
 
 # Trim Skill Tokens
 
-Skills are loaded on demand into an agent context. Excess tokens still compete with the user's task, so keep the primary skill to the minimum needed to choose an approach and act correctly.
+Skills are loaded on demand into an agent context. Excess tokens still compete with the user's task, so keep the primary skill to the minimum needed to choose an approach and act correctly. Keep what stays in whole sentences: dropped words save little and make conditions ambiguous.
 
 ## What to cut
 
 - **Filler prose** — "When the goal is to understand a page..." → "To read a page:"
 - **Redundant callouts** — if a warning repeats something already shown in a code example, cut the prose
 - **Over-specified comments** — `# Navigate (aliases: goto, navigate)` is fine; a paragraph explaining it is not
-- **Grammar** — agents don't need full sentences; drop articles, compress clauses, use imperative fragments
+- **Lines a current model gets right without being told**: test by removing the line, not by shortening it
 - **Duplicate commands** — if a flag appears in a section header comment and again as its own line, pick one
 - **Exhaustive references**: move complete CLI help and API catalogs to linked reference files; keep only a concise index in the primary skill
 
@@ -31,10 +31,3 @@ Skills are loaded on demand into an agent context. Excess tokens still compete w
 3. Cut or compress the worst offenders first — intros, section bodies, long inline comments
 4. Check git log for the file to understand what was deliberately added; don't remove those
 5. Verify nothing load-bearing was lost; re-read the trimmed version as if you're the agent
-
-## Grammar shortcuts that are fine for agents
-
-- Drop "the", "a", "an" when meaning is clear
-- "Always X" not "You should always make sure to X"
-- Sentence fragments for lists
-- Slash-joined alternatives: `click`/`hover`, `fill`/`select`

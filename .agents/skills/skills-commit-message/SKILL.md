@@ -1,6 +1,6 @@
 ---
 name: skills-commit-message
-description: Generate a git commit message matching the Instrument Skills registry's scope-first commit style. Use when the user asks for a commit message, wants to commit changes, or asks how to describe their changes. Knows the repo's scopes (skill names like agent-browser, pdf, docx, barcodes, plus dx/ci/docs) and real examples from the commit history.
+description: Generate a git commit message matching the Instrument Skills registry's scope-first commit style. Use when the user asks for a commit message, wants to commit changes, or asks how to describe their changes. Knows the repo's scopes (skill names like instrument-page, wireframe, pdf, docx, plus sites/skills/dx/ci/docs) and real examples from the commit history.
 ---
 
 # Commit Message
@@ -9,7 +9,7 @@ description: Generate a git commit message matching the Instrument Skills regist
 
 `scope: clear, concise description of what changed`
 
-- **Scope:** the main area touched -- a skill name (`agent-browser`, `pdf`, `docx`, `barcodes`, `ffmpeg`, `markdown`, `spreadsheet`), `skills` for cross-cutting changes across multiple skills, or a workflow area (`dx`, `ci`, `docs`). Prioritize scope over type.
+- **Scope:** the main area touched -- a skill name (`instrument-page`, `wireframe`, `open-in-instrument`, `pdf`, `docx`, `spreadsheet`), `sites` for site guides, `skills` for cross-cutting changes across multiple skills, or a workflow area (`dx`, `ci`, `docs`). Prioritize scope over type.
 - **No conventional types.** Drop `feat:`/`fix:`/`refactor:`/`chore:` etc. Let the description imply the nature of the change.
 - **Description:** lowercase, no period, under ~72 chars. Start with a concrete verb and name the skill or capability affected, then the observable behavior: `add Apple Numbers support`, `document screenshot locations`, `generate skill reference files`.
 - **Standalone subject:** write a history label, not a sentence from the implementation story. Avoid starting with articles or pronouns; personification, metaphors, comparisons, and contrast clauses belong in the body. Prefer the skill behavior over an implementation detail unless that detail is the public contract.
@@ -34,6 +34,7 @@ The final paragraph, one `Key: value` per line. Never wrap a value onto a second
 | `Related: <sha>`                      | A commit this one reverses or extends.                                                                                                                                                                      |
 | `Tested:`                             | Only a check beyond the unit suites: a real agent run, a rendered example, the skill installed in the consumer app. Never test counts.                                                                      |
 | `Review: <file> <letter>` | A `docs/reviews/` finding this commit fixes, as `2026-10-21-last-day A`. The same commit sets that finding's `Status:` to fixed. |
+| `Follow-up: <file>` | A `docs/follow-ups/` file whose check this commit collects evidence for. The same commit adds or updates that file. |
 | `Report: <fingerprint>` | A problem report or feedback this commit fixes, as `feedback:hr7mi75dukkl`; `Report: <fingerprint> (partly)` for one it fixes in part, and `Related-report: <fingerprint>` for one it only touches. The reports worker reads it from `main` and resolves the report itself (`AGENTS.md`, Problem reports). |
 | `Slack: <link>` | The Slack thread this commit was made for, when a teammate asked in Slack rather than in a report: the link to the thread's first message, as `https://<workspace>.slack.com/archives/C0123ABCD/p1730000000123456`. No issue needed. The reports worker replies once in that thread when the commit reaches `main`; never post there yourself (`AGENTS.md`, Problem reports). |
 
@@ -55,15 +56,15 @@ Not-tested: XFA forms
 ## Examples
 
 ```plaintext
-agent-browser: note new location of screenshots
+wireframe: list every frame by label and lines when a page is built
 spreadsheet: add Apple Numbers support
 skills: move to generated SKILL.md based on cac CLIs
 dx: drop unsafe eslint --cache from editor settings
 ```
 
-Use comma-separated scopes only when changes genuinely span two areas. Omit scope only for truly repo-wide changes.
+Use comma-separated scopes only when changes genuinely span two areas. A repo-wide change takes `dx`, `ci` or `docs`.
 
 ## What the message describes
 
 - If conversation context describes recent work, use that as the primary signal -- don't let unrelated staged or unstaged changes dilute the subject.
-- Otherwise, prefer staged changes (`git diff --cached`). If nothing is staged, assume the user wants to commit everything (`git diff HEAD`).
+- Otherwise, describe the changes this session made, and commit only those paths. Staged or unstaged changes you did not make belong to another session.
