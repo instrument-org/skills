@@ -9,6 +9,7 @@ outline can be rough: the cut follows the edge in the photo closest to it.
 """
 
 import argparse
+import io
 import os
 import sys
 from pathlib import Path
@@ -53,10 +54,9 @@ def inside(outlines, size):
 def follow_edges(photo, shape, keep, drop):
     """Put back what `keep` holds and take out what `drop` does, the cut along each outline following the edge in the photo closest to it."""
     import contextlib
-    import io
 
     import numpy as np
-    from PIL import Image
+    from PIL import Image, ImageChops
     from pymatting import estimate_alpha_cf
     from scipy.ndimage import distance_transform_edt
 
@@ -87,6 +87,16 @@ def follow_edges(photo, shape, keep, drop):
     if drop:
         surely_in &= depth(~dropped) > band / 2
         surely_out |= core(drop, band / 2)
+    if not surely_in.any():
+        sys.exit(
+            "Nothing to cut out: the model found no subject, and no --keep outline "
+            f"lies inside the {photo.width}x{photo.height} photo."
+        )
+    if not surely_out.any():
+        # An outline all around the photo leaves no background to tell the edge from.
+        return Image.composite(
+            Image.new("L", photo.size), ImageChops.lighter(shape, inside(keep, photo.size)), inside(drop, photo.size)
+        )
     known = np.where(surely_out, 0.0, np.where(surely_in, 1.0, 0.5))
     # It prints a warning for each step size it tries.
     with contextlib.redirect_stdout(io.StringIO()):
@@ -113,6 +123,19 @@ def without_fringe(photo, shape):
     cut = Image.fromarray((subject.clip(0, 1) * 255).round().astype(np.uint8))
     cut.putalpha(shape)
     return cut
+
+
+def in_rgb(picture):
+    """The picture as RGB, and the color profile that names its colors."""
+    from PIL import ImageCms
+
+    # A phone's photo names its colors in a profile, and looks dull without it.
+    profile = picture.info.get("icc_profile")
+    if not profile or picture.mode in ("RGB", "RGBA", "P"):
+        return picture.convert("RGB"), profile
+    # A profile for ink or gray says nothing about RGB, so the colors move to sRGB by it.
+    named = ImageCms.ImageCmsProfile(io.BytesIO(profile))
+    return ImageCms.profileToProfile(picture, named, ImageCms.createProfile("sRGB"), outputMode="RGB"), None
 
 
 def draw_check(photo, cut, path):
@@ -172,7 +195,7 @@ def main():
 
     try:
         from rembg import remove, new_session
-        from PIL import Image, ImageOps
+        from PIL import Image, ImageChops, ImageOps
     except ImportError:
         sys.exit(missing("Required packages missing", 'pip install "rembg[cpu]" Pillow "numba>=0.60"', "background"))
 
@@ -181,12 +204,15 @@ def main():
     session = new_session(args.model)
 
     source = Image.open(args.input)
-    # A phone's photo names its colors in a profile, and looks dull without it.
-    profile = source.info.get("icc_profile")
-    photo = ImageOps.exif_transpose(source).convert("RGB")
+    upright = ImageOps.exif_transpose(source)
+    upright.info["icc_profile"] = source.info.get("icc_profile")
+    photo, profile = in_rgb(upright)
     cut = remove(photo, session=session, alpha_matting=args.alpha_matting).convert("RGBA")
     if args.keep or args.drop:
         cut = without_fringe(photo, follow_edges(photo, cut.getchannel("A"), args.keep, args.drop))
+    if upright.has_transparency_data:
+        # What was see-through already stays so.
+        cut.putalpha(ImageChops.multiply(cut.getchannel("A"), upright.convert("RGBA").getchannel("A")))
     cut.save(out, icc_profile=profile)
 
     check = out.with_name(f"{out.stem}-check.jpg")

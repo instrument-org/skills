@@ -96,6 +96,40 @@ class TestRemoveBackground:
         assert check.size == cut.size
         assert "out-check.jpg" in result.stdout
 
+    @pytest.mark.parametrize(
+        ("outlines", "says"),
+        [
+            (["--keep", "10,10 390,10 390,390 10,390"], None),
+            (["--keep", "900,900 950,900 950,950", "--drop", "0,0 60,0 60,110 0,110"], "inside the 400x400 photo"),
+        ],
+    )
+    def test_answers_an_outline_with_no_edge_to_find(self, tmp_path, with_fake_rembg, outlines, says):
+        from PIL import Image
+
+        Image.new("RGB", (400, 400), "teal").save(tmp_path / "photo.png")
+        out = tmp_path / "cutouts" / "out.png"
+        result = run(
+            "remove-background.py", str(tmp_path / "photo.png"), "--output", str(out), *outlines, env=with_fake_rembg,
+        )
+        if says:
+            assert result.returncode == 1
+            assert says in result.stderr
+        else:
+            assert result.returncode == 0, result.stderr
+            assert Image.open(out).getchannel("A").getpixel((200, 200)) == 255
+
+    def test_leaves_what_was_see_through_see_through(self, tmp_path, with_fake_rembg):
+        from PIL import Image
+
+        photo = Image.new("RGBA", (400, 400), "teal")
+        photo.paste((0, 0, 0, 60), (0, 0, 25, 100))
+        photo.save(tmp_path / "photo.png")
+        out = tmp_path / "cutouts" / "out.png"
+        result = run("remove-background.py", str(tmp_path / "photo.png"), "--output", str(out), env=with_fake_rembg)
+        assert result.returncode == 0, result.stderr
+        alpha = Image.open(out).getchannel("A")
+        assert (alpha.getpixel((10, 50)), alpha.getpixel((40, 50))) == (60, 255)
+
     def test_keeps_the_color_profile_of_the_photo(self, tmp_path, with_fake_rembg):
         from PIL import Image, ImageCms
 
