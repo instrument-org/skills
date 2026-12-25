@@ -474,6 +474,17 @@ class TestStyledDocument:
             compose.add_table(doc, [("A", "B")], widths=[3.5, 3.5])
 
 
+@pytest.mark.parametrize(
+    ("text", "number"),
+    [
+        ("$108,500", 108500), ("-$500", -500), ("$-20", -20), ("(20)", -20), ("\u2212" + "20", -20),
+        ("$1.2M", 1.2e6), ("$900K", 9e5), ("$2.5bn", 2.5e9), ("12%", 12), ("12 min", 12), ("5kg", 5), ("\u2013", None), ("n/a", None),
+    ],
+)
+def test_reads_a_figure_as_people_write_it(text, number):
+    assert load_script("compose")._number(text) == (number if number is None else pytest.approx(number))
+
+
 class TestSaving:
     """What every script that writes a document does with its output path."""
 
@@ -769,6 +780,35 @@ class TestCompare:
         ours, theirs = str(scattered_docx(tmp_path / "ours.docx")), str(tmp_path / "theirs.docx")
         assert run("edit.py", ours, "--find", word, "--replace", "Changed", "--output", theirs).returncode == 0
         assert run("compare.py", ours, theirs).stdout.splitlines()[:2] == ["Changed (1)", line]
+
+
+    def test_sees_an_equation_a_ticked_box_and_a_moved_note(self, tmp_path):
+        from docx import Document
+        from docx.oxml import parse_xml
+        from docx.oxml.ns import nsdecls
+
+        math = 'xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"'
+        paths = []
+        for name, share, box, noted in (("ours", "0.05", "F0A3", 0), ("theirs", "0.09", "F052", 1)):
+            doc = Document()
+            doc.add_paragraph("The royalty is ")._p.append(
+                parse_xml(f'<m:oMath {math}><m:r><m:t>{share}</m:t></m:r></m:oMath>')
+            )
+            doc.add_paragraph("Exclusive ")._p.append(
+                parse_xml(f'<w:r {nsdecls("w")}><w:sym w:font="Wingdings" w:char="{box}"/></w:r>')
+            )
+            clauses = [doc.add_paragraph("Rent is due monthly."), doc.add_paragraph("Interest is 4%.")]
+            clauses[noted]._p.append(parse_xml(f'<w:r {nsdecls("w")}><w:footnoteReference w:id="{noted + 2}"/></w:r>'))
+            paths.append(tmp_path / f"{name}.docx")
+            doc.save(paths[-1])
+        assert run("compare.py", *paths).stdout.splitlines() == [
+            "Changed (2)",
+            "  The royalty is [-0.05-] {+0.09+}",
+            "  Exclusive [-[Wingdings:F0A3]-] {+[Wingdings:F052]+}",
+            "Footnote or endnote mark moved, put in or taken out (2)",
+            "  Rent is due monthly.",
+            "  Interest is 4%.[^]",
+        ]
 
 
 class TestEdit:

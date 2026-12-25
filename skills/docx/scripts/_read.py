@@ -1,6 +1,7 @@
 """Read every text a Word document shows: the body in order, tables in place, text boxes, headers, footers and notes."""
 
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+MATH_TEXT = "{http://schemas.openxmlformats.org/officeDocument/2006/math}t"
 FALLBACK = "{http://schemas.openxmlformats.org/markup-compatibility/2006}Fallback"
 BREAKS = {f"{W}tab": "\t", f"{W}br": "\n", f"{W}cr": "\n", f"{W}noBreakHyphen": "-"}
 # A text box is read on its own, and an older copy of a drawing repeats it.
@@ -14,8 +15,11 @@ def paragraph_text(paragraph):
         for child in element:
             if child.tag in APART:
                 continue
-            if child.tag == f"{W}t":
+            if child.tag in (f"{W}t", MATH_TEXT):
                 parts.append(child.text or "")
+            elif child.tag == f"{W}sym":
+                # A symbol is a place in a font, such as a ticked box in Wingdings.
+                parts.append(f"[{child.get(f'{W}font')}:{child.get(f'{W}char')}]")
             elif child.tag in BREAKS:
                 parts.append(BREAKS[child.tag])
             elif child.tag in (f"{W}footnoteReference", f"{W}endnoteReference"):

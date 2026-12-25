@@ -78,7 +78,7 @@ python "<docx-skill-path>/scripts/redline.py" "<path to contract.docx>" --author
 - Each edit applies everywhere its text appears, in tables, headers, footers and notes too, so quote enough to match only what you mean. One that matches nothing saves nothing: copy the text exactly, curly quotes included. Put insertions before deletions.
 - `--author` is the name shown on every change: the person or firm the markup is from, else the name you go by here. Say in your reply which you used.
 - To comment, from Python: `runs = Redline(doc, author).isolate(paragraph, "1,000 USD")`, then `doc.add_comment(runs, text="...", author=author, initials="...")`.
-- For a clean copy, `resolve(doc.element.body, "accept")` from the same module settles the body's changes; save it under a new name.
+- For a clean copy, `resolve(doc.element.body, "accept")` from the same module settles the body's wording; tracked formatting stays, so take out each `w:rPrChange` and `w:pPrChange` too, and save it under a new name.
 
 ## What goes wrong without an error
 

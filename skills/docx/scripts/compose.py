@@ -138,13 +138,19 @@ def new_document(*, heading: str, text: str, accent: str, size: float, line: flo
     return doc
 
 
+_FIGURE = re.compile(r"\(?(-?)[^\d.(-]*(-?)([\d,]*\.?\d+)(?:\s*(K|M|B|bn)(?![A-Za-z]))?[^\d]*", re.IGNORECASE)
+_TIMES = {"k": 1e3, "m": 1e6, "b": 1e9, "bn": 1e9}
+
+
 def _number(text) -> float | None:
-    text = str(text).strip()
-    found = re.fullmatch(r"\(?[^\d.(-]*(-?[\d,]*\.?\d+)[^\d]*\)?", text)
+    """What a cell says as one number: "-$500", "(500)", "\u2212500" and "$1.2M" included."""
+    text = re.sub("[\u2212\u2013]", "-", str(text).strip())
+    found = _FIGURE.fullmatch(text)
     if not found:
         return None
-    value = float(found[1].replace(",", ""))
-    return -value if text.startswith("(") else value
+    before, after, digits, times = found.groups()
+    value = float(digits.replace(",", "")) * _TIMES.get((times or "").lower(), 1)
+    return -value if text.startswith("(") or before or after else value
 
 
 def check_total(rows, total) -> None:

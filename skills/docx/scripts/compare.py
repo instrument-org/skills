@@ -21,6 +21,7 @@ from _read import W, blocks, outside_the_body, paragraph_text, table_rows
 from _setup import missing
 
 QUOTES = str.maketrans({"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\u00a0": " ", "\u2011": "-", "\u00ad": None})
+NOTE_MARK = re.compile(r"\[\^e?\d+\]")
 SAME_PASSAGE = 0.5  # how alike two passages are for one to be the other reworded
 SAME_WHEN_MOVED = 0.8  # and when nothing around them says they belong together
 
@@ -32,7 +33,7 @@ class Passage(NamedTuple):
     @property
     def key(self):
         """What has to differ for the wording to differ."""
-        return re.sub(r"\[\^e?\d+\]", "", " ".join(self.text.translate(QUOTES).split()))
+        return NOTE_MARK.sub("", " ".join(self.text.translate(QUOTES).split()))
 
 
 def body_passages(doc, numbers):
@@ -99,20 +100,29 @@ def pair_up(removed, added, least):
     return pairs, [p for i, p in enumerate(removed) if i not in used_old], [p for j, p in enumerate(added) if j not in used_new]
 
 
+def noted(passage):
+    """The passage with each note's mark in its place, whatever number the note is stored under."""
+    return " ".join(NOTE_MARK.sub("[^]", passage.text.translate(QUOTES)).split())
+
+
 def compare(before, after):
-    """(changed, moved, removed, added, look): pairs, pairs, passages, passages, and how many differ only in quotes or spacing."""
-    changed, removed, added, look = [], [], [], 0
+    """(changed, moved, removed, added, marks, look): pairs, pairs, passages, passages, pairs whose note marks differ, and how many differ only in quotes or spacing."""
+    changed, removed, added, marks, look = [], [], [], [], 0
     matcher = SequenceMatcher(None, [p.key for p in before], [p.key for p in after], autojunk=False)
     for kind, a, b, c, d in matcher.get_opcodes():
         if kind == "equal":
-            look += sum(old.text != new.text for old, new in zip(before[a:b], after[c:d]))
+            for old, new in zip(before[a:b], after[c:d]):
+                if noted(old) != noted(new):
+                    marks.append((old, new))
+                else:
+                    look += NOTE_MARK.sub("", old.text) != NOTE_MARK.sub("", new.text)
             continue
         pairs, gone, new = pair_up(before[a:b], after[c:d], SAME_PASSAGE)
         changed += pairs
         removed += gone
         added += new
     moved, removed, added = pair_up(removed, added, SAME_WHEN_MOVED)
-    return changed, moved, removed, added, look
+    return changed, moved, removed, added, marks, look
 
 
 def placed(old, new):
@@ -133,12 +143,12 @@ def main():
         sys.exit(missing("python-docx"))
 
     (before, _), (after, tracked) = read(args.before), read(args.after)
-    changed, moved, removed, added, look = [], [], [], [], 0
+    changed, moved, removed, added, marks, look = [], [], [], [], [], 0
     for name in before:
         found = compare(before[name], after[name])
-        for total, some in zip((changed, moved, removed, added), found):
+        for total, some in zip((changed, moved, removed, added, marks), found):
             total += some
-        look += found[4]
+        look += found[5]
 
     if not (changed or moved or removed or added):
         print("No wording differs.")
@@ -147,6 +157,7 @@ def main():
         ("Moved", [f"{placed(old, new)}{marked(old, new)}" for old, new in moved]),
         ("Taken out", [f"{p.place + ': ' if p.place else ''}{p.key}" for p in removed]),
         ("Put in", [f"{p.place + ': ' if p.place else ''}{p.key}" for p in added]),
+        ("Footnote or endnote mark moved, put in or taken out", [f"{placed(old, new)}{noted(new)}" for old, new in marks]),
     ):
         if lines:
             print(f"{heading} ({len(lines)})")
