@@ -16,6 +16,10 @@ from PIL import Image, ImageCms, ImageColor, ImageOps
 HEIC = (".heic", ".heif")
 FORMATS = {"jpg": "JPEG", "png": "PNG", "webp": "WEBP"}
 ORIENTATION, GPS = 0x0112, 0x8825
+# A TIFF keeps its layout and color profile beside what a camera or person wrote:
+# make, model, which way up, software, date, artist, copyright, and the camera and place blocks.
+WRITTEN_TIFF_TAGS = {0x010F, 0x0110, ORIENTATION, 0x0131, 0x0132, 0x013B, 0x8298, 0x8769, GPS}
+HEIC_ALPHA = (b"urn:mpeg:hevc:2015:auxid:1", b"urn:mpeg:mpegB:cicp:systems:auxiliary:alpha")
 
 
 def heic_profile(data):
@@ -61,6 +65,11 @@ def open_heic(path):
         image = Image.open(out)
         image.load()
     data = path.read_bytes()
+    if any(name in data for name in HEIC_ALPHA):
+        print(
+            f"  {path.name}: its see-through parts are lost; export it as PNG to keep them",
+            file=sys.stderr,
+        )
     image.info = {"icc_profile": heic_profile(data)}
     return image, heic_exif(data)
 
@@ -73,6 +82,9 @@ def open_upright(path):
     image = Image.open(path)
     frames = getattr(image, "n_frames", 1)
     exif = image.getexif()
+    if image.format == "TIFF":
+        for tag in set(exif) - WRITTEN_TIFF_TAGS:
+            del exif[tag]
     profile = image.info.get("icc_profile")
     image = ImageOps.exif_transpose(image)
     image.info["icc_profile"] = profile
@@ -84,6 +96,9 @@ def in_srgb(image):
     """The same colors in sRGB, which every screen and website reads the same way."""
     profile = image.info.get("icc_profile")
     alpha = None
+    if image.mode.startswith("I;16"):
+        # 65535 shades to 255; Pillow's own conversion turns all above 255 white.
+        image = image.convert("I").point(lambda shade: shade * (1 / 256)).convert("L")
     if image.mode in ("RGBA", "LA", "PA") or "transparency" in image.info:
         image = image.convert("RGBA")
         alpha = image.getchannel("A")
@@ -101,7 +116,7 @@ def in_srgb(image):
         except ImageCms.PyCMSError as error:
             print(f"  its color profile could not be read ({error})", file=sys.stderr)
     image = image.convert("RGB")
-    if alpha:
+    if alpha and alpha.getextrema()[0] < 255:
         image.putalpha(alpha)
     return image
 
@@ -127,7 +142,7 @@ def encode(image, kind, quality, exif):
 def fit(image, kind, quality, limit, exif):
     """The best quality under `limit` bytes, and a smaller picture where quality alone cannot get there."""
     while True:
-        steps = [quality] if kind == "png" else range(quality, 59, -5)
+        steps = [quality] if kind == "png" else range(quality, min(quality, 60) - 1, -5)
         for step in steps:
             data = encode(image, kind, step, exif)
             if limit is None or len(data) < limit:

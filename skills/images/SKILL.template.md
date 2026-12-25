@@ -23,29 +23,35 @@ A phone's photo is in wider colors than a website shows, named by a profile insi
 ```python
 import sys
 
-sys.path.insert(0, "<images-skill-path>/scripts")
+sys.path.insert(0, sys.argv[1])
 from convert import open_picture
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageChops
 
-picture = open_picture(sys.argv[1])
+picture = open_picture(sys.argv[2])
 ```
+
+Run it with the folder the functions are in, the picture and the file to write: `python <job>/edit.py "<images-skill-path>/scripts" "<path to picture>" <job>/out.jpg`. `open_picture` gives RGBA when some of the picture is see-through and RGB otherwise.
 
 `python` has Pillow and `zxing-cpp` for a program of your own once this skill is loaded.
 
-**A product on a plain background.** When it is cut out already, or on white, never remove the background again: that adds halos. Drop a soft shadow by making the see-through parts all or nothing, crop to what is left, and center that, so the empty margin in the file does not push it off:
+**A product on a plain background.** When it is cut out already, or on white, never remove the background again: that adds halos. Crop to the product and center that, so the empty margin in the file does not push it off; a cut-out loses a soft shadow when its see-through parts are made all or nothing:
 
 ```python
-solid = picture.getchannel("A").point(lambda a: 255 if a > 200 else 0)
-picture.putalpha(solid)
-product = picture.crop(solid.getbbox())
+if picture.mode == "RGBA":
+    solid = picture.getchannel("A").point(lambda a: 255 if a > 200 else 0)
+    picture.putalpha(solid)
+else:
+    from_white = ImageChops.difference(picture, Image.new("RGB", picture.size, "white"))
+    solid = from_white.convert("L").point(lambda far: 255 if far > 12 else 0)
+product = picture.crop(solid.getbbox()).convert("RGBA")
 side, margin = 1200, 0.12
 room = round(side * (1 - 2 * margin))
 scale = room / max(product.size)
 product = product.resize([round(s * scale) for s in product.size], Image.Resampling.LANCZOS)
 square = Image.new("RGBA", (side, side), "white")
 square.alpha_composite(product, ((side - product.width) // 2, (side - product.height) // 2))
-square.convert("RGB").save(sys.argv[2], quality=92)
+square.convert("RGB").save(sys.argv[3], quality=92)
 ```
 
 A busy background is cut out first with the `local-ml` skill, which also sharpens a small photo made larger; resizing only stretches it.

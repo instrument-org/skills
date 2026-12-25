@@ -166,3 +166,34 @@ def test_refuses_two_pictures_with_one_name(tmp_path):
     result = run(tmp_path / "a.png", tmp_path / "b" / "a.png", "--output", tmp_path / "web")
 
     assert "two pictures would both be a.jpg" in result.stderr
+
+
+def test_writes_a_low_quality_when_asked(tmp_path):
+    Image.new("RGB", (400, 300), "teal").save(tmp_path / "wall.png")
+
+    result = run(tmp_path / "wall.png", "--output", tmp_path / "web", "--quality", 40)
+
+    assert result.returncode == 0, result.stderr
+    assert "quality 40" in result.stdout
+
+
+def test_scales_sixteen_bit_gray(tmp_path):
+    Image.new("I;16", (40, 30), 30000).save(tmp_path / "scan.png")
+
+    assert convert.open_picture(tmp_path / "scan.png").getpixel((5, 5)) == (117, 117, 117)
+
+
+def test_leaves_a_tiff_file_s_own_tags_behind(tmp_path):
+    Image.new("CMYK", (400, 300)).save(
+        tmp_path / "print.tif",
+        compression="tiff_lzw",
+        tiffinfo={0x010F: "Acme", convert.ORIENTATION: 6, 700: b"x" * 90000},
+    )
+
+    result = run(tmp_path / "print.tif", "--output", tmp_path / "web")
+
+    assert result.returncode == 0, result.stderr
+    made = Image.open(tmp_path / "web" / "print.jpg")
+    assert made.size == (300, 400)
+    assert made.getexif()[0x010F] == "Acme"
+    assert (tmp_path / "web" / "print.jpg").stat().st_size < 10000
