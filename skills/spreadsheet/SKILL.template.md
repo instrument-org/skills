@@ -236,6 +236,7 @@ Follow these conventions unless the user or the existing workbook does otherwise
 - Currency as `$#,##0;($#,##0);"-"`, with the unit in the header (`Revenue ($mm)`), so negatives show in parentheses and zeros as a dash. Percentages as `0.0%`, stored as fractions (`0.15`, not `15`). Multiples as `0.0"x"`. Years as text or the `0` format, never `#,##0`.
 - Keep each row's formula the same across every period, and guard any denominator that can be zero.
 - Say where each typed number came from, in a note cell or a cell comment.
+- When the answer rests on a guess, show beside it on the first sheet what it comes to at a lower and a higher guess, each a formula that works the model out at that value.
 
 ## Quality gate
 

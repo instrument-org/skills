@@ -137,7 +137,7 @@ add_text(photo, "310 customers came in the first week, twice the plan", 9, 1.75,
 
 ## Close on the decision
 
-End on the Closing layout: the decision, or the point to remember, as its title, what happens next, and two to four facts behind it, each a figure and then its meaning.
+End on the Closing layout: the decision, or the point to remember, as its title, what happens next, and two to four facts behind it, each a figure and then its meaning. When the deck asks the audience to choose, give 14 the choices, each its figure and then its name and what it gets them, and make the title the one you recommend.
 
 ```python
 closing = add_slide("Closing", "Open a second store in September", {
