@@ -28,4 +28,10 @@ Skills were added when a job seemed to need one, and none was ever compared with
 
 ## Limits
 
-The runs were with one small model on macOS. A larger model may need less, and Windows lacks tools the runs had. A skill's claim is checked again when the app's default model changes.
+These rules come from runs on Claude Haiku 5.5, the smallest model the app supports, on macOS. Windows lacks tools the runs had. A skill's claim is checked again when the app's smallest supported model changes.
+
+Seven of the jobs were run again on two larger models, Claude Sonnet 5.6 (twice each way) and Claude Opus 5.6 (once each way):
+
+- Without skills, both kept a phone photo's colors, chose chart colors that hold up for color-blind readers, cut out the whole subject and found the changed footnote in the lease. For those jobs a skill is there for the small model, though on the larger ones it still saved about a third of the time over the seven jobs.
+- Asked for a whiteboard with no skill, one run of three wrote a web page instead of a board.
+- Judged blind, the budgets made with the skill won every comparison. The decks did on Sonnet; on Opus the deck made with no skill won, since it worked out what the money comes to per ride and the other did not. One pair of decks can't settle whether the skill holds a larger model back.
