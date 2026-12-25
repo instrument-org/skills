@@ -462,6 +462,32 @@ class TestCompose:
         ]
         assert {label.find("{*}numFmt").get("formatCode") for label in labels} == {'#,##0" rides"'}
 
+    def test_draws_a_loss_below_zero(self, compose):
+        deck = compose.new_deck(heading="Arial", body="Arial", **COLORS["light"])
+        slide = compose.add_slide(deck, "Chart and Takeaway", "Profit came back in Q3", {14: "Two quarters lost money"})
+        chart = compose.add_bars(slide, "Profit", ["Q1", "Q2", "Q3"], [-0.6, -0.2, 0.3], number_format="0.0")
+        assert chart.value_axis.minimum_scale is None
+        assert chart.plots[0].series[0].invert_if_negative is False
+        ids = [shape.shape_id for shape in slide.shapes]
+        assert len(ids) == len(set(ids))
+
+    @pytest.mark.parametrize("kind", ["COLUMN_CLUSTERED", "PIE"])
+    def test_gives_a_chart_of_your_own_the_deck_s_colors(self, compose, kind):
+        from pptx.chart.data import ChartData
+        from pptx.enum.chart import XL_CHART_TYPE
+        from pptx.enum.dml import MSO_THEME_COLOR
+
+        deck = compose.new_deck(heading="Arial", body="Arial", **COLORS["dark"])
+        slide = compose.add_slide(deck, "Title Only", "East grew")
+        data = ChartData()
+        data.categories = ["Q1", "Q2"]
+        data.add_series("East", (3, 4))
+        chart = slide.shapes.add_chart(XL_CHART_TYPE[kind], 0, 0, 5000000, 4000000, data).chart
+        chart.has_legend = True
+        compose.match_deck(slide, chart)
+        assert chart.font.color.theme_color == chart.legend.font.color.theme_color == MSO_THEME_COLOR.TEXT_2
+        assert len(chart._chartSpace.xpath("c:clrMapOvr")) == 1
+
     def test_fits_a_picture_undistorted_with_alt_text(self, compose, tmp_path):
         from PIL import Image
 

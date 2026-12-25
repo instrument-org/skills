@@ -61,7 +61,7 @@ save_deck(deck, "<job>/deck.pptx")
 
 - `add_picture(slide, "<path to photo.png>", "<alt text>", left, top, width, height)` fits a picture in a frame, in inches.
 - `add_text(slide, "<words>", left, top, width, height, size=20)` puts words where the layout has no place for them.
-- `add_bars` draws one series, as bars across with `kind=XL_CHART_TYPE.BAR_CLUSTERED` or, past about 12 points, a line with `LINE_MARKERS`. For several series, build the chart with `python-pptx`, a legend, and `ACCENT_1` to `ACCENT_5` by series.
+- `add_bars` draws one series, as bars across with `kind=XL_CHART_TYPE.BAR_CLUSTERED` or, past about 12 points, a line with `LINE_MARKERS`. For several series, build the chart with `python-pptx`, `ACCENT_1` to `ACCENT_5` by series and a legend with `include_in_layout = False`, then `match_deck(slide, chart)`: without it the chart is a white card on a dark deck, which `office render` does not show.
 - The rest is plain `python-pptx`, with colors by theme slot, never hex, and no font names: `TEXT_1`, `TEXT_2` (muted), `BACKGROUND_1`, `BACKGROUND_2` (cards, with `TEXT_1` text on them), `ACCENT_1`. In a light deck `Title Slide`, `Section Header` and the left of `Closing` are dark: anything you add there takes `BACKGROUND_1`.
 
 What the room should see:

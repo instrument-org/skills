@@ -23,8 +23,9 @@ from _setup import missing
 try:
     from PIL import Image
     from pptx import Presentation
+    from pptx.chart.axis import CategoryAxis, ValueAxis
     from pptx.chart.data import ChartData
-    from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION, XL_TICK_MARK
+    from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION, XL_TICK_LABEL_POSITION, XL_TICK_MARK
     from pptx.enum.dml import MSO_THEME_COLOR
     from pptx.enum.shapes import MSO_SHAPE, PP_PLACEHOLDER
     from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
@@ -71,7 +72,9 @@ def add_slide(deck, layout: str, title: str, texts: dict[int, str] | None = None
     if layout not in {"Title Slide", "Section Header"}:
         for holder in slide.slide_layout.placeholders:  # python-pptx leaves the slide number behind
             if holder.placeholder_format.type == PP_PLACEHOLDER.SLIDE_NUMBER:
-                slide.shapes._spTree.append(deepcopy(holder.element))
+                number = deepcopy(holder.element)
+                number.nvSpPr.cNvPr.set("id", str(max(shape.shape_id for shape in slide.shapes) + 1))
+                slide.shapes._spTree.append(number)
     return slide
 
 
@@ -133,12 +136,19 @@ def add_figures(slide, figures: list[tuple[str, str]], text: str, highlight: str
         paragraph.space_before = Pt(8)
 
 
-def _number(text: str) -> float | None:
-    found = re.fullmatch(r"\(?[^\d.(-]*(-?[\d,]*\.?\d+)[^\d]*\)?", str(text).strip())
+_FIGURE = re.compile(r"\(?(-?)[^\d.(-]*(-?)([\d,]*\.?\d+)(?:\s*(K|M|B|bn)(?![A-Za-z]))?[^\d]*", re.IGNORECASE)
+_TIMES = {"k": 1e3, "m": 1e6, "b": 1e9, "bn": 1e9}
+
+
+def _number(text) -> float | None:
+    """What a cell says as one number: "-$500", "(500)", "\u2212500" and "$1.2M" included."""
+    text = re.sub("[\u2212\u2013]", "-", str(text).strip())
+    found = _FIGURE.fullmatch(text)
     if not found:
         return None
-    value = float(found[1].replace(",", ""))
-    return -value if str(text).strip().startswith("(") else value
+    before, after, digits, times = found.groups()
+    value = float(digits.replace(",", "")) * _TIMES.get((times or "").lower(), 1)
+    return -value if text.startswith("(") or before or after else value
 
 
 def check_total(rows, total) -> None:
@@ -239,6 +249,25 @@ def _label_line(series, categories, values, highlight, number_format):
         element.insert(1, parse_xml(f'<c:numFmt {nsdecls("c")} formatCode={quoteattr(number_format)} sourceLinked="0"/>'))
 
 
+def match_deck(slide, chart) -> None:
+    """Take the white card off a chart and give its words and lines the deck's colors, which a dark deck swaps."""
+    chart.font.color.theme_color = MSO_THEME_COLOR.TEXT_2
+    if chart.has_legend:
+        chart.legend.font.color.theme_color = MSO_THEME_COLOR.TEXT_2
+    for tag in ("c:catAx", "c:dateAx", "c:valAx"):
+        for element in chart._chartSpace.chart.plotArea.findall(qn(tag)):
+            axis = ValueAxis(element) if tag == "c:valAx" else CategoryAxis(element)
+            axis.format.line.color.theme_color = MSO_THEME_COLOR.TEXT_2
+            if axis.has_major_gridlines:
+                axis.major_gridlines.format.line.color.theme_color = MSO_THEME_COLOR.BACKGROUND_2
+    space = chart._chartSpace
+    clear = f'<c:spPr {nsdecls("c", "a")}><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr>'
+    space.chart.plotArea.append(parse_xml(clear))
+    space.chart.addnext(parse_xml(clear))
+    mapping = slide.slide_layout.slide_master.element.find(qn("p:clrMap")).attrib
+    space.chart.addprevious(space.makeelement(qn("c:clrMapOvr"), dict(mapping)))
+
+
 def add_bars(slide, title: str, categories: list[str], values, highlight: str | None = None,
              number_format: str = "#,##0", kind=XL_CHART_TYPE.COLUMN_CLUSTERED):
     """Add a native chart of one series to a "Chart and Takeaway" slide; `highlight` is the category the title is about."""
@@ -247,7 +276,6 @@ def add_bars(slide, title: str, categories: list[str], values, highlight: str | 
     data.add_series(title, values)
     chart = slide.placeholders[13].insert_chart(kind, data).chart
     chart.font.size = Pt(16)
-    chart.font.color.theme_color = MSO_THEME_COLOR.TEXT_2
     chart.has_title = True
     chart.chart_title.text_frame.text = title
     chart.has_legend = False
@@ -257,11 +285,13 @@ def add_bars(slide, title: str, categories: list[str], values, highlight: str | 
     if not line:
         plot.has_data_labels = True
         plot.data_labels.position = XL_LABEL_POSITION.OUTSIDE_END
-    chart.value_axis.minimum_scale = 0
+    if min((value for value in values if value is not None), default=0) >= 0:
+        chart.value_axis.minimum_scale = 0
+    else:
+        chart.category_axis.tick_label_position = XL_TICK_LABEL_POSITION.LOW  # clear of the bars under zero
     chart.value_axis.visible = False  # the labels carry the values
     chart.value_axis.has_major_gridlines = False
     chart.category_axis.major_tick_mark = XL_TICK_MARK.NONE
-    chart.category_axis.format.line.color.theme_color = MSO_THEME_COLOR.TEXT_2
     chart.category_axis.reverse_order = kind == XL_CHART_TYPE.BAR_CLUSTERED  # horizontal bars start at the bottom
     if line:
         plot.series[0].smooth = False
@@ -270,20 +300,14 @@ def add_bars(slide, title: str, categories: list[str], values, highlight: str | 
     else:
         plot.gap_width = 60
         bars = plot.series[0]
+        bars.invert_if_negative = False  # left out, some apps draw a loss upward or in white
         parts = [(bars, MSO_THEME_COLOR.ACCENT_6 if highlight else MSO_THEME_COLOR.ACCENT_1)]
         if highlight:
             parts.append((bars.points[categories.index(highlight)], MSO_THEME_COLOR.ACCENT_1))
         for part, slot in parts:
             part.format.fill.solid()
             part.format.fill.fore_color.theme_color = slot
-
-    # No white card, and the master's color mapping, which a dark deck swaps.
-    space = chart._chartSpace
-    clear = f'<c:spPr {nsdecls("c", "a")}><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr>'
-    space.chart.plotArea.append(parse_xml(clear))
-    space.chart.addnext(parse_xml(clear))
-    mapping = slide.slide_layout.slide_master.element.find(qn("p:clrMap")).attrib
-    space.chart.addprevious(space.makeelement(qn("c:clrMapOvr"), dict(mapping)))
+    match_deck(slide, chart)
     return chart
 
 
