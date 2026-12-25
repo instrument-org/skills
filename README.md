@@ -73,7 +73,6 @@ Install any of them the same way: `npx skills add instrument-org/skills --skill 
 | [local-ml](skills/local-ml)             | Runs AI models on your computer with no API key: background removal, photo enlarging, object detection, transcription, text-to-speech, text embeddings |
 | [media-download](skills/media-download) | Downloads video, audio, captions and metadata from links with yt-dlp                                                                                   |
 | [color](skills/color)                   | Builds palettes, shade scales, light and dark themes and chart colors, and checks contrast                                                             |
-| [zip](skills/zip)                       | Creates, extracts and lists zip archives                                                                                                               |
 
 ### Site guides
 
@@ -91,11 +90,11 @@ uv run --project <skill> python <skill>/scripts/<script>.py --help
 
 Each of local-ml's features is an extra, named in its `pyproject.toml`: `uv run --project <skill> --extra upscale python <skill>/scripts/upscale-image.py photo.jpg`. On a Mac they need Apple silicon and macOS 14 or newer.
 
-**TypeScript skills** (zip, and spreadsheet for Numbers files) need [Node.js](https://nodejs.org) 22.18 or newer. For spreadsheet, npm 12 also needs `--allow-remote=all`, since SheetJS publishes its package on its own site.
+**Numbers files in spreadsheet** need [Node.js](https://nodejs.org) 22.18 or newer. npm 12 also needs `--allow-remote=all`, since SheetJS publishes its package on its own site.
 
 ```bash
-npm install --omit=dev --prefix <skill>
-node <skill>/scripts/<script>.ts --help
+npm install --omit=dev --prefix <spreadsheet>
+node <spreadsheet>/scripts/<script>.ts --help
 ```
 
 guide-page, instrument-page, open-in-instrument and wireframe need Node.js and nothing installed.
