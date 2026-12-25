@@ -133,7 +133,16 @@ def tightest(color, place, series):
 
 def extend(series, count, backgrounds):
     """Add colors until there are `count`, then swap each added one for a better candidate while one exists."""
-    pool = candidates(backgrounds)
+    pool = candidates(backgrounds) if len(series) < count else []
+    if len(series) < count and not pool:
+        sys.exit(
+            f"No color reaches {MIN_CONTRAST}:1 on "
+            + (
+                "every background given; pick a set for each one on its own."
+                if len(backgrounds) > 1
+                else "that background; use a lighter or darker one."
+            )
+        )
     given = len(series)
     series = list(series)
     while len(series) < count:

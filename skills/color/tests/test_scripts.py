@@ -127,6 +127,12 @@ class TestChartPalette:
         assert "contrast with the background is 1.3:1, needs 3:1" in on_white.stdout
         assert on_black.returncode == 0
 
+    def test_says_when_no_color_works_on_every_background(self):
+        result = run("chart-palette.py", "--count", "4", "--background", "#FFFFFF", "--background", "#1F4E79")
+
+        assert result.returncode == 1
+        assert "pick a set for each one" in result.stderr
+
     def test_picks_colors_that_work_on_two_backgrounds(self):
         backgrounds = ("--background", "#FFFFFF", "--background", "#16202B")
         picked = run("chart-palette.py", "--count", "6", *backgrounds, "--json")
