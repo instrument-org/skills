@@ -683,6 +683,39 @@ class TestRedact:
         assert self.read(out) == ["Signed by"]
         assert darkline("find", str(out), "Jane")[0]["count"] == 0
 
+    @pytest.mark.parametrize("hidden_text", [False, True])
+    def test_removes_the_pixels_under_every_copy_of_a_picture_shown_twice(self, tmp_path, hidden_text):
+        from PIL import Image, ImageDraw
+        from reportlab.pdfgen import canvas
+
+        picture = tmp_path / "rows.png"
+        rows = Image.new("L", (600, 600), 244)
+        for i in range(6):
+            ImageDraw.Draw(rows).rectangle((0, i * 100, 600, i * 100 + 99), fill=40 + i * 30)
+        rows.save(picture)
+        source = tmp_path / "in.pdf"
+        c = canvas.Canvas(str(source), pagesize=(612, 792))
+        c.drawImage(str(picture), 100, 450, 300, 300)
+        c.drawImage(str(picture), 100, 50, 300, 300)
+        if hidden_text:
+            # The first row of the upper copy, and the second of the lower.
+            for name, y in (("Jane", 725), ("Jane", 275)):
+                words = c.beginText(120, y)
+                words.setTextRenderMode(3)
+                words.textOut(name)
+                c.drawText(words)
+        c.save()
+        out, folder = tmp_path / "out.pdf", tmp_path / "pictures"
+        what = ["--text", "Jane"] if hidden_text else ["--area", "1:100,42,300,50", "--area", "1:100,492,300,50"]
+
+        result = run("redact.py", str(source), *what, "--no-ocr", "--output", str(out))
+
+        assert result.returncode == 0, result.stderr
+        darkline("images", str(out), "--extract", str(folder))
+        [left] = [Image.open(path).convert("L") for path in folder.iterdir()]
+        shades = [left.getpixel((60 if hidden_text else 300, i * 100 + 50)) for i in range(6)]
+        assert shades == [0, 0, 100, 130, 160, 190]
+
     def test_removes_a_kind_of_text_from_a_scan(self, tmp_path):
         source = self.scan(tmp_path / "scan.pdf", [["Write to jane@acme.com today", "Card 4111 1111 1111 1111", "Order 4111 1111 1111 1112"]])
         out = tmp_path / "out.pdf"
