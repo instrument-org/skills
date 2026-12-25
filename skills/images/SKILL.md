@@ -1,6 +1,6 @@
 ---
 name: images
-description: "Resize, compress, convert and edit pictures, put a product on a plain background, and read or make barcodes and QR codes. Load it first for photos from a phone (HEIC): converted any other way they come out dull."
+description: "Load it first for photos from a phone (HEIC): converted any other way they come out dull. Also resizes, compresses, converts and edits pictures, puts a product on a plain background, and reads or makes barcodes and QR codes."
 compatibility: "Outside Instrument: run scripts with `uv run --project <this folder> python <script>`. HEIC photos also need the `ffmpeg` command."
 ---
 
