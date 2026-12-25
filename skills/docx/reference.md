@@ -2,6 +2,28 @@
 
 Complete command-line usage for the scripts indexed in `SKILL.md`.
 
+## `compare.py` List what changed in the wording between two versions of a Word document (.docx), changes nobody tracked included.
+
+```text
+usage: compare.py [-h] before after
+
+List what changed in the wording between two versions of a Word document (.docx), changes nobody tracked included.
+
+It compares every text a reader sees: paragraphs with their clause numbers,
+table rows, text boxes, headers, footers, footnotes and endnotes. In a passage
+that changed, [-words taken out-] and {+words put in+} are marked. It tells a
+passage that only moved from one that is new, and leaves out the look: fonts,
+spacing, and straight or curly quotes. Tracked insertions count as in the text
+and tracked deletions as out of it.
+
+positional arguments:
+  before      The earlier .docx, such as the one you sent
+  after       The later .docx, such as the one that came back
+
+options:
+  -h, --help  show this help message and exit
+```
+
 ## `compose.py` Start a new Word document in the typeface, accent and density you choose; import it.
 
 ```text

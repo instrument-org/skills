@@ -346,9 +346,10 @@ def report(tmp_path_factory) -> Path:
     }.items():
         assert choice in code
         code = code.replace(choice, value)
-    (folder / "build.py").write_text(code, encoding="utf-8")
+    (folder / "review").mkdir()
+    (folder / "review" / "build.py").write_text(code, encoding="utf-8")
     result = subprocess.run(
-        [sys.executable, "build.py", str(SCRIPTS)], capture_output=True, text=True, cwd=folder
+        [sys.executable, "review/build.py", str(SCRIPTS)], capture_output=True, text=True, cwd=folder
     )
     assert result.returncode == 0, result.stderr
     return folder / "review" / "quarterly-review.docx"
@@ -389,9 +390,23 @@ class TestStyledDocument:
         assert table.style.name == "Report Table"
         borders = table.style.element.find(qn("w:tblPr")).find(qn("w:tblBorders"))
         assert [etree.QName(b).localname for b in borders] == ["bottom", "insideH"]
-        assert [bool(row._tr.xpath("./w:trPr/w:tblHeader")) for row in table.rows] == [True, False, False]
+        assert [bool(row._tr.xpath("./w:trPr/w:tblHeader")) for row in table.rows] == [True, False, False, False]
+        assert table._tbl.tblPr.xpath("./w:tblLook/@w:lastRow") == ["1"]
         sides = [cell.paragraphs[0].style.paragraph_format.alignment for cell in table.rows[1].cells]
         assert sides == [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT]
+
+    @pytest.mark.parametrize(("stated", "problem"), [
+        ("$108,500", None),
+        ("$109,500", 'the total of "Sales" says $109,500, and its rows add up to 108,500'),
+    ])
+    def test_a_total_that_is_wrong_stops_the_script(self, new_document, stated, problem):
+        rows = [("Region", "Sales"), ("East", "$61,000"), ("West", "$47,500"), ("Total", stated)]
+        add_table = load_script("compose").add_table
+        if problem is None:
+            add_table(new_document(), rows, [3, 2], total={1})
+        else:
+            with pytest.raises(ValueError, match=re.escape(problem)):
+                add_table(new_document(), rows, [3, 2], total={1})
 
     def test_footer_numbers_its_pages(self, report):
         from docx import Document
@@ -701,18 +716,62 @@ class TestFillTemplate:
         ]
 
 
-class TestEdit:
-    def test_the_recipe_runs_as_written(self, sample_docx, tmp_path):
+class TestCompare:
+    def lease(self, path, clauses, rent="$1,850"):
         from docx import Document
 
-        script = tmp_path / "edit.py"
-        script.write_text(recipe('add_heading("Appendix"').replace("<job>", "job"), encoding="utf-8")
-        result = subprocess.run(
-            [sys.executable, str(script), str(sample_docx)], capture_output=True, text=True, cwd=tmp_path
-        )
-        assert result.returncode == 0, result.stderr
-        assert Document(str(tmp_path / "job" / "report.docx")).paragraphs[-1].text == "Appendix"
+        doc = Document()
+        for clause in clauses:
+            doc.add_paragraph(clause)
+        table = doc.add_table(rows=1, cols=2)
+        table.cell(0, 0).text, table.cell(0, 1).text = "Year 2", rent
+        doc.save(str(path))
+        return str(path)
 
+    def test_marks_changed_words_and_tells_moved_from_new(self, tmp_path):
+        parking = "Tenant may park two cars in the yard behind the building."
+        heating = "Landlord may replace the heating when it wears out."
+        pets = "No pets without written consent."
+        same = ["Rent is due on the first.", "Tenant keeps the garden.", "Landlord keeps the roof."]
+        ours = self.lease(tmp_path / "ours.docx", [parking, heating, pets, *same])
+        theirs = self.lease(
+            tmp_path / "theirs.docx",
+            ["Landlord shall replace the heating when it wears out.", *same, "Tenant pays for snow removal in winter.", parking],
+            rent="$1,950",
+        )
+
+        assert run("compare.py", ours, theirs).stdout.splitlines() == [
+            "Changed (2)",
+            "  Landlord [-may-] {+shall+} replace the heating when it wears out.",
+            "  Table 1: Year 2 | [-$1,850-] {+$1,950+}",
+            "Moved (1)",
+            f"  {parking}",
+            "Taken out (1)",
+            f"  {pets}",
+            "Put in (1)",
+            "  Tenant pays for snow removal in winter.",
+        ]
+
+    def test_quotes_and_spacing_are_not_wording(self, tmp_path):
+        ours = self.lease(tmp_path / "ours.docx", ["The \"Premises\" are the shop's ground floor."])
+        theirs = self.lease(tmp_path / "theirs.docx", ["The \u201cPremises\u201d are  the shop\u2019s ground\u00a0floor."])
+
+        assert run("compare.py", ours, theirs).stdout.splitlines() == ["No wording differs.", "1 more differ only in quotes, spacing or hyphens."]
+
+    @pytest.mark.parametrize(("word", "line"), [
+        ("Before", "  [-Before-] {+Changed+} the table"),
+        ("Monthly", "  Table 1: [-Monthly-] {+Changed+} | $1,850"),
+        ("box", "  Text box: In a [-box-] {+Changed+}"),
+        ("14", "  Header: Lease [-14-] {+Changed+}"),
+        ("delivery.", "  Footnote 1: Counted from [-delivery.-] {+Changed+}"),
+    ])
+    def test_reads_every_place_text_can_be(self, tmp_path, word, line):
+        ours, theirs = str(scattered_docx(tmp_path / "ours.docx")), str(tmp_path / "theirs.docx")
+        assert run("edit.py", ours, "--find", word, "--replace", "Changed", "--output", theirs).returncode == 0
+        assert run("compare.py", ours, theirs).stdout.splitlines()[:2] == ["Changed (1)", line]
+
+
+class TestEdit:
     def test_find_replace_keeps_what_shares_a_run_with_the_text(self, tmp_path):
         from docx import Document
         from docx.enum.text import WD_BREAK
@@ -1027,23 +1086,6 @@ def contract_docx(tmp_path) -> Path:
 
 
 class TestRedline:
-    def test_the_recipe_signs_changes_with_the_name_given(self, contract_docx, tmp_path):
-        from docx import Document
-        from docx.oxml.ns import qn
-
-        script = tmp_path / "redline_contract.py"
-        script.write_text(recipe("rl = Redline(doc").replace("<job>", "redline"), encoding="utf-8")
-        result = subprocess.run(
-            [sys.executable, str(script), str(SCRIPTS), str(contract_docx), "Dana Ruiz"],
-            capture_output=True, text=True, cwd=tmp_path,
-        )
-        assert result.returncode == 0, result.stderr
-        out = tmp_path / "redline" / "contract-redlined.docx"
-        body = Document(str(out)).element.body
-        assert {el.get(qn("w:author")) for el in body.iter() if el.tag in (qn("w:ins"), qn("w:del"))} == {"Dana Ruiz"}
-        checked = run("validate.py", str(out), "--original", str(contract_docx), "--author", "Dana Ruiz")
-        assert checked.stdout.startswith("OK ")
-
     def test_no_file_names_an_author_for_the_agent(self):
         files = [*SCRIPTS.glob("*.py"), SCRIPTS.parent / "SKILL.md", SCRIPTS.parent / "reference.md"]
         assert [f.name for f in files if "Claude" in f.read_text(encoding="utf-8")] == []

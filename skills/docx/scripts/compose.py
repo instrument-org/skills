@@ -53,6 +53,10 @@ TABLE_STYLE = """
     <w:rPr><w:b/><w:color w:val="{accent}"/></w:rPr>
     <w:tcPr><w:tcBorders><w:bottom w:val="single" w:sz="8" w:space="0" w:color="{accent}"/></w:tcBorders></w:tcPr>
   </w:tblStylePr>
+  <w:tblStylePr w:type="lastRow">
+    <w:rPr><w:b/></w:rPr>
+    <w:tcPr><w:tcBorders><w:top w:val="single" w:sz="8" w:space="0" w:color="{accent}"/></w:tcBorders></w:tcPr>
+  </w:tblStylePr>
 </w:style>"""
 
 
@@ -134,12 +138,36 @@ def new_document(*, heading: str, text: str, accent: str, size: float, line: flo
     return doc
 
 
-def add_table(doc, rows, widths, figures=()):
+def _number(text) -> float | None:
+    text = str(text).strip()
+    found = re.fullmatch(r"\(?[^\d.(-]*(-?[\d,]*\.?\d+)[^\d]*\)?", text)
+    if not found:
+        return None
+    value = float(found[1].replace(",", ""))
+    return -value if text.startswith("(") else value
+
+
+def check_total(rows, total) -> None:
+    """Raise when the last row is not the sum of the ones between it and the header, in the columns `total` names."""
+    for column in total:
+        values = [_number(row[column]) for row in rows[1:]]
+        if None in values:
+            raise ValueError(f'"{rows[0][column]}" has a cell that is not a number, so it has no total')
+        *parts, stated = values
+        if abs(sum(parts) - stated) > 0.005 + 1e-9 * abs(stated):
+            raise ValueError(f'the total of "{rows[0][column]}" says {rows[-1][column]}, and its rows add up to {sum(parts):,.10g}')
+
+
+def add_table(doc, rows, widths, figures=(), total=None):
     """Add a table whose first row is a header repeated on every page, to a document `new_document` made.
 
     `widths` is one number of inches per column, `figures` the indexes of the
-    columns of numbers, which align right.
+    columns of numbers, which align right. With `total` the last row is a total:
+    it lists the indexes of the columns that add up, and a sum that is wrong
+    stops the script.
     """
+    if total is not None:
+        check_total(rows, total)
     if "Report Table" not in doc.styles:
         raise ValueError(
             "add_table uses the styles new_document makes, and this document has none: "
@@ -159,6 +187,10 @@ def add_table(doc, rows, widths, figures=()):
             cell.text = str(value)
             cell.paragraphs[0].style = "Table Figure" if index in figures else "Table Text"
     table.rows[0]._tr.get_or_add_trPr().append(OxmlElement("w:tblHeader"))
+    if total is not None:
+        look = table._tbl.tblPr.find(qn("w:tblLook"))
+        look.set(qn("w:lastRow"), "1")
+        look.set(qn("w:val"), "04E0")  # the same flags as one number, which older readers take
     return table
 
 
