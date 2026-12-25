@@ -944,6 +944,119 @@ class TestValidate:
         assert result.returncode == 0
         assert "2 cells (A1, B1) in a font with no name" in result.stdout
 
+    @pytest.fixture
+    def budget(self):
+        """An inputs sheet and a budget that reads it."""
+        workbook = openpyxl.Workbook()
+        inputs = workbook.active
+        inputs.title = "Inputs"
+        for row in [["Shows", 6], ["Fee", 395], ["Hall", 220], ["Allowance", 0.08], ["Grant", 1500]]:
+            inputs.append(row)
+        sheet = workbook.create_sheet("Budget")
+        sheet.append(["Cost", "This year", "Last year", "How"])
+        sheet.append(["Rights", "=Inputs!$B$2*Inputs!$B$1", 1890, "Fee per show x shows"])
+        sheet.append(["Hall", "=Inputs!$B$3*Inputs!$B$1", 1720, "Quoted Dec 8 for 6 days"])
+        sheet.append(["Grant", "=Inputs!$B$5", 1000, "Board minutes 2026"])
+        sheet.append(["Allowance", "=B2*Inputs!$B$4", 0, "On rights"])
+        return workbook
+
+    def warnings(self, workbook, tmp_path, *args):
+        out = tmp_path / "book.xlsx"
+        workbook.save(out)
+        result = run("validate.py", str(out), "--json", *args)
+        assert result.returncode == 0, result.stderr
+        return json.loads(result.stdout)["warnings"]
+
+    def test_says_nothing_about_linked_figures_and_plain_notes(self, budget, tmp_path):
+        assert self.warnings(budget, tmp_path) == []
+
+    def test_warns_about_a_number_typed_in_a_linked_column(self, budget, tmp_path):
+        budget["Budget"]["B4"] = 1500
+
+        [message] = self.warnings(budget, tmp_path)
+
+        assert message.startswith('Sheet "Budget": B4 (1500) typed in a column that reads its numbers from "Inputs"')
+
+    def test_leaves_a_typed_number_that_formulas_name(self, budget, tmp_path):
+        """The tickets sold down the side of a what-if table are inputs of its own."""
+        sheet = budget.create_sheet("What if")
+        for row in [["Tickets", "Left over"], ["=Inputs!B1*100", "=A2*9"], ["=Inputs!B1*110", "=A3*9"], [700, "=A4*9"], ["=Inputs!B1*130", "=A5*9"]]:
+            sheet.append(row)
+
+        assert self.warnings(budget, tmp_path) == []
+
+    def test_warns_about_a_number_typed_over_a_filled_formula(self, tmp_path):
+        workbook = openpyxl.Workbook()
+        sheet = workbook.active
+        sheet.append(["Price", "Count", "Total"])
+        for row in range(2, 7):
+            sheet.append([5, row, f"=A{row}*B{row}"])
+        sheet["C4"] = 21
+
+        [message] = self.warnings(workbook, tmp_path)
+
+        assert "C4 (21) typed where the cells above and below share one formula" in message
+
+    @pytest.mark.parametrize("label", ["6 shows x $395", "$395 a show", "395 x shows", "Rights, 6 at 395"])
+    def test_warns_about_a_label_that_repeats_an_input(self, budget, tmp_path, label):
+        budget["Budget"]["D2"] = label
+
+        [message] = self.warnings(budget, tmp_path)
+
+        assert f'D2 typed as text with the value of an input, e.g. "{label}"' in message
+
+    def test_reads_a_percentage_in_a_label(self, budget, tmp_path):
+        budget["Budget"]["A5"] = "Allowance (8%)"
+
+        [message] = self.warnings(budget, tmp_path)
+
+        assert "A5 typed as text" in message
+
+    @pytest.mark.parametrize("label", ["Quote 395-R, Dec 6", "For the 6 shows", "In 2026", "Up from $1,890"])
+    def test_leaves_other_numbers_in_a_label(self, budget, tmp_path, label):
+        budget["Budget"]["D2"] = label
+
+        assert self.warnings(budget, tmp_path) == []
+
+    def test_warns_about_a_sheet_wider_than_its_page(self, budget, tmp_path):
+        sheet = budget["Budget"]
+        sheet.column_dimensions["D"].width = 80
+
+        [message] = self.warnings(budget, tmp_path)
+        assert 'Sheet "Budget": printing cuts each row at column D' in message
+
+        sheet.sheet_properties.pageSetUpPr.fitToPage = True
+        sheet.page_setup.fitToHeight = 0
+        assert self.warnings(budget, tmp_path) == []
+
+    @pytest.mark.parametrize(("rows", "spills"), [(31, False), (36, True), (55, False)])
+    def test_warns_when_a_few_rows_spill_onto_another_page(self, tmp_path, rows, spills):
+        workbook = openpyxl.Workbook()
+        sheet = workbook.active
+        for row in range(rows):
+            sheet.append([f"Item {row}", "x"])
+        sheet.page_setup.orientation = "landscape"
+        sheet.sheet_properties.pageSetUpPr.fitToPage = True
+        sheet.page_setup.fitToHeight = 0
+
+        messages = self.warnings(workbook, tmp_path)
+
+        assert len(messages) == spills
+        if spills:
+            assert "spill onto page 2 when printed; set fitToPage = True and fitToHeight = 1" in messages[0]
+            sheet.page_setup.fitToHeight = 1
+            assert self.warnings(workbook, tmp_path) == []
+
+    def test_an_edited_upload_is_warned_only_about_the_edit(self, budget, tmp_path):
+        budget["Budget"]["D2"] = "6 shows x $395"
+        upload = tmp_path / "upload.xlsx"
+        budget.save(upload)
+        budget["Budget"]["B4"] = 1500
+
+        [message] = self.warnings(budget, tmp_path, "--original", str(upload))
+
+        assert "B4 (1500)" in message
+
     def test_accepts_the_attributes_current_excel_adds(self, sample_xlsx, tmp_path):
         """Excel marks these as ones an older reader may ignore."""
         out = replace_in_sheet(

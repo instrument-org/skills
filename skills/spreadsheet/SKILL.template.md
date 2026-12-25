@@ -73,7 +73,7 @@ for column in ["C", "D", "E"]:
 # Print on one page across, with the header on every page.
 ws.page_setup.orientation = "landscape"
 ws.sheet_properties.pageSetUpPr.fitToPage = True
-ws.page_setup.fitToHeight = 0  # as many pages as it takes; 1 when only a few rows spill over
+ws.page_setup.fitToHeight = 1 if ws.max_row <= 40 else 0  # 0 is as many pages as it takes
 ws.print_title_rows = "1:1"
 
 summary = wb.create_sheet("Summary")
@@ -94,6 +94,8 @@ assert check.sheetnames == ["Sales", "Summary"]
 assert check["Sales"]["E2"].value == "=C2-D2"
 assert "SalesTable" in check["Sales"].tables
 ```
+
+Rows that still need the person (a choice to make, a figure to find) go first, filled pale orange, with one word such as `CHECK` in a Status column. In a list that has to keep its order, fill them where they are. A remark in a notes column is easy to miss.
 
 ## Analyze with pandas
 
@@ -223,11 +225,13 @@ ws.add_chart(chart, "G2")
 
 `DataLabelList(showVal=True)` labels each point with the series name, category, and legend key too: set its other `show` flags to `False`.
 
-## Financial models
+## Budgets and financial models
 
 Follow these conventions unless the user or the existing workbook does otherwise; an existing file's conventions always win, and its input cells are the only ones to write.
 
-- Put every assumption in its own labeled cell and reference it (`=B5*(1+$B$6)`, never `=B5*1.05`). Write formulas, not results computed in Python, so the model recalculates when an input changes.
+- Put every assumption in its own labeled cell and reference it (`=B5*(1+$B$6)`, never `=B5*1.05`). Write formulas, not results computed in Python, on the inputs sheet too (`=B4*B5`, never `810`), so the model recalculates when an input changes.
+- A label or note that repeats an input ("6 shows x $395") is wrong once the input changes. Name the parts without the numbers ("shows x fee per show"), or build it: `=Inputs!B5&" shows x "&TEXT(Inputs!B11,"$0")`.
+- Work a long formula out in labeled steps, a cell each, so the reader can follow how the main figure comes about.
 - Color text by what the cell is: blue (`0000FF`) for typed inputs, black for formulas, green (`008000`) for links to another sheet. A yellow fill marks key assumptions the reader may change.
 - Currency as `$#,##0;($#,##0);"-"`, with the unit in the header (`Revenue ($mm)`), so negatives show in parentheses and zeros as a dash. Percentages as `0.0%`, stored as fractions (`0.15`, not `15`). Multiples as `0.0"x"`. Years as text or the `0` format, never `#,##0`.
 - Keep each row's formula the same across every period, and guard any denominator that can be zero.
@@ -235,9 +239,9 @@ Follow these conventions unless the user or the existing workbook does otherwise
 
 ## Quality gate
 
-Run `validate.py` on every workbook you deliver. `openpyxl` accepts markup that Excel rejects, so a workbook that reopens cleanly in Python can still open in Excel with a repair prompt. `validate.py` checks the saved XML against the ECMA-376 schema and the sheet views for pane and selection combinations Excel refuses, and `--fix` repairs the sheet views in place. For an edited upload add `--original "<path to budget.xlsx>"`: it lists whatever the new file no longer has.
+Run `validate.py` on every workbook you deliver. `openpyxl` accepts markup that Excel rejects, so a workbook that reopens cleanly in Python can still open in Excel with a repair prompt; `--fix` repairs the sheet views in place. Fix what it warns about too: numbers typed among formulas, labels that repeat an input, and sheets that print cut up. For an edited upload add `--original "<path to budget.xlsx>"`: it lists whatever the new file no longer has, and warns only about what your edit brought in.
 
-Then reopen the workbook and verify sheet names, dimensions, representative values and types, formulas, number formats, styles, table ranges, frozen panes, and any hidden or macro-bearing content. Inspect representative sheets in the app viewer when presentation quality matters. Before delivering a workbook with formulas, run `office recalc <job>/model.xlsx`. It computes every formula in LibreOffice, writes the results into the file as cached values (nothing else in the file changes), and lists each error cell with its formula, exiting 1 when there is one. Fix every listed error and run it again; `--check` reports without writing. A cell it reports as a function LibreOffice does not compute is not an error: Excel computes it when the file opens. Its first use downloads LibreOffice, about 300 MB. If that fails, say plainly that the workbook was not recalculated; never claim formula results were recalculated unless Excel or LibreOffice actually recalculated them.
+Then reopen the workbook and verify sheet names, representative values and types, formulas, number formats, table ranges, and any hidden or macro-bearing content. Before delivering a workbook with formulas, run `office recalc <job>/model.xlsx`. It computes every formula in LibreOffice, writes the results into the file as cached values (nothing else in the file changes), and lists each error cell with its formula, exiting 1 when there is one. Fix every listed error and run it again; `--check` reports without writing. A cell it reports as a function LibreOffice does not compute is not an error: Excel computes it when the file opens. Its first use downloads LibreOffice, about 300 MB. If that fails, say plainly that the workbook was not recalculated; never claim formula results were recalculated unless Excel or LibreOffice actually recalculated them.
 
 `office render <job>/model.xlsx` draws the sheets to a PDF and page images, as a print or PDF export would lay them out, and lists each sheet's used range. A legacy `.xls` converts with `office convert old.xls --to xlsx`, and `--to csv` writes one file per sheet with computed values.
 

@@ -3,8 +3,12 @@
 
 Checks every worksheet part against the ECMA-376 spreadsheet schema and checks
 the sheet views for pane/selection combinations Excel rejects. Excel reports
-either class as unreadable content and offers to repair the file. It also counts
-cells whose font has no name, which leaves the workbook valid.
+either class as unreadable content and offers to repair the file.
+
+It also warns about what leaves the workbook valid: cells whose font has no
+name, a number typed among formulas, a label that spells out an input's value,
+and a sheet that prints cut into strips or spills a few rows onto another page.
+With --original it leaves out the warnings that file gives too.
 
 --openpyxl-loss tells, before any edit, what loading a workbook with openpyxl
 and saving it would lose. --original tells what an edited file no longer has.
@@ -21,6 +25,7 @@ import json
 import shutil
 import sys
 import tempfile
+import warnings
 import zipfile
 from pathlib import Path
 
@@ -130,6 +135,21 @@ def cells_in_styles(root, styles):
     ]
 
 
+def advice_for(path):
+    try:
+        import openpyxl
+        from _advice import advice
+    except ImportError as error:
+        sys.exit(missing(error.name))
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            workbook = openpyxl.load_workbook(path)
+    except Exception as error:
+        return [f"openpyxl cannot open the workbook, so its formulas, labels and printing were not checked: {error}"]
+    return advice(workbook)
+
+
 def worksheet_parts(archive):
     return sorted(n for n in archive.namelist() if n.startswith("xl/worksheets/sheet"))
 
@@ -144,7 +164,7 @@ def validate(path, fix=False):
         sys.exit(f"Schema not found at {SCHEMA}")
 
     schema = etree.XMLSchema(etree.parse(str(SCHEMA)))
-    schema_errors, view_errors, warnings, repairs = [], [], [], 0
+    schema_errors, view_errors, found, repairs = [], [], [], 0
     repaired_parts = {}
 
     with zipfile.ZipFile(path) as archive:
@@ -165,7 +185,7 @@ def validate(path, fix=False):
             cells = cells_in_styles(root, unnamed)
             if cells:
                 shown = ", ".join(cells[:5]) + (", ..." if len(cells) > 5 else "")
-                warnings.append(
+                found.append(
                     f"{part}: {len(cells)} cell{'' if len(cells) == 1 else 's'} ({shown}) in a font"
                     " with no name, which each app draws in a face of its own; give Font() a name and size"
                 )
@@ -183,7 +203,7 @@ def validate(path, fix=False):
         "worksheets": len(parts),
         "schema_errors": schema_errors,
         "sheet_view_errors": view_errors,
-        "warnings": warnings,
+        "warnings": found + advice_for(path),
         "repaired_selections": repairs,
     }
 
@@ -255,6 +275,8 @@ def main():
         from _workbook import lost
 
         gone = result["lost"] = lost(args.original, args.input)
+        known = validate(args.original)["warnings"]
+        result["warnings"] = [message for message in result["warnings"] if message not in known]
 
     if args.json:
         print(json.dumps(result, indent=2))
