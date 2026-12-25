@@ -54,7 +54,8 @@ for row in range(2, ws.max_row + 1):
 
 header_fill = PatternFill("solid", fgColor="1F4E78")
 for cell in ws[1]:
-    cell.font = Font(bold=True, color="FFFFFF")
+    # A Font without a name and size has neither, and each app draws it in a face of its own.
+    cell.font = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
     cell.fill = header_fill
     cell.alignment = Alignment(horizontal="center")
 
@@ -72,7 +73,7 @@ for column in ["C", "D", "E"]:
 # Print on one page across, with the header on every page.
 ws.page_setup.orientation = "landscape"
 ws.sheet_properties.pageSetUpPr.fitToPage = True
-ws.page_setup.fitToHeight = 0
+ws.page_setup.fitToHeight = 0  # as many pages as it takes; 1 when only a few rows spill over
 ws.print_title_rows = "1:1"
 
 summary = wb.create_sheet("Summary")

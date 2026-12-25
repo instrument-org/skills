@@ -65,7 +65,8 @@ def main():
     ws.title = args.sheet
 
     header_fill = PatternFill(start_color="4472C4", end_color="4472C4", fill_type="solid")
-    header_font = Font(bold=True, color="FFFFFF")
+    body_font = ws["A1"].font
+    header_font = Font(name=body_font.name, size=body_font.size, bold=True, color="FFFFFF")
 
     for r_idx, row in enumerate(rows, start=1):
         for c_idx, value in enumerate(row, start=1):

@@ -183,6 +183,15 @@ class TestCreate:
         assert ws.cell(1, 1).value == "Name"
         assert ws.cell(2, 1).value == "Alice"
 
+    def test_header_keeps_the_body_typeface(self, tmp_path):
+        out = tmp_path / "fonts.xlsx"
+        run("create.py", "--output", str(out), "--json", '[["Name"],["Alice"]]')
+        sheet = openpyxl.load_workbook(out).active
+        header, body = sheet["A1"].font, sheet["A2"].font
+        assert header.bold
+        assert header.name
+        assert (header.name, header.size) == (body.name, body.size)
+
     def test_creates_from_csv(self, sample_csv, tmp_path):
         out = tmp_path / "from_csv.xlsx"
         result = run("create.py", "--output", str(out), "--input", str(sample_csv))
@@ -918,6 +927,22 @@ class TestValidate:
         sheet = openpyxl.load_workbook(out).active
         assert sheet.freeze_panes == "B2"
         assert sheet["A2"].value == "Alice"
+
+    def test_counts_filled_cells_in_a_font_with_no_name(self, tmp_path):
+        out = tmp_path / "unnamed.xlsx"
+        workbook = openpyxl.Workbook()
+        sheet = workbook.active
+        for address in ["A1", "B1", "C1"]:
+            sheet[address].font = Font(bold=True)
+        sheet["A1"], sheet["B1"], sheet["A2"] = "Month", "Sales", "January"
+        sheet["B2"] = 5
+        sheet["B2"].font = Font(name="Calibri", size=11, bold=True)
+        workbook.save(out)
+
+        result = run("validate.py", str(out))
+
+        assert result.returncode == 0
+        assert "2 cells (A1, B1) in a font with no name" in result.stdout
 
     def test_accepts_the_attributes_current_excel_adds(self, sample_xlsx, tmp_path):
         """Excel marks these as ones an older reader may ignore."""

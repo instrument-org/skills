@@ -3,7 +3,8 @@
 
 Checks every worksheet part against the ECMA-376 spreadsheet schema and checks
 the sheet views for pane/selection combinations Excel rejects. Excel reports
-either class as unreadable content and offers to repair the file.
+either class as unreadable content and offers to repair the file. It also counts
+cells whose font has no name, which leaves the workbook valid.
 
 --openpyxl-loss tells, before any edit, what loading a workbook with openpyxl
 and saving it would lose. --original tells what an edited file no longer has.
@@ -109,6 +110,26 @@ def drop_ignorable(root):
                 element.getparent().remove(element)
 
 
+def unnamed_font_styles(archive):
+    """The cell styles whose font has no name, as openpyxl's Font(bold=True) writes them."""
+    from lxml import etree
+
+    if "xl/styles.xml" not in archive.namelist():
+        return set()
+    styles = etree.fromstring(archive.read("xl/styles.xml"))
+    fonts = styles.findall(f"{NS}fonts/{NS}font")
+    unnamed = {i for i, font in enumerate(fonts) if font.find(f"{NS}name") is None}
+    formats = styles.findall(f"{NS}cellXfs/{NS}xf")
+    return {str(i) for i, xf in enumerate(formats) if int(xf.get("fontId") or 0) in unnamed}
+
+
+def cells_in_styles(root, styles):
+    """The filled cells that use one of these styles, by address."""
+    return [
+        cell.get("r") for cell in root.iter(f"{NS}c") if cell.get("s", "0") in styles and len(cell)
+    ]
+
+
 def worksheet_parts(archive):
     return sorted(n for n in archive.namelist() if n.startswith("xl/worksheets/sheet"))
 
@@ -123,11 +144,12 @@ def validate(path, fix=False):
         sys.exit(f"Schema not found at {SCHEMA}")
 
     schema = etree.XMLSchema(etree.parse(str(SCHEMA)))
-    schema_errors, view_errors, repairs = [], [], 0
+    schema_errors, view_errors, warnings, repairs = [], [], [], 0
     repaired_parts = {}
 
     with zipfile.ZipFile(path) as archive:
         parts = worksheet_parts(archive)
+        unnamed = unnamed_font_styles(archive)
         for part in parts:
             root = etree.fromstring(archive.read(part))
 
@@ -140,6 +162,13 @@ def validate(path, fix=False):
                     )
 
             view_errors += check_sheet_views(root, part)
+            cells = cells_in_styles(root, unnamed)
+            if cells:
+                shown = ", ".join(cells[:5]) + (", ..." if len(cells) > 5 else "")
+                warnings.append(
+                    f"{part}: {len(cells)} cell{'' if len(cells) == 1 else 's'} ({shown}) in a font"
+                    " with no name, which each app draws in a face of its own; give Font() a name and size"
+                )
             drop_ignorable(root)
             if not schema.validate(root):
                 schema_errors += [f"{part}: {e.message}" for e in schema.error_log]
@@ -154,6 +183,7 @@ def validate(path, fix=False):
         "worksheets": len(parts),
         "schema_errors": schema_errors,
         "sheet_view_errors": view_errors,
+        "warnings": warnings,
         "repaired_selections": repairs,
     }
 
@@ -236,6 +266,7 @@ def main():
         for label, key in [
             ("Sheet view", "sheet_view_errors"),
             ("Schema", "schema_errors"),
+            ("Warning", "warnings"),
         ]:
             for message in result[key]:
                 print(f"  {label}: {message}")
