@@ -117,10 +117,10 @@ positional arguments:
 options:
   -h, --help            show this help message and exit
   --output OUTPUT       Output PNG path (default: <input>-nobg.png)
-  --keep "X,Y X,Y X,Y"  Outline of a part to keep whatever the model says, in
-                        the photo's pixels; repeat for more
-  --drop "X,Y X,Y X,Y"  Outline of a part to leave out whatever the model
-                        says; repeat for more
+  --keep "X,Y X,Y X,Y"  Rough outline of a part to keep whatever the model
+                        says, in the photo's pixels; repeat for more
+  --drop "X,Y X,Y X,Y"  Rough outline of a part to leave out whatever the
+                        model says; repeat for more
   --model {u2net,u2net_human_seg,isnet-general-use,birefnet-general,birefnet-general-lite}
                         u2net: about 2 GB of memory (default). birefnet-
                         general and birefnet-general-lite: best edges for hair

@@ -10,7 +10,8 @@ background = ["numba>=0.60", "rembg[cpu]"]
 # av 19 dropped an argument faster-whisper passes, so it decodes nothing.
 speech = ["av<19", "ctranslate2>=4.9", "faster-whisper>=1.2.1"]
 text = ["sentence-transformers", "torch", "transformers"]
-test = ["pytest"]
+# What remove-background.py cuts along an outline with, which comes with rembg.
+test = ["numba>=0.60", "pymatting", "pytest", "scipy"]
 tts = ["kokoro-onnx>=0.6.1", "soundfile>=0.13"]
 upscale = ["huggingface_hub", "numpy", "onnxruntime"]
 vision = ["torch", "transformers"]

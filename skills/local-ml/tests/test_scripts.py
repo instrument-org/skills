@@ -68,21 +68,30 @@ class TestRemoveBackground:
         assert result.returncode == 0, result.stderr
         assert out.exists()
 
-    def test_puts_back_what_is_outlined_and_drops_what_is(self, sample_image, tmp_path, with_fake_rembg):
+    def test_cuts_a_rough_outline_at_the_edge_in_the_photo(self, tmp_path, with_fake_rembg):
         from PIL import Image
 
+        # A brown box 100 to 300 with a thin handle, on green. The model finds the box's left end.
+        photo = Image.new("RGB", (400, 400), (40, 160, 60))
+        photo.paste((150, 80, 40), (0, 100, 300, 300))
+        photo.paste((150, 80, 40), (300, 195, 380, 205))
+        photo.save(tmp_path / "photo.png")
         out = tmp_path / "cutouts" / "out.png"
         result = run(
-            "remove-background.py", str(sample_image), "--output", str(out),
-            "--keep", "60,60 100,60 100,100 60,100", "--drop", "0,0 20,0 20,20 0,20",
+            "remove-background.py", str(tmp_path / "photo.png"), "--output", str(out),
+            "--keep", "0,92 309,94 306,308 0,305", "--keep", "290,193 382,193 382,207 290,207",
+            "--drop", "0,0 60,0 60,91 0,91",
             env=with_fake_rembg,
         )
         assert result.returncode == 0, result.stderr
         cut = Image.open(out)
-        assert cut.getpixel((80, 80)) == (128, 64, 32, 255)
-        assert cut.getpixel((10, 10))[3] == 0
-        assert cut.getpixel((30, 50)) == (9, 9, 9, 255)
-        assert cut.getpixel((80, 30))[3] == 0
+        alpha = cut.getchannel("A")
+        assert cut.getpixel((200, 200)) == (150, 80, 40, 255)
+        assert alpha.getpixel((296, 150)) > 200
+        assert alpha.getpixel((304, 150)) < 50
+        assert alpha.getpixel((370, 200)) > 200
+        assert alpha.getpixel((20, 40)) == 0
+        assert alpha.getpixel((350, 150)) == 0
         check = Image.open(out.with_name("out-check.jpg"))
         assert check.size == cut.size
         assert "out-check.jpg" in result.stdout

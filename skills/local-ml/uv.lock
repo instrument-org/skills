@@ -3,8 +3,8 @@ revision = 5
 requires-python = ">=3.11, <3.15"
 resolution-markers = [
     "python_full_version >= '3.12' and sys_platform == 'linux'",
-    "python_full_version < '3.12' and sys_platform == 'linux'",
     "python_full_version >= '3.12' and sys_platform != 'linux'",
+    "python_full_version < '3.12' and sys_platform == 'linux'",
     "python_full_version < '3.12' and sys_platform != 'linux'",
     "python_version < '0'",
 ]
@@ -1941,7 +1941,10 @@ speech = [
     { name = "faster-whisper" },
 ]
 test = [
+    { name = "numba" },
+    { name = "pymatting" },
     { name = "pytest" },
+    { name = "scipy" },
 ]
 text = [
     { name = "sentence-transformers" },
@@ -1970,11 +1973,14 @@ requires-dist = [
     { name = "huggingface-hub", marker = "extra == 'upscale'" },
     { name = "kokoro-onnx", marker = "extra == 'tts'", specifier = ">=0.6.1" },
     { name = "numba", marker = "extra == 'background'", specifier = ">=0.60" },
+    { name = "numba", marker = "extra == 'test'", specifier = ">=0.60" },
     { name = "numpy", marker = "extra == 'upscale'" },
     { name = "onnxruntime", marker = "extra == 'upscale'" },
     { name = "pillow" },
+    { name = "pymatting", marker = "extra == 'test'" },
     { name = "pytest", marker = "extra == 'test'" },
     { name = "rembg", extras = ["cpu"], marker = "extra == 'background'" },
+    { name = "scipy", marker = "extra == 'test'" },
     { name = "sentence-transformers", marker = "extra == 'text'" },
     { name = "soundfile", marker = "extra == 'tts'", specifier = ">=0.13" },
     { name = "torch", marker = "extra == 'text'" },

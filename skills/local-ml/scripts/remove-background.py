@@ -4,7 +4,8 @@
 Uses rembg (no GPU required). The model finds what stands out and can leave out
 part of what was asked for: a crate around the pots, a table under the lamp.
 The check picture shows the photo with everything left out in magenta, under a
-grid of pixel positions, to draw the missing part's outline from for --keep.
+grid of pixel positions, to read the missing part's outline off for --keep. The
+outline can be rough: the cut follows the edge in the photo closest to it.
 """
 
 import argparse
@@ -20,6 +21,10 @@ from _setup import missing, prepare_output
 os.environ.setdefault("ORT_DISABLE_TELEMETRY", "1")
 
 GRID_LINES = 13
+# The photo is shrunk to this on its longest side to look for an outline's edges.
+MATTING_SIDE = 1280
+# How far off an outline read from the grid may be, as a share of the longest side.
+OUTLINE_SLACK = 0.03
 
 
 def outline(text):
@@ -36,16 +41,78 @@ def outline(text):
 
 
 def inside(outlines, size):
-    """A mask of what the outlines hold, its edges smoothed."""
+    """A mask of what the outlines hold."""
     from PIL import Image, ImageDraw
 
-    finer = 4
-    mask = Image.new("L", (size[0] * finer, size[1] * finer))
+    mask = Image.new("L", size)
     for points in outlines:
-        ImageDraw.Draw(mask).polygon(
-            [(x * finer, y * finer) for x, y in points], fill=255
-        )
-    return mask.resize(size, Image.Resampling.BOX)
+        ImageDraw.Draw(mask).polygon(points, fill=255)
+    return mask
+
+
+def follow_edges(photo, shape, keep, drop):
+    """Put back what `keep` holds and take out what `drop` does, the cut along each outline following the edge in the photo closest to it."""
+    import contextlib
+    import io
+
+    import numpy as np
+    from PIL import Image
+    from pymatting import estimate_alpha_cf
+    from scipy.ndimage import distance_transform_edt
+
+    small = photo.copy()
+    small.thumbnail((MATTING_SIDE, MATTING_SIDE), Image.Resampling.BOX)
+    scale = small.width / photo.width
+
+    def fitted(outlines):
+        return np.asarray(inside([[(x * scale, y * scale) for x, y in o] for o in outlines], small.size)) > 0
+
+    def depth(mask):
+        # How far in each pixel is, the photo's own border not counted as an edge.
+        return distance_transform_edt(np.pad(mask, 1, mode="edge"))[1:-1, 1:-1]
+
+    def core(outlines, slack):
+        # What each outline holds however far off it is, down to the middle of a thin one.
+        cores = np.zeros((small.height, small.width), bool)
+        for one in outlines:
+            how_deep = depth(fitted([one]))
+            cores |= how_deep > min(slack, how_deep.max() / 2)
+        return cores
+
+    model = np.asarray(shape.resize(small.size, Image.Resampling.BOX)) / 255
+    kept, dropped = fitted(keep), fitted(drop)
+    band = OUTLINE_SLACK * max(small.size)
+    surely_in = core(keep, band) | (depth(model > 0.95) > 4)
+    surely_out = (model < 0.05) & (depth(~kept) > band / 2)
+    if drop:
+        surely_in &= depth(~dropped) > band / 2
+        surely_out |= core(drop, band / 2)
+    known = np.where(surely_out, 0.0, np.where(surely_in, 1.0, 0.5))
+    # It prints a warning for each step size it tries.
+    with contextlib.redirect_stdout(io.StringIO()):
+        found = estimate_alpha_cf(np.asarray(small) / 255, known)
+    near_drop = depth(~dropped) <= band / 2 if drop else np.zeros_like(dropped)
+    found = np.where(near_drop, found, np.maximum(found, model))
+    found = Image.fromarray((found.clip(0, 1) * 255).round().astype(np.uint8))
+    # Away from the outlines the model's mask stands, at the photo's own size.
+    ours = Image.fromarray((((known == 0.5) | kept | dropped) * 255).astype(np.uint8))
+    return Image.composite(
+        found.resize(photo.size, Image.Resampling.BICUBIC),
+        shape,
+        ours.resize(photo.size, Image.Resampling.NEAREST),
+    )
+
+
+def without_fringe(photo, shape):
+    """The photo with the background's color taken out of its half see-through edges."""
+    import numpy as np
+    from PIL import Image
+    from pymatting import estimate_foreground_ml
+
+    subject = estimate_foreground_ml(np.asarray(photo) / 255, np.asarray(shape) / 255)
+    cut = Image.fromarray((subject.clip(0, 1) * 255).round().astype(np.uint8))
+    cut.putalpha(shape)
+    return cut
 
 
 def draw_check(photo, cut, path):
@@ -75,7 +142,7 @@ def main():
         default=[],
         type=outline,
         metavar='"X,Y X,Y X,Y"',
-        help="Outline of a part to keep whatever the model says, in the photo's pixels; repeat for more",
+        help="Rough outline of a part to keep whatever the model says, in the photo's pixels; repeat for more",
     )
     parser.add_argument(
         "--drop",
@@ -83,7 +150,7 @@ def main():
         default=[],
         type=outline,
         metavar='"X,Y X,Y X,Y"',
-        help="Outline of a part to leave out whatever the model says; repeat for more",
+        help="Rough outline of a part to leave out whatever the model says; repeat for more",
     )
     parser.add_argument(
         "--model",
@@ -105,7 +172,7 @@ def main():
 
     try:
         from rembg import remove, new_session
-        from PIL import Image, ImageChops, ImageOps
+        from PIL import Image, ImageOps
     except ImportError:
         sys.exit(missing("Required packages missing", 'pip install "rembg[cpu]" Pillow "numba>=0.60"', "background"))
 
@@ -118,14 +185,8 @@ def main():
     profile = source.info.get("icc_profile")
     photo = ImageOps.exif_transpose(source).convert("RGB")
     cut = remove(photo, session=session, alpha_matting=args.alpha_matting).convert("RGBA")
-    shape = cut.getchannel("A")
-    if args.keep:
-        kept = inside(args.keep, photo.size)
-        shape = ImageChops.lighter(shape, kept)
-        cut = Image.composite(photo.convert("RGBA"), cut, kept)
-    if args.drop:
-        shape = ImageChops.darker(shape, ImageChops.invert(inside(args.drop, photo.size)))
-    cut.putalpha(shape)
+    if args.keep or args.drop:
+        cut = without_fringe(photo, follow_edges(photo, cut.getchannel("A"), args.keep, args.drop))
     cut.save(out, icc_profile=profile)
 
     check = out.with_name(f"{out.stem}-check.jpg")

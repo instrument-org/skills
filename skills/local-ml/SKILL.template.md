@@ -142,7 +142,7 @@ python "<local-ml-skill-path>/scripts/remove-background.py" "<path to photo.jpg>
   --keep "210,560 250,520 980,520 1010,560 930,800 290,800" --drop "1100,0 1280,0 1280,300"
 ```
 
-An outline does better than a bigger model for a missing part, and it costs nothing: the `birefnet` models have the best edges for hair and fur, but need about 9 GB of memory free and stop a computer with 8. For a batch of your own, load one `new_session("u2net")` and give it to every `remove`; name the model, since the one `rembg` picks by itself is not licensed for commercial use. Convert an iPhone's `.heic` photos with the `images` skill first.
+The outline can be rough, a few points within 3% of the photo's size: the cut follows the edge in the photo closest to it. An outline does better than a bigger model for a missing part: the `birefnet` models have the best edges for hair and fur, but need about 9 GB of memory free and stop a computer with 8. For a batch of your own, load one `new_session("u2net")` and give it to every `remove`; name the model, since the one `rembg` picks by itself is not licensed for commercial use. Convert an iPhone's `.heic` photos with the `images` skill first.
 
 ### Enlarge a photo
 
