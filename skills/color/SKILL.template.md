@@ -8,11 +8,11 @@ compatibility: "Outside Instrument: run scripts with `uv run --project <this fol
 
 Measure colors, never judge them by eye: run the script and report what it printed.
 
-| Need                                      | Run                                                          |
-| ----------------------------------------- | ------------------------------------------------------------ |
-| Colors for a chart's series               | `chart-palette.py --count 6`, with the brand colors first    |
-| Whether text or an outline can be read    | `check-contrast.py "<text>" "<behind it>"`                   |
-| Lighter and darker shades of one color    | `generate-palette.py "<color>"`                              |
+| Need                                   | Run                                                       |
+| -------------------------------------- | --------------------------------------------------------- |
+| Colors for a chart's series            | `chart-palette.py --count 6`, with the brand colors first |
+| Whether text or an outline can be read | `check-contrast.py "<text>" "<behind it>"`                |
+| Lighter and darker shades of one color | `generate-palette.py "<color>"`                           |
 
 ## Chart colors
 
