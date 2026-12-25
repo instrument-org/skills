@@ -129,6 +129,8 @@ Path("search/ranked.json").write_text(
 
 ### Cut something out of a photo
 
+Never for a passport, visa or ID photo: the offices refuse one altered by software, its background included. Say the wall behind is the problem and to take it again in front of a plain, light one; cropping to size is fine.
+
 ```bash
 python "<local-ml-skill-path>/scripts/remove-background.py" "<path to photo.jpg>" --output cutout/basket.png
 ```
