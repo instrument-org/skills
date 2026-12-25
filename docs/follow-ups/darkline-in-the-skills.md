@@ -14,7 +14,6 @@ Whether Darkline should move into the app's own screens is the app repository's 
 - **Commands that fail:** transcripts where a `darkline` command errors, and whether the agent recovered with another `darkline` command, fell back to a Python library, or gave up. Many fallbacks to Python on one kind of document means the recipe or Darkline is missing something.
 - **Forms:** fills where a value came back blank or a calculated field was wrong (1.0.0 blanked values that form scripts reset; 1.1.1 fixed it).
 - **Scans on Linux:** `darkline ocr` reads nothing there until Darkline downloads its own models.
-- **Skill size:** `skills/pdf/SKILL.md` sits near the 5,000-token recommended size; anything added should move a recipe into a linked file first.
 
 ## Where to look
 

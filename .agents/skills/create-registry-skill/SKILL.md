@@ -218,6 +218,7 @@ Python skills use `tests/test_scripts.py` and the locked `uv` project. Refer to 
 ### Core Quality
 
 - [ ] Description focuses on user intent, includes trigger scenarios, is under 1024 chars
+- [ ] The skill beats an agent with no skill on its own job (Skill design in `AGENTS.md`)
 - [ ] The skill routes generative work to library recipes and closed work to scripts
 - [ ] Recipes are executable in the installed runtime and use task-relative paths
 - [ ] The skill includes a structural or visual verification loop

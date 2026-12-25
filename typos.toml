@@ -37,13 +37,6 @@ extend-ignore-re = [
 axe = "axe"
 # yt-dlp's format selector for the best audio-only stream.
 ba = "ba"
-# sharp option names, values, and blend modes, which libvips spells in British
-# English: `colours`, `position: "centre"`, `colour-dodge`. Repo-wide rather
-# than scoped to the sharp skill, because typos matches globs against the file
-# name and has no way to confine an allowlist to a directory.
-centre = "centre"
-colour = "colour"
-colours = "colours"
 # reportlab's canvas method.
 drawCentredString = "drawCentredString"
 # A plural acronym, which splits into `PN` and `Gs`.
