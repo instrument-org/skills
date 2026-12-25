@@ -171,8 +171,8 @@ def drawn_bars(shapes) -> bool:
 
 def unmarked_bars(title: str, chart) -> list[str]:
     """The categories a title names when a one-series bar chart gives no bar a color of its own."""
-    series = chart._chartSpace.findall(".//{*}barChart/{*}ser")
-    if len(series) != 1 or series[0].find("{*}dPt") is not None:
+    series = [s for plot in chart.plots if plot._element.tag.endswith("}barChart") for s in plot.series]
+    if len(series) != 1 or series[0]._element.find("{*}dPt") is not None:
         return []
     categories = [str(category) for category in chart.plots[0].categories]
     named = [c for c in categories if c and re.search(rf"\b{re.escape(c)}\b", title, re.IGNORECASE)]
