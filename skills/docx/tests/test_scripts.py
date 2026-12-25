@@ -75,6 +75,73 @@ class TestExtractText:
         assert any(p["text"] == "Test Document" for p in data["paragraphs"])
 
 
+def scattered_docx(path: Path) -> Path:
+    """Text outside plain paragraphs: a table between two of them, a merged cell, a tracked change, a text box, a header, a footer and a footnote."""
+    from docx import Document
+    from docx.opc.constants import RELATIONSHIP_TYPE
+    from docx.opc.packuri import PackURI
+    from docx.opc.part import Part
+    from docx.oxml import parse_xml
+    from docx.oxml.ns import nsdecls
+
+    doc = Document()
+    doc.add_paragraph("Before the table")
+    table = doc.add_table(rows=2, cols=2)
+    table.cell(0, 0).merge(table.cell(0, 1)).text = "Rent"
+    table.cell(1, 0).text, table.cell(1, 1).text = "Monthly", "$1,850"
+    after = doc.add_paragraph("After the table")._p
+    space = nsdecls("w")
+    change = 'w:id="{}" w:author="A" w:date="2027-01-01T00:00:00Z"'
+    for number, (tag, inner) in enumerate((("del", "<w:delText> sixty</w:delText>"), ("ins", '<w:t xml:space="preserve"> thirty</w:t>'))):
+        after.append(parse_xml(f"<w:{tag} {space} {change.format(number)}><w:r>{inner}</w:r></w:{tag}>"))
+    after.append(parse_xml(f'<w:r {space}><w:footnoteReference w:id="2"/></w:r>'))
+    box = "<w:txbxContent><w:p><w:r><w:t>In a box</w:t></w:r></w:p></w:txbxContent>"
+    mc, v = "http://schemas.openxmlformats.org/markup-compatibility/2006", "urn:schemas-microsoft-com:vml"
+    after.append(
+        parse_xml(
+            f'<w:r {space} xmlns:mc="{mc}" xmlns:v="{v}"><mc:AlternateContent><mc:Choice Requires="wps">{box}</mc:Choice>'
+            f"<mc:Fallback><w:pict><v:textbox>{box}</v:textbox></w:pict></mc:Fallback></mc:AlternateContent></w:r>"
+        )
+    )
+    doc.sections[0].header.paragraphs[0].text = "Lease 14"
+    doc.sections[0].footer.paragraphs[0].text = "Initials"
+    footnotes = (
+        f'<w:footnotes {space}><w:footnote w:type="separator" w:id="0"><w:p/></w:footnote>'
+        '<w:footnote w:id="2"><w:p><w:r><w:t>Counted from delivery.</w:t></w:r></w:p></w:footnote></w:footnotes>'
+    )
+    kind = "application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml"
+    doc.part.relate_to(Part(PackURI("/word/footnotes.xml"), kind, footnotes.encode(), doc.part.package), RELATIONSHIP_TYPE.FOOTNOTES)
+    doc.save(str(path))
+    return path
+
+
+class TestTextOutsideParagraphs:
+    def test_prints_all_of_it_with_the_table_in_place(self, tmp_path):
+        result = run("extract-text.py", str(scattered_docx(tmp_path / "lease.docx")))
+        assert result.returncode == 0, result.stderr
+        assert result.stdout.splitlines() == [
+            "Before the table",
+            "Rent",
+            "Monthly\t$1,850",
+            "After the table thirty[^2]",
+            "[Text box] In a box",
+            "[Header] Lease 14",
+            "[Footer] Initials",
+            "[^2]: Counted from delivery.",
+        ]
+        assert "1 added (included above), 1 removed (left out)" in result.stderr
+
+    def test_json_names_each_part(self, tmp_path):
+        data = json.loads(run("extract-text.py", str(scattered_docx(tmp_path / "lease.docx")), "--json").stdout)
+        assert data["tables"] == [[["Rent"], ["Monthly", "$1,850"]]]
+        assert {name: data[name] for name in ("text_boxes", "headers", "footers", "footnotes")} == {
+            "text_boxes": ["In a box"],
+            "headers": ["Lease 14"],
+            "footers": ["Initials"],
+            "footnotes": {"2": "Counted from delivery."},
+        }
+
+
 def numbered_docx(path: Path) -> Path:
     """Lists of every kind Word counts: levels, letters, a shared list, a restarted one, and numbers from a style."""
     from docx import Document
