@@ -69,11 +69,10 @@ Install any of them the same way: `npx skills add instrument-org/skills --skill 
 
 | Skill                                   | What it does                                                                                                                                           |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [sharp-images](skills/sharp-images)     | Resizes, crops, converts, compresses and edits images                                                                                                  |
+| [images](skills/images)                 | Converts, resizes, compresses and edits pictures, iPhone photos included, and reads and makes barcodes and QR codes                                    |
 | [local-ml](skills/local-ml)             | Runs AI models on your computer with no API key: background removal, photo enlarging, object detection, transcription, text-to-speech, text embeddings |
 | [media-download](skills/media-download) | Downloads video, audio, captions and metadata from links with yt-dlp                                                                                   |
 | [color](skills/color)                   | Builds palettes, shade scales, light and dark themes and chart colors, and checks contrast                                                             |
-| [barcodes](skills/barcodes)             | Reads barcodes and QR codes from images and makes printable ones                                                                                       |
 | [zip](skills/zip)                       | Creates, extracts and lists zip archives                                                                                                               |
 
 ### Site guides
@@ -84,7 +83,7 @@ Install any of them the same way: `npx skills add instrument-org/skills --skill 
 
 `npx skills add` copies a skill's files and installs none of its packages; these commands do. `<skill>` is the folder it made, such as `.claude/skills/pdf`. Adding the skill again empties that folder, packages included.
 
-**Python skills** (color, docx, document-to-markdown, local-ml, pdf, powerpoint, spreadsheet) need [uv](https://docs.astral.sh/uv/), which downloads Python and the locked packages the first time. Your own Python runs in the same environment with the same command.
+**Python skills** (color, docx, document-to-markdown, images, local-ml, pdf, powerpoint, spreadsheet) need [uv](https://docs.astral.sh/uv/), which downloads Python and the locked packages the first time. Your own Python runs in the same environment with the same command.
 
 ```bash
 uv run --project <skill> python <skill>/scripts/<script>.py --help
@@ -92,7 +91,7 @@ uv run --project <skill> python <skill>/scripts/<script>.py --help
 
 Each of local-ml's features is an extra, named in its `pyproject.toml`: `uv run --project <skill> --extra upscale python <skill>/scripts/upscale-image.py photo.jpg`. On a Mac they need Apple silicon and macOS 14 or newer.
 
-**TypeScript skills** (barcodes, sharp-images, zip, and spreadsheet for Numbers files) need [Node.js](https://nodejs.org) 22.18 or newer. For spreadsheet, npm 12 also needs `--allow-remote=all`, since SheetJS publishes its package on its own site.
+**TypeScript skills** (zip, and spreadsheet for Numbers files) need [Node.js](https://nodejs.org) 22.18 or newer. For spreadsheet, npm 12 also needs `--allow-remote=all`, since SheetJS publishes its package on its own site.
 
 ```bash
 npm install --omit=dev --prefix <skill>
