@@ -57,11 +57,11 @@ def to_oklab(linear):
     )
 
 
-def describe(rgb, background):
+def describe(rgb, backgrounds):
     linear = [shades.srgb_to_linear(value / 255) for value in rgb]
     return {
         "hex": shades.to_hex(rgb),
-        "contrast": contrast.contrast_ratio(rgb, background),
+        "contrast": min(contrast.contrast_ratio(rgb, b) for b in backgrounds),
         "gray": 100 * contrast.relative_luminance(rgb) ** (1 / 3),
         "seen": {
             vision: to_oklab(
@@ -104,62 +104,79 @@ def problems(series):
     return found
 
 
-def candidates(background):
+def candidates(backgrounds):
     found = {}
     for lightness in LIGHTNESSES:
         for hue in HUES:
             for chroma in CHROMAS:
                 rgb, _ = shades.gamut_map(lightness, chroma, hue)
-                color = describe(rgb, background)
+                color = describe(rgb, backgrounds)
                 if color["contrast"] >= MIN_CONTRAST:
                     found[color["hex"]] = color
     return list(found.values())
 
 
-def extend(series, count, background):
-    """Add the candidate that clears its tightest requirement by the most, until `count`."""
-    pool = candidates(background)
+def tightest(color, place, series):
+    """How far `color`, drawn at `place`, clears its closest requirement against the rest."""
+    return min(
+        (
+            value / minimum
+            for index, other in enumerate(series)
+            if index != place
+            for value, minimum in margins(
+                other, color, abs(index - place) == 1
+            ).values()
+        ),
+        default=color["contrast"],
+    )
+
+
+def extend(series, count, backgrounds):
+    """Add colors until there are `count`, then swap each added one for a better candidate while one exists."""
+    pool = candidates(backgrounds)
+    given = len(series)
     series = list(series)
     while len(series) < count:
-
-        def tightest(color):
-            return min(
-                (
-                    value / minimum
-                    for index, chosen in enumerate(series)
-                    for value, minimum in margins(
-                        chosen, color, index == len(series) - 1
-                    ).values()
-                ),
-                default=color["contrast"],
+        place = len(series)
+        series.append(max(pool, key=lambda color: tightest(color, place, series)))
+    for _ in range(4):
+        for place in range(given, len(series)):
+            series[place] = max(
+                pool, key=lambda color: tightest(color, place, series)
             )
-
-        series.append(max(pool, key=tightest))
     return series
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "colors", nargs="+", help="Series colors in hex, in the order they are drawn"
+        "colors",
+        nargs="*",
+        help="Series colors in hex, in the order they are drawn; none to have all of them picked",
     )
     parser.add_argument(
         "--count", type=int, default=0, help="Add colors until there are this many"
     )
     parser.add_argument(
-        "--background", default="#FFFFFF", help="Chart background (default: #FFFFFF)"
+        "--background",
+        action="append",
+        help="Chart background (default: #FFFFFF); repeat it for colors that work on each",
     )
     parser.add_argument("--json", action="store_true", help="Print JSON output")
     args = parser.parse_args()
 
     try:
-        background = shades.parse_hex(args.background)
+        backgrounds = [
+            shades.parse_hex(color) for color in args.background or ["#FFFFFF"]
+        ]
         series = [
-            describe(shades.parse_hex(color), background) for color in args.colors
+            describe(shades.parse_hex(color), backgrounds) for color in args.colors
         ]
     except ValueError as error:
         parser.error(str(error))
-    series = extend(series, args.count, background)
+    if not series and not args.count:
+        parser.error("give the series colors, or --count to have them picked")
+    series = extend(series, args.count, backgrounds)
     found = problems(series)
 
     if args.json:
@@ -167,10 +184,11 @@ def main() -> None:
         print(json.dumps({"colors": colors, "problems": found}, indent=2))
     else:
         for color in series:
-            print(
-                f"{color['hex']}  gray {color['gray']:.0f}  "
-                f"{color['contrast']:.1f}:1 on {shades.to_hex(background)}"
+            against = "  ".join(
+                f"{contrast.contrast_ratio(shades.parse_hex(color['hex']), b):.1f}:1 on {shades.to_hex(b)}"
+                for b in backgrounds
             )
+            print(f"{color['hex']}  gray {color['gray']:.0f}  {against}")
         print("\n".join(["FAIL", *found]) if found else "PASS")
     sys.exit(1 if found else 0)
 

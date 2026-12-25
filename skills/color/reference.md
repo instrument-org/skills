@@ -7,19 +7,21 @@ Complete command-line usage for the scripts indexed in `SKILL.md`.
 ```text
 usage: chart-palette.py [-h] [--count COUNT] [--background BACKGROUND]
                         [--json]
-                        colors [colors ...]
+                        [colors ...]
 
 Check chart series colors, or add to them, so they stay distinct in grayscale
 and to color-blind readers.
 
 positional arguments:
-  colors                Series colors in hex, in the order they are drawn
+  colors                Series colors in hex, in the order they are drawn;
+                        none to have all of them picked
 
 options:
   -h, --help            show this help message and exit
   --count COUNT         Add colors until there are this many
   --background BACKGROUND
-                        Chart background (default: #FFFFFF)
+                        Chart background (default: #FFFFFF); repeat it for
+                        colors that work on each
   --json                Print JSON output
 ```
 

@@ -1,90 +1,37 @@
 ---
 name: color
-description: "Choose, generate, and check colors. Use for palettes, shade scales, light and dark themes, chart colors, and WCAG contrast checks."
+description: "Load before choosing or checking colors, a few hex codes in a reply included: chart colors picked by eye look alike to color-blind readers. Its scripts pick chart colors and measure them, check WCAG contrast, and build shade scales from a brand color."
 compatibility: "Outside Instrument: run scripts with `uv run --project <this folder> python <script>`, or with any Python 3.9 or newer, since they need no packages."
 ---
 
 # Color
 
-Use the bundled scripts for exact pairwise contrast checks and deterministic OKLCH shade generation. Use design judgment to assign semantic roles and review the colors in their actual context.
+Measure colors, never judge them by eye: run the script and report what it printed.
 
-## Choose an approach
+| Need                                   | Run                                                       |
+| -------------------------------------- | --------------------------------------------------------- |
+| Colors for a chart's series            | `chart-palette.py --count 6`, with the brand colors first |
+| Whether text or an outline can be read | `check-contrast.py "<text>" "<behind it>"`                |
+| Lighter and darker shades of one color | `generate-palette.py "<color>"`                           |
 
-| Need                                      | Approach                                       |
-| ----------------------------------------- | ---------------------------------------------- |
-| Check a known foreground/background pair  | Run `check-contrast.py`                        |
-| Generate a shade scale from a brand color | Run `generate-palette.py`, then check pairs    |
-| Audit an interface or screenshot          | Identify actual rendered pairs, then test each |
-| Choose or check chart series colors       | Run `chart-palette.py`                         |
-| Build theme tokens                        | Start with semantic roles, then choose colors  |
-
-Dominant colors in a screenshot do not reveal which pixels are foreground and background. Trace the rendered CSS or inspect the exact pixels for each text, icon, border, and surface pair. Account for opacity by checking the composited foreground against its real background.
-
-## Recipe: build semantic tokens
-
-Generate candidates from the brand color:
+## Chart colors
 
 ```bash
-python <color-skill-path>/scripts/generate-palette.py "#2563EB" --json > blue-palette.json
+python <color-skill-path>/scripts/chart-palette.py --count 6 --background "#FFFFFF" --background "#16202B"
+python <color-skill-path>/scripts/chart-palette.py "#2563EB" "#D97706" --count 5
 ```
 
-Assign roles from the interface requirements instead of treating shade numbers as semantics:
+Give one `--background` for each the chart is shown on, and one set of colors comes back that works on them all. Colors you name come first and stay as they are; `--count` adds the rest. Every pair is compared as people with each kind of color blindness see it, neighbors in grayscale too, and each color with the backgrounds. It exits 1 naming what fails: reorder or replace those. Past six or seven series color cannot carry the difference, so label the lines directly or group the small ones as "Other".
 
-```css
-:root {
-  --surface: #ffffff;
-  --text: #172554;
-  --border: #bfdbfe;
-  --action: #2563eb;
-  --action-text: #ffffff;
-}
-```
+## Contrast
 
-Check every rendered pair, including hover, active, disabled, selected, focus, and dark-theme states:
+Text needs 4.5:1, large text (24 px, or 19 px bold) 3:1, and an icon, a control's outline or a chart line 3:1; `--target` checks one of these. A see-through text color goes in as `#RRGGBBAA`; what is behind it has to be the solid color that shows. Check hover, disabled and dark-theme pairs on their own. A screenshot's main colors don't say which is text and which is behind it, so read the page's styles or the pixels.
 
-```bash
-python <color-skill-path>/scripts/check-contrast.py "#172554" "#FFFFFF"
-python <color-skill-path>/scripts/check-contrast.py "#FFFFFF" "#2563EB"
-python <color-skill-path>/scripts/check-contrast.py "#93C5FD" "#172554" --target ui
-```
+To fix a pair that fails, take the nearest shade from `generate-palette.py` that passes, and check it. The scale keeps the hue, and the color you gave is its 500; its numbers promise nothing about contrast.
 
-The generated scale preserves the source hue and uses OKLCH lightness steps, but gamut mapping can reduce chroma. The source color remains shade 500. The script rejects colors too close to black or white to support lighter and darker steps around that anchor. Shade labels are candidates, not guarantees about contrast or intended use.
+## Scripts
 
-## Recipe: choose chart series colors
-
-```bash
-python <color-skill-path>/scripts/chart-palette.py "#2563EB" --count 5 --background "#FFFFFF"
-```
-
-Pass the colors you have, in the order the series are drawn; `--count` adds the rest. It compares every pair as people with each kind of color blindness see it, neighbors in grayscale too, and each color with the background, then exits 1 naming what fails. Reorder or replace those, or group small series as "Other": past six, hue cannot carry the difference. Run it again for a dark theme's background.
-
-## Recipe: audit an interface
-
-1. Inventory semantic roles and interactive states in both themes.
-2. Resolve transparency against the final surface.
-3. Check normal text at 4.5:1, qualifying large text at 3:1, and meaningful UI boundaries at 3:1. Check 7:1 only when AAA is an explicit target.
-4. Verify information survives grayscale and is not encoded by color alone.
-5. Inspect the actual interface at ordinary and increased zoom. Contrast math does not detect tiny type, thin strokes, glare, or poor visual hierarchy.
-
-For charts, use position, labels, line styles, markers, or patterns in addition to hue.
-
-## Traps
-
-- Do not infer accessibility from palette swatches. Test actual pairs.
-- HSL lightness is not perceptually uniform. Prefer OKLCH for generated ramps.
-- Disabled content that still communicates information must remain readable.
-- Brand compliance does not override legibility or redundant encoding.
-
-## Verification
-
-- Record the tested foreground, composited background, target, ratio, and pass state.
-- Recheck every state after changing a token because one token may feed several components.
-- Inspect light and dark themes visually at the requested output size.
-- For print or exported documents, inspect the exported artifact, not only the source application.
-
-## Script index
-
-Complete command options are in [`reference.md`](reference.md).
+Complete options are in [`reference.md`](reference.md).
 
 - `chart-palette.py`: Check chart series colors, or add to them, so they stay distinct in grayscale and to color-blind readers.
 - `check-contrast.py`: Check WCAG contrast for a foreground and opaque background color.

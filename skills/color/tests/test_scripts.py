@@ -127,6 +127,23 @@ class TestChartPalette:
         assert "contrast with the background is 1.3:1, needs 3:1" in on_white.stdout
         assert on_black.returncode == 0
 
+    def test_picks_colors_that_work_on_two_backgrounds(self):
+        backgrounds = ("--background", "#FFFFFF", "--background", "#16202B")
+        picked = run("chart-palette.py", "--count", "6", *backgrounds, "--json")
+        colors = json.loads(picked.stdout)["colors"]
+
+        assert len(set(colors)) == 6
+        for background in ("#FFFFFF", "#16202B"):
+            assert run(
+                "chart-palette.py", *colors, "--background", background
+            ).stdout.endswith("PASS\n")
+
+    def test_asks_for_colors_or_a_count(self):
+        result = run("chart-palette.py")
+
+        assert result.returncode == 2
+        assert "give the series colors, or --count" in result.stderr
+
     @pytest.mark.parametrize("background", ["#FFFFFF", "#111827"])
     @pytest.mark.parametrize("color", ["#2563EB", "#C8102E", "#0F766E"])
     def test_adds_colors_that_pass(self, color, background):

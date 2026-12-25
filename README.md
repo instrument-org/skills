@@ -72,7 +72,7 @@ Install any of them the same way: `npx skills add instrument-org/skills --skill 
 | [images](skills/images)                 | Converts, resizes, compresses and edits pictures, iPhone photos included, and reads and makes barcodes and QR codes                                    |
 | [local-ml](skills/local-ml)             | Runs AI models on your computer with no API key: background removal, photo enlarging, object detection, transcription, text-to-speech, text embeddings |
 | [media-download](skills/media-download) | Downloads video, audio, captions and metadata from links with yt-dlp                                                                                   |
-| [color](skills/color)                   | Builds palettes, shade scales, light and dark themes and chart colors, and checks contrast                                                             |
+| [color](skills/color)                   | Picks chart colors that color-blind readers can tell apart, builds shade scales, and checks contrast                                                   |
 
 ### Site guides
 
