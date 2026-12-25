@@ -55,6 +55,7 @@ chart.roundedCorners = False
 chart.legend = None  # with several series: chart.legend.overlay = False
 chart.dataLabels = DataLabelList(showVal=True, showSerName=False, showCatName=False, showLegendKey=False, showPercent=False)  # openpyxl.chart.label
 # on a line chart: series.smooth = False for each series
+# with chart.x_axis = DateAxis(): chart.y_axis.crossAx = chart.x_axis.axId, or it points at an axis that is gone
 ```
 
 ## What good looks like
@@ -65,7 +66,7 @@ chart.dataLabels = DataLabelList(showVal=True, showSerName=False, showCatName=Fa
 - **A change shows at once:** the inputs, the result and the chart they move sit in one view. Above a wide table, put the inputs at the left and the result and chart beside them, so the sheet is no wider than its table: a chart out to the right makes everything print small, and one under the table is off screen.
 - **Inputs look like inputs:** blue text (`0000FF`) for typed numbers in a budget or model, black for formulas, a pale fill on the ones they will want to change, and a note of where each figure came from.
 - **What needs them stands out:** rows with a choice to make or a figure to find go first, filled pale orange, with `CHECK` in a Status column. A remark in a notes column gets missed.
-- **It prints:** one page wide with the header on each page (`ws.sheet_properties.pageSetUpPr.fitToPage = True`, `ws.page_setup.fitToHeight = 0`, `ws.print_title_rows = "1:1"`), landscape when wide. A sheet with a chart takes `fitToHeight = 1`, or the end of a page cuts the chart in two.
+- **It prints:** one page wide with the header on each page (`ws.sheet_properties.pageSetUpPr.fitToPage = True`, `ws.page_setup.fitToHeight = 0`, `ws.print_title_rows = "1:1"`), landscape when wide. Where the end of a page would cut a chart in two, a sheet of two or three pages takes `fitToHeight = 1`, and a longer one keeps `0` with the chart on its first page.
 
 ## Check before you hand it over
 
