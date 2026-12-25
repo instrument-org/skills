@@ -2,6 +2,24 @@
 
 Complete command-line usage for the scripts indexed in `SKILL.md`.
 
+## `compose.py` Start a new deck in the typefaces and colors you choose, and add slides to it; import it.
+
+```text
+usage: compose.py [-h]
+
+Start a new deck in the typefaces and colors you choose, and add slides to it; import it.
+
+  import sys; sys.path.insert(0, sys.argv[1])  # this scripts folder, given on the command line
+  from compose import add_bars, add_closing, add_figures, add_picture, add_points, add_slide, add_table, add_text, new_deck, save_deck
+
+Fonts and colors are set in the theme and named by slot, so a slide keeps its
+look when someone edits it. A deck, a slide and a shape are python-pptx's own:
+use its methods for whatever these functions do not do.
+
+options:
+  -h, --help  show this help message and exit
+```
+
 ## `create.py` Start a deck with its fonts and colors in the theme, empty or with text slides from JSON.
 
 ```text

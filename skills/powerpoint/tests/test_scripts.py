@@ -1,5 +1,6 @@
 """Tests for powerpoint skill Python scripts."""
 
+import importlib
 import json
 import os
 import re
@@ -357,25 +358,29 @@ class TestCreate:
         assert not out.exists()
 
 
-def skill_recipe(count: int) -> str:
-    """The first Python blocks of SKILL.md, which together are one build script."""
-    blocks = re.findall(r"```python\n(.*?)```", (SCRIPTS.parent / "SKILL.md").read_text(encoding="utf-8"), re.S)
-    return "\n".join(blocks[:count]).replace("<job>", "job")
+def skill_recipe() -> str:
+    """The Python block of SKILL.md, a build script."""
+    (block,) = re.findall(r"```python\n(.*?)```", (SCRIPTS.parent / "SKILL.md").read_text(encoding="utf-8"), re.S)
+    return block
 
 
-class TestLibraryRecipe:
-    @pytest.mark.parametrize("look", [LOOK, DARK_LOOK], ids=["light", "dark"])
+COLORS = {
+    "light": {"text": "1B2A41", "background": "FFFFFF", "accents": ["0B6E6E"]},
+    "dark": {"text": "EDEFF2", "background": "14181F", "accents": ["58C4A3"]},
+}
+
+
+class TestCompose:
+    @pytest.mark.parametrize("look", COLORS.values(), ids=COLORS)
     def test_the_skills_own_recipe_builds_a_deck(self, tmp_path, look):
-        from PIL import Image
         from pptx import Presentation
         from pptx.enum.dml import MSO_THEME_COLOR
-        from pptx.enum.shapes import MSO_SHAPE_TYPE
 
-        assert run("create.py", "--output", "job/start.pptx", *look, cwd=tmp_path).returncode == 0
-        (tmp_path / "job" / "build.py").write_text(skill_recipe(4), encoding="utf-8")
-        photo = tmp_path / "a photo.png"
-        Image.new("RGB", (400, 300), "teal").save(photo)
-        built = subprocess.run([sys.executable, "job/build.py", str(photo)], cwd=tmp_path, capture_output=True, text=True)
+        recipe = skill_recipe().replace("<typeface>", "Verdana").replace("<job>", "job")
+        for color in (look["text"], look["background"], *look["accents"]):
+            recipe = recipe.replace("<RRGGBB>", color, 1)
+        (tmp_path / "build.py").write_text(recipe, encoding="utf-8")
+        built = subprocess.run([sys.executable, "build.py", str(SCRIPTS)], cwd=tmp_path, capture_output=True, text=True)
         assert built.returncode == 0, built.stderr
 
         deck = tmp_path / "job" / "deck.pptx"
@@ -384,28 +389,125 @@ class TestLibraryRecipe:
         # The recipe passes the look checks it is held to.
         assert checked.stdout.splitlines() == [f"{deck}: valid"]
         prs = Presentation(deck)
-        first, second, closing = prs.slides
-        assert [slide.shapes.title.text for slide in prs.slides] == [
-            "Revenue grew every quarter and ended on its best", "The pilot store opened in May", "Open a second store in September"
-        ]
-        assert [p.level for p in closing.placeholders[14].text_frame.paragraphs] == [0, 1, 0, 1]
-        # The title says nothing of its own look, so the master's holds.
-        assert first.shapes.title.element.find(".//{*}rPr") is None
-        assert first.has_notes_slide
-        for shape in (*first.shapes, *second.shapes):
+        first, results, sales, costs, points, closing = prs.slides
+        # The titles say nothing of their own look, so the master's holds.
+        assert all(slide.shapes.title.element.find(".//{*}rPr") is None for slide in prs.slides)
+        for shape in (shape for slide in prs.slides for shape in slide.shapes):
             assert shape.left >= 0 and shape.left + shape.width <= prs.slide_width
             assert shape.top >= 0 and shape.top + shape.height <= prs.slide_height
-        chart = next(shape.chart for shape in first.shapes if shape.has_chart)
-        assert chart.chart_title.text_frame.text == "Revenue by quarter"
+        numbered = [any(shape.name.startswith("Slide Number") for shape in slide.shapes) for slide in prs.slides]
+        assert numbered == [False, True, True, True, True, False]
+        assert sales.has_notes_slide
+
+        cards = [shape for shape in results.shapes if shape.name.startswith("Figure: ")]
+        assert [card.fill.fore_color.theme_color for card in cards] == [
+            MSO_THEME_COLOR.TEXT_1, MSO_THEME_COLOR.BACKGROUND_2, MSO_THEME_COLOR.BACKGROUND_2
+        ]
+        chart = next(shape.chart for shape in sales.shapes if shape.has_chart)
+        assert chart.chart_title.text_frame.text == "Sales by quarter"
         assert chart.plots[0].has_data_labels
         series = chart.plots[0].series[0]
         assert series.format.fill.fore_color.theme_color == MSO_THEME_COLOR.ACCENT_6
         assert series.points[3].format.fill.fore_color.theme_color == MSO_THEME_COLOR.ACCENT_1
         mapping = chart._chartSpace.find("{*}clrMapOvr")
         assert dict(mapping.attrib) == dict(prs.slide_master.element.find("{*}clrMap").attrib)
-        picture = next(shape for shape in second.shapes if shape.shape_type == MSO_SHAPE_TYPE.PICTURE)
+        table = next(shape.table for shape in costs.shapes if shape.has_table)
+        assert sum(column.width for column in table.columns) <= prs.slide_width
+        assert [table.cell(2, 0).text_frame.paragraphs[0].runs[0].font.color.theme_color, table.cell(1, 0).text_frame.paragraphs[0].runs[0].font.color.theme_color] == [
+            MSO_THEME_COLOR.ACCENT_1, MSO_THEME_COLOR.TEXT_1
+        ]
+        assert [p.level for p in closing.placeholders[14].text_frame.paragraphs] == [0, 1, 0, 1, 0, 1]
+
+    @pytest.fixture
+    def compose(self, monkeypatch):
+        monkeypatch.syspath_prepend(str(SCRIPTS))
+        return importlib.import_module("compose")
+
+    @pytest.mark.parametrize(("figures", "size"), [
+        ([("4", "stations"), ("12,280", "rides")], 54),
+        ([("$2.59", "at Harlan School"), ("$1.57 to $1.67", "at the others"), ("1,605", "rides")], 26),
+    ], ids=["short", "a range"])
+    def test_figures_share_a_size_the_longest_fits_on_one_line(self, compose, figures, size):
+        deck = compose.new_deck(heading="Verdana", body="Verdana", **COLORS["light"])
+        slide = compose.add_slide(deck, "Title Only", "Harlan School costs the most per ride")
+        compose.add_figures(slide, figures, "Its upkeep is close to the Library's.\nIt had fewer rides.")
+        *cards, meaning = [shape for shape in slide.shapes if shape != slide.shapes.title and not shape.is_placeholder]
+        assert {card.text_frame.paragraphs[0].runs[0].font.size.pt for card in cards} == {size}
+        assert [paragraph.text for paragraph in meaning.text_frame.paragraphs] == ["Its upkeep is close to the Library's.", "It had fewer rides."]
+
+    @pytest.mark.parametrize("count", [2, 4, 6])
+    def test_points_fill_the_slide_between_title_and_number(self, compose, count):
+        deck = compose.new_deck(heading="Arial", body="Arial", **COLORS["light"])
+        slide = compose.add_slide(deck, "Title Only", "What to pack")
+        table = compose.add_points(slide, [("For the shop", "Up to $10")] * count)
+        bottom = 1.75 + sum(row.height for row in table.rows) / 914400
+        assert 4.7 <= bottom <= 6.6
+        lead, detail = table.rows[0].cells
+        assert [cell.text_frame.paragraphs[0].runs[0].font.bold for cell in (lead, detail)] == [True, False]
+        with pytest.raises(ValueError, match="two to six points"):
+            compose.add_points(slide, [("For the shop", "Up to $10")] * 7)
+        with pytest.raises(ValueError, match="'The other three: .* is too long to lead a point"):
+            compose.add_points(slide, [("Harlan School", "$2.59 per ride"), ("The other three: $1.57 to $1.67 per ride", "Depot Plaza, River Park and Library")])
+
+    def test_labels_a_line_only_where_it_runs_clear(self, compose):
+        from pptx.enum.chart import XL_CHART_TYPE
+
+        deck = compose.new_deck(heading="Arial", body="Arial", **COLORS["light"])
+        slide = compose.add_slide(deck, "Chart and Takeaway", "Rides peaked in July")
+        chart = compose.add_bars(slide, "Rides", ["May", "June", "July", "August"], (1640, 2215, 2680, 1975), highlight="July",
+                                 kind=XL_CHART_TYPE.LINE_MARKERS, number_format='#,##0" rides"')
+        labels = chart._chartSpace.findall(".//{*}dLbl")
+        assert [[label.find(f"{{*}}{tag}").get("val") for tag in ("idx", "dLblPos", "showVal")] for label in labels] == [
+            ["0", "b", "1"], ["2", "t", "1"], ["3", "b", "1"]
+        ]
+        assert {label.find("{*}numFmt").get("formatCode") for label in labels} == {'#,##0" rides"'}
+
+    def test_fits_a_picture_undistorted_with_alt_text(self, compose, tmp_path):
+        from PIL import Image
+
+        photo = tmp_path / "a photo.png"
+        Image.new("RGB", (400, 300), "teal").save(photo)
+        deck = compose.new_deck(heading="Arial", body="Arial", **COLORS["light"])
+        slide = compose.add_slide(deck, "Title Only", "The pilot store opened in May")
+        picture = compose.add_picture(slide, photo, "Customers at the counter", 0.67, 1.75, 7.9, 4.95)
         assert abs(picture.width / picture.height - 4 / 3) < 0.01
-        assert picture._element.nvPicPr.cNvPr.get("descr") == "Customers at the pilot store's counter"
+        assert picture._element.nvPicPr.cNvPr.get("descr") == "Customers at the counter"
+
+    def test_takes_off_placeholders_left_empty(self, compose, tmp_path):
+        from pptx import Presentation
+
+        deck = compose.new_deck(heading="Arial", body="Arial", **COLORS["light"])
+        compose.add_slide(deck, "Two Content", "Two points", {1: "One"})
+        compose.save_deck(deck, tmp_path / "new" / "deck.pptx")
+        (slide,) = Presentation(tmp_path / "new" / "deck.pptx").slides
+        assert [holder.text_frame.text for holder in slide.placeholders] == ["Two points", "One", "‹#›"]
+
+    @pytest.mark.parametrize(("rows", "total", "problem"), [
+        ([("", "Loans"), ("March", "1,204"), ("April", "790"), ("Total", "1,994")], {1}, None),
+        ([("", "Loans"), ("March", "1,204"), ("April", "790"), ("Total", "2,994")], {1}, 'the total of "Loans" says 2,994, and its rows add up to 1,994'),
+        ([("", "Net"), ("Sales", "$1.5M"), ("Refunds", "($0.2M)"), ("Total", "$1.3M")], {1}, None),
+        ([("", "Rides", "Per ride"), ("A", "2", "$3"), ("B", "4", "$1"), ("All", "6", "$1.67")], {1}, None),
+        ([("", "Rides"), ("A", "none yet"), ("Total", "0")], {1}, '"Rides" has a cell that is not a number, so it has no total'),
+    ], ids=["adds up", "does not", "negative", "a rate left out", "words"])
+    def test_a_total_that_is_wrong_stops_the_script(self, compose, rows, total, problem):
+        deck = compose.new_deck(heading="Arial", body="Arial", **COLORS["light"])
+        slide = compose.add_slide(deck, "Title Only", "Loans")
+        widths = [1] * len(rows[0])
+        if problem is None:
+            compose.add_table(slide, rows, widths, total=total)
+        else:
+            with pytest.raises(ValueError, match=re.escape(problem)):
+                compose.add_table(slide, rows, widths, total=total)
+
+    def test_says_what_it_cannot_place(self, compose):
+        deck = compose.new_deck(heading="Arial", body="Arial", **COLORS["light"])
+        with pytest.raises(ValueError, match='no layout "Chart"; the deck has Title Slide'):
+            compose.add_slide(deck, "Chart", "Sales")
+        slide = compose.add_slide(deck, "Title Only", "Sales")
+        with pytest.raises(ValueError, match="no figure '9' to highlight"):
+            compose.add_figures(slide, [("1", "one"), ("2", "two")], "One and two", highlight="9")
+        with pytest.raises(ValueError, match="contrast of"):
+            compose.new_deck(heading="Arial", body="Arial", text="BBBBBB", background="FFFFFF", accents=["0B6E6E"])
 
 
 class TestInventory:

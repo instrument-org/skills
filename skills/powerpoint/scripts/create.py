@@ -184,7 +184,7 @@ def add_closing_layout(layout, title_size: int):
         panel,
         placeholder(0, "Decision", (0.67, 0.75, 4.5, 3.9), ((round(title_size * 1.2), "bg1", True, 0),), kind="title"),
         placeholder(13, "Next step", (0.67, 4.85, 4.5, 1.9), ((20, "bg1", False, 6),), anchor="b"),
-        placeholder(14, "Facts", (6.5, 0.75, 6.17, 6.0), ((36, "accent1", True, 26), (22, "tx1", False, 2)), anchor="ctr"),
+        placeholder(14, "Facts", (6.5, 0.75, 6.17, 6.0), ((30, "accent1", True, 26), (22, "tx1", False, 4)), anchor="ctr"),
     ])
 
 
