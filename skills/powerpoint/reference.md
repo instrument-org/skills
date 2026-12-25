@@ -34,7 +34,7 @@ options:
   --title-size PT       Slide title size; body sizes follow it (default: 30)
 ```
 
-## `extract-text.py` Extract text from a PowerPoint presentation (.pptx).
+## `extract-text.py` Extract text from a PowerPoint presentation (.pptx): slides, speaker notes, charts and the data behind them, SmartArt, and the layout and master text slides show.
 
 ```text
 usage: extract-text.py [-h] [--json] input

@@ -80,6 +80,136 @@ def grouped_deck(path: Path) -> Path:
     return path
 
 
+def deck_with_everything(path: Path) -> Path:
+    """Two slides that say Acme in each place a deck can hold text, and once in a layout no slide uses."""
+    from pptx import Presentation
+    from pptx.chart.data import CategoryChartData
+    from pptx.enum.chart import XL_CHART_TYPE
+    from pptx.opc.constants import RELATIONSHIP_TYPE as RT
+    from pptx.opc.package import Part
+    from pptx.opc.packuri import PackURI
+    from pptx.util import Inches
+
+    prs = Presentation()
+    first, second = (prs.slides.add_slide(prs.slide_layouts[i]) for i in (5, 6))
+    first.shapes.title.text = "Acme plan"
+    first.notes_slide.notes_text_frame.text = "Thank Acme first"
+    data = CategoryChartData()
+    data.categories = ["Acme East", "Acme West"]
+    data.add_series("Acme sales", (1, 2))
+    chart = first.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, 0, 0, Inches(4), Inches(3), data).chart
+    chart.has_title = True
+    chart.chart_title.text_frame.text = "Acme by region"
+
+    a = "http://schemas.openxmlformats.org/drawingml/2006/main"
+    for name, kind, reltype in (
+        ("data1", "dgm", RT.DIAGRAM_DATA),
+        ("drawing1", "dsp", "http://schemas.microsoft.com/office/2007/relationships/diagramDrawing"),
+    ):
+        xml = f'<{kind}:x xmlns:{kind}="urn:{kind}" xmlns:a="{a}"><a:p><a:r><a:t>Ac</a:t></a:r><a:r><a:t>me step</a:t></a:r></a:p></{kind}:x>'
+        second.part.relate_to(Part(PackURI(f"/ppt/diagrams/{name}.xml"), "application/xml", prs.part.package, xml.encode()), reltype)
+
+    def footer(shapes_of, text):
+        """A text box in a layout or master, copied from a slide since python-pptx adds none there."""
+        box = second.shapes.add_textbox(0, 0, Inches(4), Inches(1))
+        box.text_frame.text = text
+        shapes_of.shapes._spTree.append(box._element)
+
+    footer(prs.slide_master, "Acme confidential")
+    footer(prs.slide_layouts[6], "Acme 2027")
+    footer(prs.slide_layouts[0], "Acme cover")
+    prs.save(path)
+    return path
+
+
+class TestTextEverywhere:
+    def test_extracts_notes_charts_smartart_and_the_text_layouts_show(self, tmp_path):
+        source = deck_with_everything(tmp_path / "deck.pptx")
+
+        said = run("extract-text.py", str(source)).stdout
+
+        assert said == (
+            "\n--- Slide 1 ---\nAcme plan\n[Chart]\nAcme by region\nAcme sales\nAcme East\nAcme West\n[Notes]\nThank Acme first\n"
+            "\n--- Slide 2 ---\n[SmartArt]\nAcme step\n"
+            "\n--- From the master, on slides 1-2 ---\nAcme confidential\n"
+            "\n--- From the layout, on slide 2 ---\nAcme 2027\n"
+        )
+        [first, second] = json.loads(run("extract-text.py", str(source), "--json").stdout)["slides"]
+        assert first["notes"] == ["Thank Acme first"]
+        assert second["smartArt"] == ["Acme step"]
+
+    def test_replaces_text_everywhere_it_shows(self, tmp_path):
+        import io
+        import zipfile
+
+        source = deck_with_everything(tmp_path / "deck.pptx")
+        out = tmp_path / "out.pptx"
+
+        result = run("replace.py", str(source), str(out), "--find", "Acme", "--replace", "Borealis")
+
+        assert result.returncode == 0, result.stderr
+        assert (
+            "Replaced 12 occurrence(s): 1 in slides, 4 in charts, 3 in chart data, 1 in notes, 1 in SmartArt, "
+            "1 in masters on slides 1-2, 1 in layouts on slide 2" in result.stdout
+        )
+        assert result.stderr == """Left 'Acme' as it was: 1 in the layout "Title Slide", in text no slide shows.\n"""
+        said = run("extract-text.py", str(out)).stdout
+        assert "Acme" not in said and "Borealis step" in said and "Borealis confidential" in said
+        with zipfile.ZipFile(out) as deck:
+            assert b"Borealis" in deck.read("ppt/diagrams/drawing1.xml")
+            [workbook] = [name for name in deck.namelist() if name.endswith(".xlsx")]
+            with zipfile.ZipFile(io.BytesIO(deck.read(workbook))) as book:
+                cells = book.read("xl/sharedStrings.xml").decode()
+        assert "Borealis sales" in cells and "Acme" not in cells
+        assert run("validate.py", str(out), "--original", str(source)).returncode == 0
+
+    def test_says_what_it_left_and_saves_nothing_when_that_is_all(self, tmp_path):
+        from pptx import Presentation
+
+        source = tmp_path / "deck.pptx"
+        prs = Presentation()
+        prs.core_properties.title = "Acme deck"
+        box = prs.slides.add_slide(prs.slide_layouts[6]).shapes.add_textbox(0, 0, 100, 100)
+        box._element.nvSpPr.cNvPr.set("descr", "The Acme logo")
+        prs.save(source)
+        out = tmp_path / "out.pptx"
+
+        result = run("replace.py", str(source), str(out), "--find", "Acme", "--replace", "Borealis")
+
+        assert result.returncode == 1
+        assert "1 in alt text" in result.stderr and "1 in the file's properties" in result.stderr
+        assert not out.exists()
+
+    def test_renames_a_table_heading_with_its_cell_and_names_data_it_cannot_read(self, tmp_path):
+        import io
+        import zipfile
+
+        from pptx import Presentation
+
+        source = deck_with_everything(tmp_path / "deck.pptx")
+        prs = Presentation(source)
+        chart = next(shape for shape in prs.slides[0].shapes if shape.has_chart).chart.part
+        book = chart.chart_workbook.xlsx_part
+        main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+        table = io.BytesIO(book.blob)
+        with zipfile.ZipFile(table, "a") as packed:
+            packed.writestr("xl/tables/table1.xml", f'<table xmlns="{main}"><tableColumns><tableColumn id="1" name="Acme sales"/></tableColumns></table>')
+        book._blob = table.getvalue()
+        prs.save(source)
+        out = tmp_path / "out.pptx"
+
+        assert run("replace.py", str(source), str(out), "--find", "Acme", "--replace", "Borealis").returncode == 0
+
+        prs = Presentation(out)
+        book = next(shape for shape in prs.slides[0].shapes if shape.has_chart).chart.part.chart_workbook.xlsx_part
+        with zipfile.ZipFile(io.BytesIO(book.blob)) as packed:
+            assert b'name="Borealis sales"' in packed.read("xl/tables/table1.xml")
+        book._blob = b"an older kind of workbook"
+        prs.save(source)
+        for script, args in (("extract-text.py", []), ("replace.py", [str(out), "--find", "Borealis", "--replace", "Acme"])):
+            assert "the data behind a chart on slide 1, which is not an .xlsx workbook" in run(script, str(source), *args).stderr
+
+
 class TestCreate:
     def test_creates_from_json_string(self, tmp_path):
         pytest.importorskip("pptx")

@@ -185,7 +185,7 @@ shapes["Subtitle 2"].text_frame.paragraphs[0].runs[0].text = "Updated subtitle"
 prs.save("<job>/updated.pptx")
 ```
 
-Assigning `shape.text` or `text_frame.text` collapses the paragraphs to one unstyled run, erasing run-level formatting; assign `run.text` instead. `replace.py` finds text split across runs and gives it the first run's formatting. Inventory keys are shape positions in that exact deck, not durable across revisions. Give each list item its own paragraph and let bullets come from the layout; a literal `•` in the text shows two bullets.
+Assigning `shape.text` or `text_frame.text` collapses the paragraphs to one unstyled run, erasing run-level formatting; assign `run.text` instead. `replace.py` finds text split across runs and gives it the first run's formatting. It changes the notes, charts and the data behind them, SmartArt, and the layout text slides show as well, and says on stderr where it left a match, such as alt text or the file's properties: read that. Inventory keys are shape positions in that exact deck, not durable across revisions. Give each list item its own paragraph and let bullets come from the layout; a literal `•` in the text shows two bullets.
 
 ## Design a deck
 

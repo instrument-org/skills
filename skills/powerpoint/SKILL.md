@@ -185,7 +185,7 @@ shapes["Subtitle 2"].text_frame.paragraphs[0].runs[0].text = "Updated subtitle"
 prs.save("<job>/updated.pptx")
 ```
 
-Assigning `shape.text` or `text_frame.text` collapses the paragraphs to one unstyled run, erasing run-level formatting; assign `run.text` instead. `replace.py` finds text split across runs and gives it the first run's formatting. Inventory keys are shape positions in that exact deck, not durable across revisions. Give each list item its own paragraph and let bullets come from the layout; a literal `•` in the text shows two bullets.
+Assigning `shape.text` or `text_frame.text` collapses the paragraphs to one unstyled run, erasing run-level formatting; assign `run.text` instead. `replace.py` finds text split across runs and gives it the first run's formatting. It changes the notes, charts and the data behind them, SmartArt, and the layout text slides show as well, and says on stderr where it left a match, such as alt text or the file's properties: read that. Inventory keys are shape positions in that exact deck, not durable across revisions. Give each list item its own paragraph and let bullets come from the layout; a literal `•` in the text shows two bullets.
 
 ## Design a deck
 
@@ -218,7 +218,7 @@ Read the grid, and run `thumbnail.py --cols 1 --width 1200` on the same PDF for 
 Full options are in [`reference.md`](reference.md).
 
 - `create.py`: Start a deck with its fonts and colors in the theme, empty or with text slides from JSON.
-- `extract-text.py`: Extract text from a PowerPoint presentation (.pptx).
+- `extract-text.py`: Extract text from a PowerPoint presentation (.pptx): slides, speaker notes, charts and the data behind them, SmartArt, and the layout and master text slides show.
 - `inventory.py`: Inventory all text shapes in a .pptx file.
 - `preview.py`: Write an HTML page that draws every slide of a deck, for the agent's browser to open, print and look at.
 - `replace.py`: Replace text in a .pptx presentation using an inventory JSON.
