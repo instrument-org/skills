@@ -7,7 +7,10 @@ dependencies = ["markitdown[docx,outlook,pdf,pptx,xls,xlsx]"]
 
 [tool.uv]
 # cryptography 49 and onnxruntime 1.24 ship no Intel Mac build, and the app installs without a compiler.
-constraint-dependencies = ["cryptography<49", "onnxruntime<1.24"]
+constraint-dependencies = [
+  "cryptography<49; sys_platform == 'darwin' and platform_machine == 'x86_64'",
+  "onnxruntime<1.24",
+]
 
 [project.optional-dependencies]
 test = ["openpyxl", "pytest", "python-docx", "python-pptx", "reportlab"]
