@@ -79,6 +79,8 @@ Add an image with `doc.add_picture(path, width=Inches(6))`, which keeps its prop
 
 ## Edit an existing document
 
+A report made over for a new month, year or client is a new file beside the last one, even when they say "update". The last one stays as it was, under its own name.
+
 Load the original file and make the smallest structural change possible. A script takes the paths of what it reads as arguments, as in `python <job>/edit.py "<path to report.docx>"`: written inside a Python file, a path from the shell does not open on Windows.
 
 ```python

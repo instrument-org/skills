@@ -146,6 +146,8 @@ A Parquet file is one typed table with no sheets, formulas, formatting, or chart
 
 ## Edit a workbook the user sent
 
+A budget made over for a new month, year or client is a new file beside the last one, even when they say "update". The last one stays as it was, under its own name.
+
 `edit.py` rewrites only the cells you name. Write dates as `2026-03-01`. `--add-row '["2026-03-01", "East", 130000]'` gives the new row the formats and formulas of the one above:
 
 ```bash

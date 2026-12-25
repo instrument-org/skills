@@ -172,6 +172,8 @@ Do the structural pass first and fill content after, on the output: a duplicate 
 
 ## Edit an existing template
 
+A deck made over for a new month, year or client is a new file beside the last one, even when they say "update". The last one stays as it was, under its own name.
+
 Inspect the deck and target shapes by name. Run as `python <job>/edit.py "<path to deck.pptx>"`:
 
 ```python
