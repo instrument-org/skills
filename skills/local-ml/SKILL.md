@@ -127,26 +127,20 @@ Path("search/ranked.json").write_text(
 )
 ```
 
-### Reuse one background-removal session
+### Cut something out of a photo
 
-Creating a session loads the model. Reuse it for every image in the batch. Convert an iPhone's `.heic` photos to JPEG with the `ffmpeg` skill first, and tell the user about any file the batch skipped. Run it as `python cutouts/remove.py "<path to the folder of photos>"`.
-
-```python
-import sys
-from pathlib import Path
-
-from rembg import new_session, remove
-
-session = new_session("u2net")
-
-for source in Path(sys.argv[1]).iterdir():
-    if source.suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp"}:
-        continue
-    result = remove(source.read_bytes(), session=session)
-    Path("cutouts", f"{source.stem}.png").write_bytes(result)
+```bash
+python "<local-ml-skill-path>/scripts/remove-background.py" "<path to photo.jpg>" --output cutout/basket.png
 ```
 
-`u2net` is fast and fine for high-contrast subjects. For hair, fur, or edges that fringe into a gray or colored halo, switch to `new_session("birefnet-general")` (about 1 GB on first use) or pass `alpha_matting=True` to `remove`. Do not segment an image that is already cleanly isolated; flatten or composite it onto the target color instead (see Traps).
+Look at the `-check.jpg` it writes beside the cut-out: what was left out is magenta, under a grid of the photo's pixels. The model keeps what stands out, not what the person named: a basket of fruit is the basket too, and it may keep only the fruit. Name each part of what they asked for, put back any that is magenta by its outline, read off the grid, and run it again until all of them are in; `--drop` takes out what they did not name:
+
+```bash
+python "<local-ml-skill-path>/scripts/remove-background.py" "<path to photo.jpg>" --output cutout/basket.png \
+  --keep "210,560 250,520 980,520 1010,560 930,800 290,800" --drop "1100,0 1280,0 1280,300"
+```
+
+An outline does better than a bigger model for a missing part, and it costs nothing: the `birefnet` models have the best edges for hair and fur, but need about 9 GB of memory free and stop a computer with 8. For a batch of your own, load one `new_session("u2net")` and give it to every `remove`; name the model, since the one `rembg` picks by itself is not licensed for commercial use. Convert an iPhone's `.heic` photos with the `images` skill first.
 
 ### Enlarge a photo
 
@@ -162,7 +156,7 @@ It cannot recover what was never captured. Small lettering comes out crisp and w
 
 ## Traps
 
-- Do not remove a background that is already clean. Inspect the source first (`Image.open(path).mode` for an alpha channel; view it for a solid backdrop). Product and catalog images are often already isolated on white or already transparent, and re-segmenting them only adds edge fringing and color halos. When the goal is a solid background, flatten or composite the existing image onto that color (the `sharp-images` skill) instead of running removal.
+- Do not remove a background that is already clean. Inspect the source first (`Image.open(path).mode` for an alpha channel; view it for a solid backdrop). Product and catalog images are often already isolated on white or already transparent, and re-segmenting them only adds edge fringing and color halos. When the goal is a solid background, flatten or composite the existing image onto that color (the `images` skill) instead of running removal.
 - Load each model once. Repeated script invocations repeat initialization and may repeat expensive setup.
 - Model output is probabilistic. Preserve scores and review low-confidence or high-impact results.
 - The default NER model recognizes people, organizations, locations, and miscellaneous entities. It does not provide a date category.
@@ -187,7 +181,7 @@ Use these for closed, single-input operations. Full options are in [`reference.m
 - `detect-objects.py`: Detect objects in an image and return bounding boxes with labels.
 - `embed-text.py`: Generate sentence embeddings for semantic search or similarity.
 - `extract-entities.py`: Extract named entities such as people, organizations, and locations from text.
-- `remove-background.py`: Remove the background from an image, outputting a PNG with transparency.
+- `remove-background.py`: Cut the subject out of a photo, as a PNG with nothing behind it, and draw a picture to check it by.
 - `speech-to-text.py`: Transcribe audio to text using Whisper.
 - `text-to-speech.py`: Read text aloud into an audio file using Kokoro.
 - `upscale-image.py`: Enlarge a small, blurry or heavily compressed photo to 2 or 4 times its size.

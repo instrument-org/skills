@@ -54,7 +54,11 @@ class TestRemoveBackground:
         (tmp_path / "rembg.py").write_text(
             "import os\n"
             "def new_session(name): assert os.path.isdir(os.environ['OUTPUT_FOLDER'])\n"
-            "def remove(data, **_): return b'cut out'\n"
+            "def remove(photo, **_):\n"
+            "    photo = photo.convert('RGBA')\n"
+            "    photo.putalpha(0)\n"
+            "    photo.paste((9, 9, 9, 255), (0, 0, 50, 100))\n"
+            "    return photo\n"
         )
         return {**os.environ, "OUTPUT_FOLDER": str(tmp_path / "cutouts"), "PYTHONPATH": str(tmp_path)}
 
@@ -62,7 +66,41 @@ class TestRemoveBackground:
         out = tmp_path / "cutouts" / "out.png"
         result = run("remove-background.py", str(sample_image), "--output", str(out), env=with_fake_rembg)
         assert result.returncode == 0, result.stderr
-        assert out.read_bytes() == b"cut out"
+        assert out.exists()
+
+    def test_puts_back_what_is_outlined_and_drops_what_is(self, sample_image, tmp_path, with_fake_rembg):
+        from PIL import Image
+
+        out = tmp_path / "cutouts" / "out.png"
+        result = run(
+            "remove-background.py", str(sample_image), "--output", str(out),
+            "--keep", "60,60 100,60 100,100 60,100", "--drop", "0,0 20,0 20,20 0,20",
+            env=with_fake_rembg,
+        )
+        assert result.returncode == 0, result.stderr
+        cut = Image.open(out)
+        assert cut.getpixel((80, 80)) == (128, 64, 32, 255)
+        assert cut.getpixel((10, 10))[3] == 0
+        assert cut.getpixel((30, 50)) == (9, 9, 9, 255)
+        assert cut.getpixel((80, 30))[3] == 0
+        check = Image.open(out.with_name("out-check.jpg"))
+        assert check.size == cut.size
+        assert "out-check.jpg" in result.stdout
+
+    def test_keeps_the_color_profile_of_the_photo(self, tmp_path, with_fake_rembg):
+        from PIL import Image, ImageCms
+
+        profile = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+        Image.new("RGB", (100, 100)).save(tmp_path / "photo.jpg", icc_profile=profile)
+        out = tmp_path / "cutouts" / "out.png"
+        result = run("remove-background.py", str(tmp_path / "photo.jpg"), "--output", str(out), env=with_fake_rembg)
+        assert result.returncode == 0, result.stderr
+        assert Image.open(out).info["icc_profile"] == profile
+
+    def test_names_an_outline_it_cannot_read(self, sample_image):
+        result = run("remove-background.py", str(sample_image), "--keep", "10,10 20,20")
+        assert result.returncode == 2
+        assert "not three or more points" in result.stderr
 
     def test_never_replaces_the_original(self, tmp_path, with_fake_rembg):
         photo = tmp_path / "photo.png"

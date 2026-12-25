@@ -100,10 +100,11 @@ options:
   --json
 ```
 
-## `remove-background.py` Remove the background from an image, outputting a PNG with transparency.
+## `remove-background.py` Cut the subject out of a photo, as a PNG with nothing behind it, and draw a picture to check it by.
 
 ```text
-usage: remove-background.py [-h] [--output OUTPUT]
+usage: remove-background.py [-h] [--output OUTPUT] [--keep "X,Y X,Y X,Y"]
+                            [--drop "X,Y X,Y X,Y"]
                             [--model {u2net,u2net_human_seg,isnet-general-use,birefnet-general,birefnet-general-lite}]
                             [--alpha-matting]
                             input
@@ -116,11 +117,16 @@ positional arguments:
 options:
   -h, --help            show this help message and exit
   --output OUTPUT       Output PNG path (default: <input>-nobg.png)
+  --keep "X,Y X,Y X,Y"  Outline of a part to keep whatever the model says, in
+                        the photo's pixels; repeat for more
+  --drop "X,Y X,Y X,Y"  Outline of a part to leave out whatever the model
+                        says; repeat for more
   --model {u2net,u2net_human_seg,isnet-general-use,birefnet-general,birefnet-general-lite}
-                        u2net: fast, high-contrast subjects (default).
-                        birefnet-general: best edges for hair/fur, ~1 GB
-                        download. birefnet-general-lite: lighter BiRefNet.
-                        u2net_human_seg: people. isnet-general-use: general.
+                        u2net: about 2 GB of memory (default). birefnet-
+                        general and birefnet-general-lite: best edges for hair
+                        and fur, but need about 9 GB of memory free, so only
+                        on a computer with 16 GB or more. u2net_human_seg:
+                        people. isnet-general-use: about 4 GB.
   --alpha-matting       Refine edges to reduce halos/fringing (slower; helps
                         u2net/isnet).
 ```
