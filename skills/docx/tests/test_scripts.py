@@ -947,6 +947,48 @@ class TestRedline:
 
 
 class TestValidate:
+    @staticmethod
+    def table_document(path, columns_too):
+        from docx import Document
+        from docx.shared import Inches
+
+        doc = Document()
+        table = doc.add_table(rows=2, cols=3)
+        table.autofit = False
+        widths = [Inches(4), Inches(1), Inches(1)]
+        for row in table.rows:
+            for cell, width in zip(row.cells, widths):
+                cell.width = width
+        if columns_too:
+            for column, width in zip(table.columns, widths):
+                column.width = width
+        table.cell(0, 0).merge(table.cell(0, 1)).text = "Cost"
+        doc.save(str(path))
+        return doc
+
+    def test_rejects_cells_wider_than_their_columns(self, tmp_path):
+        out = tmp_path / "table.docx"
+        self.table_document(out, columns_too=False)
+
+        result = run("validate.py", str(out))
+
+        assert result.returncode == 1
+        assert "the table starting 'Cost' has cells 5.00, 1.00 in wide in columns 4.00, 2.00 in wide" in result.stdout
+
+    def test_accepts_cells_that_match_their_columns(self, tmp_path):
+        out = tmp_path / "table.docx"
+        self.table_document(out, columns_too=True)
+
+        assert run("validate.py", str(out)).returncode == 0
+
+    def test_leaves_table_widths_the_original_had(self, tmp_path):
+        original, edited = tmp_path / "original.docx", tmp_path / "edited.docx"
+        doc = self.table_document(original, columns_too=False)
+        doc.tables[0].cell(0, 0).text = "Price"
+        doc.save(str(edited))
+
+        assert run("validate.py", str(edited), "--original", str(original)).returncode == 0
+
     def test_passes_a_new_redlined_and_commented_document(self, contract_docx, tmp_path):
         from docx import Document
 

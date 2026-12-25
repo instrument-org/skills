@@ -10,7 +10,7 @@ Use `python-docx` and `docxtpl` directly for composed documents and custom edits
 
 ## Dependencies
 
-The app installs the locked `python-docx`, `docxtpl`, and Pillow dependencies when this skill is loaded; `render-pages.py` renders with `darkline`. Run Python with `python`; do not repeat installation. Pages are laid out for review in the task's browser (`agent-browser`) by the same renderer Instrument shows Word files with.
+`python-docx`, `docxtpl` and Pillow are already installed for `python`. Pages are laid out for review in the task's browser (`agent-browser`) by the same renderer Instrument shows Word files with.
 
 ## Choose an approach
 
@@ -30,7 +30,7 @@ Decide the look before writing code, from what the document is for, who reads it
 
 - **Typeface:** serif for a letter, proposal or anything read at length; sans for a memo, report or form that is scanned. Georgia's figures sit at uneven heights, so give a document of number tables another face.
 - **Accent:** one color for the title, headings and table header. Text stays black.
-- **Density:** to fit a page, 10 pt at 1.1 lines with 0.8 to 1 in margins; to be read through, 11 pt at 1.3 with 1.2 in or more.
+- **Density:** to fit a page, 10 pt at 1.1 lines with 0.8 to 1 in margins; to be read through, 11 pt at 1.3 with 1.2 in or more. A one-page memo holds a table of about eight rows and three or four two-line points: merge rows that are zero for most choices, and cut words before you shrink type.
 
 `compose.py` puts those choices on Word's styles, so headings, lists and tables match and the person can restyle them. The rest is `python-docx`. Run it as `python <job>/build.py "<docx-skill-path>/scripts"`:
 
@@ -191,7 +191,7 @@ Keep each control tag in one Word run as required by `docxtpl`; Word can split v
 - `python-docx` reads only `.docx`. `office convert file.doc --to docx` converts a legacy file first, and `office convert report.docx --to pdf` makes a PDF. Their first use downloads LibreOffice, about 300 MB.
 - `mkdir -p <job> && darkline export "<path to file.pdf>" --to docx -o <job>/file.docx` turns a PDF into a Word file to edit (`--ocr auto` for a scan, which comes out empty without it). Text, lists and tables come across; fonts, colors and alignment do not, some headings arrive as bold text or numbered items, and short lines or a page footer can run into the text. Check it against the PDF, and rebuild it with `python-docx` when it has to look like the original.
 - A `\n` in run text becomes a line break inside the paragraph, not a new paragraph. Add a paragraph per paragraph, and use the `List Bullet` or `List Number` style for lists, never a typed `•`. Every `List Number` paragraph shares one count, so a second numbered list carries on from the first: use `add_numbered(doc, text)` from `compose.py` for each item, which starts again at 1 after anything but a numbered item.
-- Word ignores a table column's width unless every cell in the column has it: set `table.autofit = False` and `cell.width` on each cell, and keep the columns' sum within the margins.
+- A table's column widths are stored twice: Word goes by the cells, LibreOffice by the columns. `add_table` sets both; on a table made any other way set `table.autofit = False`, `column.width` on each column and `cell.width` on each cell, and keep the sum within the margins. The label column gets the most room, so no label wraps while a column of figures stands half empty.
 - Cell shading written as XML uses `<w:shd w:val="clear" w:fill="D9E2F3"/>`; `w:val="solid"` paints the cell in the pattern color, black by default.
 - A table of contents and the navigation pane list only built-in heading styles (`add_heading`) or styles with an outline level.
 - Named styles and table styles must exist in the document or its template. Built-in styles such as `Normal`, `Heading 1`, and `Table Grid` are portable.

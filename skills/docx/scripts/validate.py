@@ -7,8 +7,9 @@ Checks every Word part against the ECMA-376 WordprocessingML schema (after
 dropping Microsoft extension markup that the schema does not cover, as Word
 itself does), [Content_Types].xml and the .rels parts against the OPC schemas,
 <w:t> inside <w:del> and <w:delText> outside it, revisions without an id or
-author, comment markers that name no comment, and relationship ids a part uses
-but does not define. With --original, errors the original already had are not
+author, comment markers that name no comment, relationship ids a part uses but
+does not define, and tables whose cells and columns store different widths,
+which Word and LibreOffice draw differently. With --original, errors the original already had are not
 reported. With --author (needs --original), text that differs from the
 original without a <w:ins>/<w:del> recording it fails the check.
 
@@ -62,6 +63,10 @@ TRACKED_PARTS = re.compile(r"word/(document|header\d*|footer\d*|footnotes|endnot
 # Known schema/Word disagreements that Word opens: the first two are Word's
 # own output, the zoom one is python-docx's default template.
 IGNORED = ("hyphenationZone", "purl.org/dc/terms", "}zoom': The attribute '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}percent' is required")
+
+# How far apart, in twips, a table's cells and columns may be, for rounding and
+# cell spacing.
+WIDTH_SLACK = 288
 
 _schemas = {}
 
@@ -132,6 +137,44 @@ def markup_errors(part, root):
         text = t.text or ""
         if text != text.strip() and t.get(f"{{{XML_NS}}}space") != "preserve":
             out.append((t.sourceline, f"<w:t> with leading or trailing spaces lacks xml:space=\"preserve\", so Word drops the spaces: {text!r}"))
+    return out
+
+
+def width(element):
+    """A width in twips, or None for one stored as a share of the table or left to the app."""
+    if element is None or element.get(f"{{{W}}}type", "dxa") != "dxa":
+        return None
+    value = element.get(f"{{{W}}}w") or ""
+    return int(value) if value.isdigit() and value != "0" else None
+
+
+def table_width_errors(root):
+    """{widths: message} for tables whose cells ask for other widths than the column grid holds."""
+    w = lambda t: f"{{{W}}}{t}"  # noqa: E731
+    count = lambda el: int(el.get(w("val")) or 0) if el is not None else 0  # noqa: E731
+    inches = lambda widths: ", ".join(f"{twips / 1440:.2f}" for twips in widths)  # noqa: E731
+    out = {}
+    for table in root.iter(w("tbl")):
+        grid = [width(column) for column in table.iterfind(f"{w('tblGrid')}/{w('gridCol')}")]
+        if None in grid:
+            continue
+        for row in table.iterfind(w("tr")):
+            at = count(row.find(f"{w('trPr')}/{w('gridBefore')}"))
+            cells, columns = [], []
+            for cell in row.iterfind(w("tc")):
+                span = count(cell.find(f"{w('tcPr')}/{w('gridSpan')}")) or 1
+                asked = width(cell.find(f"{w('tcPr')}/{w('tcW')}"))
+                if asked is not None and at + span <= len(grid):
+                    cells.append(asked)
+                    columns.append(sum(grid[at : at + span]))
+                at += span
+            if any(abs(a - b) > WIDTH_SLACK for a, b in zip(cells, columns)):
+                text = " ".join(t.text or "" for t in table.iter(w("t")))
+                out[inches(cells), inches(columns)] = (
+                    f"the table starting {text[:30]!r} has cells {inches(cells)} in wide in columns {inches(columns)} in wide: "
+                    "Word goes by the cells, LibreOffice by the columns; set column.width to match cell.width"
+                )
+                break
     return out
 
 
@@ -235,6 +278,8 @@ def validate(path, original=None, author=None):
         problems += [f"{part}: schema: {e}" for e in sorted(errors)]
         existing = {m for _, m in markup_errors(part, original_roots[part])} if part in original_roots else set()
         problems += [f"{part}:{line}: {m}" for line, m in markup_errors(part, root) if m not in existing]
+        existing = table_width_errors(original_roots[part]) if part in original_roots else {}
+        problems += [f"{part}: {m}" for widths, m in table_width_errors(root).items() if widths not in existing]
     problems += package_errors(files, roots)
     if author is not None:
         problems += untracked_edits(original_roots, roots)
