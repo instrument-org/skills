@@ -1081,6 +1081,32 @@ class TestValidate:
             sheet.page_setup.fitToHeight = 1
             assert self.warnings(workbook, tmp_path) == []
 
+    @pytest.mark.parametrize("excel_anchor", [False, True], ids=["openpyxl's anchor", "Excel's anchor"])
+    @pytest.mark.parametrize(("anchor_row", "cut"), [(15, False), (30, True), (45, False)])
+    def test_warns_when_a_page_ends_inside_a_chart(self, tmp_path, anchor_row, cut, excel_anchor):
+        from openpyxl.chart import BarChart, Reference
+        from openpyxl.drawing.spreadsheet_drawing import AnchorMarker, TwoCellAnchor
+
+        workbook = openpyxl.Workbook()
+        sheet = workbook.active
+        for row in range(12):
+            sheet.append([f"Month {row}", row * 100])
+        chart = BarChart()
+        chart.add_data(Reference(sheet, min_col=2, min_row=1, max_row=12))
+        chart.anchor = f"A{anchor_row}"
+        if excel_anchor:
+            chart.anchor = TwoCellAnchor(_from=AnchorMarker(col=0, row=anchor_row - 1), to=AnchorMarker(col=8, row=anchor_row + 14))
+        sheet.add_chart(chart)
+        sheet.page_setup.orientation = "landscape"
+        sheet.sheet_properties.pageSetUpPr.fitToPage = True
+        sheet.page_setup.fitToHeight = 0
+
+        messages = [message for message in self.warnings(workbook, tmp_path) if "chart" in message]
+
+        assert len(messages) == cut
+        if cut:
+            assert "the end of page 1 cuts a chart in two when printed" in messages[0]
+
     def test_an_edited_upload_is_warned_only_about_the_edit(self, budget, tmp_path):
         budget["Budget"]["D2"] = "6 shows x $395"
         upload = tmp_path / "upload.xlsx"

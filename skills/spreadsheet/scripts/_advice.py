@@ -37,6 +37,7 @@ POINTS_PER_CHARACTER = 5.55
 MIN_FIT_SCALE = 0.5
 # A last page filled less than this holds a few rows that spilled over.
 SPILLED = 0.2
+EMU_PER_POINT = 12700
 # Apps draw the same rows a few percent apart, so a sheet has to pass the end of
 # the page by this much before it counts as spilling over.
 PAGE_SLACK = 1.05
@@ -240,8 +241,37 @@ def row_height(sheet, row, widths, merged):
     return tallest
 
 
+def spanned(start, offset, length, size_of):
+    """The last row or column a drawing reaches from `start`, `size_of` giving each one's points."""
+    left, at = offset + length, start
+    while left > (size := size_of(at)) and at < start + 1000:
+        left -= size
+        at += 1
+    return at
+
+
+def chart_frames(sheet):
+    """Each chart's first and last row and last column, as the sheet places it."""
+    frames = []
+    for chart in sheet._charts:
+        start, end, size = (getattr(chart.anchor, name, None) for name in ("_from", "to", "ext"))
+        if start is None:
+            continue
+        top, left = start.row + 1, start.col + 1
+        if end is not None:
+            frames.append((top, end.row + 1, end.col + 1))
+            continue
+        widths = column_widths(sheet, left, left + 60)
+        frames.append((
+            top,
+            spanned(top, start.rowOff / EMU_PER_POINT, size.height / EMU_PER_POINT, lambda row: row_height(sheet, row, {}, set())),
+            spanned(left, start.colOff / EMU_PER_POINT, size.width / EMU_PER_POINT, lambda column: widths.get(column, DEFAULT_COLUMN)),
+        ))
+    return frames
+
+
 def print_layout(sheet):
-    """Columns that print on separate pages from their rows, and a last page that holds a few rows."""
+    """Columns that print on separate pages from their rows, a chart cut by the end of a page, and a last page that holds a few rows."""
     if sheet.sheet_state != "visible" or not sheet._cells:
         return []
     setup, margins = sheet.page_setup, sheet.page_margins
@@ -259,6 +289,9 @@ def print_layout(sheet):
         return []
     first, top = 1, 1
     bottom, last = (max(axis) for axis in zip(*filled))
+    cells_last, charts = last, [] if sheet.print_area else chart_frames(sheet)
+    for _, chart_bottom, chart_last in charts:
+        bottom, last = max(bottom, chart_bottom), max(last, chart_last)
     if sheet.print_area:
         try:
             first, top, last, bottom = map(int, range_boundaries(sheet.print_area.rsplit("!", 1)[-1]))
@@ -270,7 +303,8 @@ def print_layout(sheet):
     where = f'Sheet "{sheet.title}"'
     scale = min(1.0, across / width) if fit and width else (setup.scale or 100) / 100
     if not fit and width * scale > across * 1.02 and not sheet.col_breaks.brk:
-        if (max(paper) - 72 * (margins.left + margins.right)) / width < MIN_FIT_SCALE:
+        cells = sum(width for column, width in widths.items() if column <= cells_last)
+        if (max(paper) - 72 * (margins.left + margins.right)) / cells < MIN_FIT_SCALE:
             return []
         cut, room = first, across / scale
         while room >= widths[cut]:
@@ -292,6 +326,11 @@ def print_layout(sheet):
     for row in range(top, bottom + 1):
         height = row_height(sheet, row, widths, merged)
         if used + height > room and rows:
+            if any(chart_top < row <= chart_bottom for chart_top, chart_bottom, _ in charts):
+                return [
+                    f"{where}: the end of page {pages} cuts a chart in two when printed; "
+                    "set fitToPage = True and fitToHeight = 1, or put the chart beside its figures"
+                ]
             pages, used, rows = pages + 1, titles, 0
             if pages > MAX_PAGES:
                 return []

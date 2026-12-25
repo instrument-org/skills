@@ -48,6 +48,9 @@ colours = "colours"
 drawCentredString = "drawCentredString"
 # A plural acronym, which splits into `PN` and `Gs`.
 PNGs = "PNGs"
+# The chart setting that puts a series' name on its labels, in OOXML and
+# openpyxl; `Ser` would otherwise become `Set`.
+showSerName = "showSerName"
 # A town on Flores, Indonesia, named in prose by an explorer example because
 # the largest earthquake of that month was next to it.
 Ende = "Ende"
