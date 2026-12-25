@@ -184,7 +184,7 @@ ws.freeze_panes = "A2"
 
 ## Data and formula traps
 
-- Treat untrusted strings beginning with `=`, `+`, `-`, or `@` as potential spreadsheet formulas when exporting CSV data to a workbook. Store them as explicit text unless formulas are intended.
+- `openpyxl` writes a string that begins with `=` as a formula; one that begins with `+`, `-` or `@` stays text. When putting CSV data in a workbook, set `cell.data_type = "s"` after the value to keep one that begins with `=` as text, unless a formula is intended.
 - When sending Python through a shell heredoc, quote its delimiter as `<<'PY'` so shell expansion cannot alter currency formats or formulas.
 - Preserve real dates and numbers as typed values; do not pre-format them as display strings.
 - Name a table with a word that is not also a cell address: `Q1`, `FY24` and `T1` read as cells, and Excel offers to repair the workbook. `SalesQ1` or `Budget` is fine.
@@ -239,7 +239,7 @@ Follow these conventions unless the user or the existing workbook does otherwise
 
 ## Quality gate
 
-Run `validate.py` on every workbook you deliver. `openpyxl` accepts markup that Excel rejects, so a workbook that reopens cleanly in Python can still open in Excel with a repair prompt; `--fix` repairs the sheet views in place. Fix what it warns about too: numbers typed among formulas, labels that repeat an input, and sheets that print cut up. For an edited upload add `--original "<path to budget.xlsx>"`: it lists whatever the new file no longer has, and warns only about what your edit brought in.
+Run `validate.py` on every workbook you deliver. `openpyxl` accepts markup that Excel rejects, so a workbook that reopens cleanly in Python can still open in Excel with a repair prompt; `--fix` repairs the sheet views in place. Fix what it warns about too: formulas with no saved result, numbers typed among formulas, labels that repeat an input, and sheets that print cut up. For an edited upload add `--original "<path to budget.xlsx>"`: it lists whatever the new file no longer has, and warns only about what your edit brought in.
 
 Then reopen the workbook and verify sheet names, representative values and types, formulas, number formats, table ranges, and any hidden or macro-bearing content. Before delivering a workbook with formulas, run `office recalc <job>/model.xlsx`. It computes every formula in LibreOffice, writes the results into the file as cached values (nothing else in the file changes), and lists each error cell with its formula, exiting 1 when there is one. Fix every listed error and run it again; `--check` reports without writing. A cell it reports as a function LibreOffice does not compute is not an error: Excel computes it when the file opens. Its first use downloads LibreOffice, about 300 MB. If that fails, say plainly that the workbook was not recalculated; never claim formula results were recalculated unless Excel or LibreOffice actually recalculated them.
 

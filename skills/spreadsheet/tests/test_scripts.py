@@ -928,6 +928,39 @@ class TestValidate:
         assert sheet.freeze_panes == "B2"
         assert sheet["A2"].value == "Alice"
 
+    @pytest.mark.parametrize(
+        ("environment", "says"),
+        [
+            ({"INSTRUMENT_WORK": "/work"}, "run `office recalc` on the workbook"),
+            ({}, "soffice --headless --convert-to xlsx --outdir"),
+        ],
+    )
+    def test_counts_formulas_with_no_saved_result(self, tmp_path, environment, says):
+        out = tmp_path / "budget.xlsx"
+        workbook = openpyxl.Workbook()
+        workbook.active.append([2, 3, "=A1+B1", "=A1*B1"])
+        workbook.save(out)
+
+        env = {k: v for k, v in os.environ.items() if k != "INSTRUMENT_WORK"} | environment
+        script = [sys.executable, str(SCRIPTS / "validate.py")]
+        result = subprocess.run([*script, str(out)], capture_output=True, text=True, env=env)
+
+        assert result.returncode == 0
+        where = "xl/worksheets/sheet1.xml C1, xl/worksheets/sheet1.xml D1"
+        assert f"Warning: 2 formulas ({where}) with no saved result, which a preview shows as empty; " in result.stdout
+        assert says in result.stdout
+
+        saved = tmp_path / "saved.xlsx"
+        with zipfile.ZipFile(out) as source, zipfile.ZipFile(saved, "w") as target:
+            for name in source.namelist():
+                data = source.read(name)
+                if name == "xl/worksheets/sheet1.xml":
+                    # A result of 5, and one that is a formula's empty text.
+                    data = data.replace(b"<f>A1+B1</f><v></v>", b"<f>A1+B1</f><v>5</v>")
+                    data = data.replace(b'<c r="D1">', b'<c r="D1" t="str">')
+                target.writestr(name, data)
+        assert "no saved result" not in run("validate.py", str(saved)).stdout
+
     def test_counts_filled_cells_in_a_font_with_no_name(self, tmp_path):
         out = tmp_path / "unnamed.xlsx"
         workbook = openpyxl.Workbook()
@@ -961,11 +994,12 @@ class TestValidate:
         return workbook
 
     def warnings(self, workbook, tmp_path, *args):
+        """What validate.py warns about, but for the missing results: openpyxl saves none for any formula here."""
         out = tmp_path / "book.xlsx"
         workbook.save(out)
         result = run("validate.py", str(out), "--json", *args)
         assert result.returncode == 0, result.stderr
-        return json.loads(result.stdout)["warnings"]
+        return [message for message in json.loads(result.stdout)["warnings"] if "no saved result" not in message]
 
     def test_says_nothing_about_linked_figures_and_plain_notes(self, budget, tmp_path):
         assert self.warnings(budget, tmp_path) == []

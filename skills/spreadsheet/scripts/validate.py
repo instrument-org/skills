@@ -5,8 +5,8 @@ Checks every worksheet part against the ECMA-376 spreadsheet schema and checks
 the sheet views for pane/selection combinations Excel rejects. Excel reports
 either class as unreadable content and offers to repair the file.
 
-It also warns about what leaves the workbook valid: cells whose font has no
-name, a number typed among formulas, a label that spells out an input's value,
+It also warns about what leaves the workbook valid: formulas with no saved
+result, cells whose font has no name, a number typed among formulas, a label that spells out an input's value,
 and a sheet that prints cut into strips or spills a few rows onto another page.
 With --original it leaves out the warnings that file gives too.
 
@@ -30,7 +30,7 @@ import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _setup import missing
+from _setup import missing, recalculation
 
 SCHEMA = Path(__file__).resolve().parent.parent / "schemas" / "sml.xsd"
 NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
@@ -135,6 +135,15 @@ def cells_in_styles(root, styles):
     ]
 
 
+def formulas_without_results(root):
+    """The formula cells that hold no result, by address, as openpyxl writes every one. A formula that gives no text is saved as an empty string."""
+    return [
+        cell.get("r")
+        for cell in root.iter(f"{NS}c")
+        if cell.find(f"{NS}f") is not None and cell.get("t") != "str" and not cell.findtext(f"{NS}v")
+    ]
+
+
 def advice_for(path):
     try:
         import openpyxl
@@ -165,6 +174,7 @@ def validate(path, fix=False):
 
     schema = etree.XMLSchema(etree.parse(str(SCHEMA)))
     schema_errors, view_errors, found, repairs = [], [], [], 0
+    uncalculated = []
     repaired_parts = {}
 
     with zipfile.ZipFile(path) as archive:
@@ -182,6 +192,7 @@ def validate(path, fix=False):
                     )
 
             view_errors += check_sheet_views(root, part)
+            uncalculated += [f"{part} {address}" for address in formulas_without_results(root)]
             cells = cells_in_styles(root, unnamed)
             if cells:
                 shown = ", ".join(cells[:5]) + (", ..." if len(cells) > 5 else "")
@@ -192,6 +203,14 @@ def validate(path, fix=False):
             drop_ignorable(root)
             if not schema.validate(root):
                 schema_errors += [f"{part}: {e.message}" for e in schema.error_log]
+
+    if uncalculated:
+        count = len(uncalculated)
+        shown = ", ".join(uncalculated[:3]) + (", ..." if count > 3 else "")
+        found.insert(0, (
+            f"{count} formula{'' if count == 1 else 's'} ({shown}) with no saved result, which a preview"
+            f" shows as empty; {recalculation()}"
+        ))
 
     if repaired_parts:
         rewrite(path, repaired_parts)
