@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Start a deck with its fonts and colors in the theme, empty or with text slides from JSON.
 
-The slides are 13.333 x 7.5 in, and the built-in layouts are fitted to them. Slides then inherit the look: titles take the heading font, other text the body font, and colors are named by theme slot (TEXT_1 text, BACKGROUND_1 background, TEXT_2 muted, BACKGROUND_2 surface, ACCENT_1 to ACCENT_6). Without --input or --content the deck has no slides, and the frames of its layouts are printed.
+The slides are 13.333 x 7.5 in, and the built-in layouts are fitted to them. Slides then inherit the look: titles take the heading font, other text the body font, and colors are named by theme slot (TEXT_1 text, BACKGROUND_1 background, TEXT_2 muted, BACKGROUND_2 surface, ACCENT_1 to ACCENT_5, and ACCENT_6 a gray for the bars a chart is not about). Without --input or --content the deck has no slides, and the frames of its layouts are printed.
 
 JSON format: an array of slide objects:
   [
@@ -26,6 +26,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _color import READABLE, READABLE_LARGE, contrast, luminance, mix
 from _setup import missing
 
 SLIDE_WIDTH = 12192000  # 13.333 in
@@ -34,24 +35,21 @@ SMALLEST_BODY = 1400  # 14 pt, in hundredths of a point
 FOOTERS = {"dt", "ftr", "sldNum"}
 
 
-def mix(color: str, into: str, share: float) -> str:
-    """`share` of color, the rest of into."""
-    parts = [(int(color[i:i + 2], 16), int(into[i:i + 2], 16)) for i in (0, 2, 4)]
-    return "".join(f"{round(a * share + b * (1 - share)):02X}" for a, b in parts)
-
-
-def brightness(color: str) -> float:
-    red, green, blue = (int(color[i:i + 2], 16) for i in (0, 2, 4))
-    return 0.299 * red + 0.587 * green + 0.114 * blue
-
-
-def six_accents(accents: list[str], background: str) -> list[str]:
-    """The accents given, then lighter mixes of them, so no chart series falls back to a stock color."""
-    rounds = -(-6 // len(accents))
+def six_accents(accents: list[str], text: str, background: str) -> list[str]:
+    """The accents given, then lighter mixes of them, so no chart series falls back to a stock color. The sixth is the gray of the bars a chart is not about."""
+    rounds = -(-5 // len(accents))
     return [
         mix(accents[i % len(accents)], background, 1 - 0.7 * (i // len(accents)) / max(rounds - 1, 1))
-        for i in range(6)
-    ]
+        for i in range(5)
+    ] + [mix(text, background, 0.35)]
+
+
+def muted_text(text: str, background: str) -> str:
+    """The faintest mix of the text color, from two thirds up, that small text can still be read in."""
+    return next(
+        (color for share in range(66, 100, 2) if contrast(color := mix(text, background, share / 100), background) >= 5.5),
+        text,
+    )
 
 
 def fit_layouts(prs, title_size: int):
@@ -83,8 +81,16 @@ def fit_layouts(prs, title_size: int):
         size = int(run.get("sz", 0))
         if size > SMALLEST_BODY:
             run.set("sz", str(max(SMALLEST_BODY, round(size * scale / 100) * 100)))
+    for layout in layouts[3:5]:  # Two Content and Comparison set smaller type of their own; the master's fills their columns
+        for run in layout.element.iterfind(".//{*}lstStyle//{*}defRPr"):
+            run.attrib.pop("sz", None)
+    for spacing in body_style.iter("{*}spcBef"):
+        spacing[0].tag = spacing[0].tag.replace("spcPct", "spcPts")
+        spacing[0].set("val", "1000")
     title_style[0].set("algn", "l")
-    title_style[0].find("{*}defRPr").set("sz", str(title_size * 100))
+    title_run = title_style[0].find("{*}defRPr")
+    title_run.set("sz", str(title_size * 100))
+    title_run.set("b", "1")
     title = next(shape for shape in master.placeholders if shape.element.find(".//{*}ph").get("type") == "title")
     title.top, title.height = Inches(0.5), Inches(1.15)
     title.element.find(".//{*}bodyPr").set("anchor", "t")
@@ -96,13 +102,15 @@ def fit_layouts(prs, title_size: int):
         holder = shape.element.find(".//{*}ph")
         if holder.get("type") in FOOTERS:
             holder.set("idx", str(int(holder.get("idx")) + 100))
-    for layout, edge in ((layouts[0], "b"), (layouts[2], "t")):  # Title Slide, Section Header
+    for layout in (layouts[0], layouts[2]):  # Title Slide, Section Header
         shape = next(s for s in layout.placeholders if s.placeholder_format.idx == 0)
-        shape.element.find(".//{*}bodyPr").set("anchor", edge)
-        shape.left = title.left
-        shape.width = title.width
+        shape.element.find(".//{*}bodyPr").set("anchor", "b")
         text = next(s for s in layout.placeholders if s.placeholder_format.idx == 1)
-        text.left, text.width = title.left, title.width
+        for part, top, height in ((shape, 1.7, 2.6), (text, 4.55, 1.6)):
+            part.left, part.top, part.width, part.height = title.left, Inches(top), title.width, Inches(height)
+        text.element.find(".//{*}bodyPr").set("anchor", "t")
+        for run in text.element.iterfind(".//{*}lstStyle//{*}defRPr"):
+            run.set("sz", "2200")
         paragraph = shape.element.find(".//{*}lvl1pPr")
         if paragraph is None:
             from lxml import etree
@@ -114,7 +122,70 @@ def fit_layouts(prs, title_size: int):
         run = paragraph.find("{*}defRPr")
         run.attrib.pop("cap", None)
         run.attrib.pop("b", None)
-        run.set("sz", str(round(title_size * 1.4) * 100))
+        run.set("sz", str(round(title_size * 1.5) * 100))
+    add_chart_layout(layouts[9])
+    add_closing_layout(layouts[10], title_size)
+
+
+def placeholder(idx: int, name: str, frame: tuple, levels: tuple = (), kind: str = "body", anchor: str = "t"):
+    """A layout placeholder at (left, top, width, height) in inches; each level is (points, theme color, bold, points of space before)."""
+    from pptx.oxml import parse_xml
+    from pptx.oxml.ns import nsdecls
+
+    left, top, width, height = (round(value * EMU_PER_INCH) for value in frame)
+    styles = "".join(
+        f'<a:lvl{level}pPr marL="0" indent="0" algn="l"><a:spcBef><a:spcPts val="{before * 100}"/></a:spcBef><a:buNone/>'
+        f'<a:defRPr sz="{size * 100}" b="{int(bold)}"><a:solidFill><a:schemeClr val="{color}"/></a:solidFill></a:defRPr></a:lvl{level}pPr>'
+        for level, (size, color, bold, before) in enumerate(levels, start=1)
+    )
+    holder = '<p:ph type="title"/>' if kind == "title" else f'<p:ph type="{kind}" sz="quarter" idx="{idx}"/>'
+    return parse_xml(
+        f'<p:sp {nsdecls("p", "a")}><p:nvSpPr><p:cNvPr id="{idx + 2}" name="{name}"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr>'
+        f'<p:nvPr>{holder}</p:nvPr></p:nvSpPr><p:spPr><a:xfrm><a:off x="{left}" y="{top}"/><a:ext cx="{width}" cy="{height}"/></a:xfrm></p:spPr>'
+        f'<p:txBody><a:bodyPr lIns="0" rIns="0" anchor="{anchor}"><a:normAutofit/></a:bodyPr><a:lstStyle>{styles}</a:lstStyle>'
+        f"<a:p><a:r><a:rPr/><a:t>{name}</a:t></a:r></a:p></p:txBody></p:sp>"
+    )
+
+
+def rebuild(layout, name: str, kept: set, shapes: list):
+    """Turn a stock layout into another: `kept` are the placeholder types that stay."""
+    layout.name = name
+    layout.element.attrib.pop("type", None)
+    layout.element.set("userDrawn", "1")
+    tree = layout.shapes._spTree
+    for shape in list(layout.placeholders):
+        if shape.element.find(".//{*}ph").get("type") not in kept:
+            tree.remove(shape.element)
+    for shape in shapes:
+        tree.append(shape)
+
+
+def add_chart_layout(layout):
+    rebuild(layout, "Chart and Takeaway", {"title", *FOOTERS}, [
+        placeholder(13, "Chart", (0.67, 1.75, 7.4, 4.6), kind="chart"),
+        placeholder(14, "Key figure", (8.6, 1.85, 4.07, 1.15), ((54, "accent1", True, 0),), anchor="b"),
+        placeholder(15, "Takeaway", (8.6, 3.05, 4.07, 3.3), ((22, "tx1", False, 12),)),
+        placeholder(16, "Source or note", (0.67, 6.45, 12.0, 0.5), ((14, "tx2", False, 0),), anchor="b"),
+    ])
+
+
+def add_closing_layout(layout, title_size: int):
+    """The decision on a panel in the text color, and a column of facts beside it."""
+    from pptx.oxml import parse_xml
+    from pptx.oxml.ns import nsdecls
+
+    panel = parse_xml(
+        f'<p:sp {nsdecls("p", "a")}><p:nvSpPr><p:cNvPr id="20" name="Panel"/><p:cNvSpPr/><p:nvPr userDrawn="1"/></p:nvSpPr>'
+        f'<p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="{round(5.75 * EMU_PER_INCH)}" cy="{round(7.5 * EMU_PER_INCH)}"/></a:xfrm>'
+        '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:solidFill><a:schemeClr val="tx1"/></a:solidFill><a:ln><a:noFill/></a:ln></p:spPr>'
+        "<p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr/></a:p></p:txBody></p:sp>"
+    )
+    rebuild(layout, "Closing", set(), [
+        panel,
+        placeholder(0, "Decision", (0.67, 0.75, 4.5, 3.9), ((round(title_size * 1.2), "bg1", True, 0),), kind="title"),
+        placeholder(13, "Next step", (0.67, 4.85, 4.5, 1.9), ((20, "bg1", False, 6),), anchor="b"),
+        placeholder(14, "Facts", (6.5, 0.75, 6.17, 6.0), ((36, "accent1", True, 26), (22, "tx1", False, 2)), anchor="ctr"),
+    ])
 
 
 def set_theme(prs, fonts: list[str], text: str, background: str, muted: str, surface: str, accents: list[str]):
@@ -126,10 +197,10 @@ def set_theme(prs, fonts: list[str], text: str, background: str, muted: str, sur
     a = theme.nsmap["a"]
 
     # The dark pair stays dark in a dark deck, and the master maps it to the background, as PowerPoint's own dark styles do.
-    dark = brightness(background) < brightness(text)
+    dark = luminance(background) < luminance(text)
     pairs = [(background, surface), (text, muted)] if dark else [(text, muted), (background, surface)]
     slots = dict(zip(("dk1", "dk2", "lt1", "lt2"), (*pairs[0], *pairs[1])))
-    slots |= {f"accent{i}": color for i, color in enumerate(six_accents(accents, background), start=1)}
+    slots |= {f"accent{i}": color for i, color in enumerate(six_accents(accents, text, background), start=1)}
     slots |= {"hlink": accents[0], "folHlink": muted}
     if dark:
         mapping = master.element.find("{*}clrMap")
@@ -166,6 +237,14 @@ def set_theme(prs, fonts: list[str], text: str, background: str, muted: str, sur
 
     if not dark:
         reverse_openers(prs)
+    else:  # a closing panel in the light text color would glare
+        for shape, slot in zip(prs.slide_layouts[10].shapes, ("bg2", "tx1", "tx1")):
+            for color in shape.element.iter("{*}schemeClr"):
+                color.set("val", slot)
+    if contrast(accents[0], background) < READABLE_LARGE:  # large figures in the accent would be hard to read
+        for layout in prs.slide_layouts:
+            for color in layout.element.iterfind(".//{*}lstStyle//{*}schemeClr[@val='accent1']"):
+                color.set("val", "tx1")
 
     part.blob = etree.tostring(theme, xml_declaration=True, encoding="UTF-8", standalone=True)
 
@@ -256,8 +335,8 @@ def main():
     parser.add_argument("--fonts", nargs=2, metavar=("HEADING", "BODY"), help="Heading and body fonts")
     parser.add_argument("--text", type=hex_color, metavar="HEX", help="Text color")
     parser.add_argument("--background", type=hex_color, metavar="HEX", help="Slide background; darker than the text for a dark deck")
-    parser.add_argument("--accents", type=hex_color, nargs="+", metavar="HEX", help="One to six accent colors, the main one first; charts use them in order")
-    parser.add_argument("--muted", type=hex_color, metavar="HEX", help="Secondary text color (default: mixed from text and background)")
+    parser.add_argument("--accents", type=hex_color, nargs="+", metavar="HEX", help="One to five accent colors, the main one first; charts use them in order, and ACCENT_6 is a gray for the bars a chart is not about")
+    parser.add_argument("--muted", type=hex_color, metavar="HEX", help="Secondary text color (default: the text color, mixed into the background as far as small text stays readable)")
     parser.add_argument("--surface", type=hex_color, metavar="HEX", help="Card and panel fill (default: mixed from text and background)")
     parser.add_argument("--title-size", type=int, default=30, metavar="PT", help="Slide title size; body sizes follow it (default: 30)")
     args = parser.parse_args()
@@ -269,8 +348,12 @@ def main():
             f"the look also needs {', '.join(unset)}" if len(unset) < len(look)
             else f"an empty deck needs its look: {', '.join(unset)}; a text-only deck needs --input or --content"
         )
-    if args.accents and len(args.accents) > 6:
-        parser.error("--accents takes at most six colors")
+    if args.accents and len(args.accents) > 5:
+        parser.error("--accents takes at most five colors; the sixth slot is a gray for charts")
+    if not unset:
+        for name, color in (("--text", args.text), ("--muted", args.muted)):
+            if color and (ratio := contrast(color, args.background)) < READABLE:
+                parser.error(f"{name} {color} has a contrast of {ratio:.1f}:1 with the background; text needs {READABLE}:1")
 
     try:
         from pptx import Presentation
@@ -289,7 +372,7 @@ def main():
     if not unset:
         set_theme(
             prs, args.fonts, args.text, args.background,
-            args.muted or mix(args.text, args.background, 0.65),
+            args.muted or muted_text(args.text, args.background),
             args.surface or mix(args.text, args.background, 0.08),
             args.accents,
         )
@@ -305,8 +388,10 @@ def main():
     print(f"Created: {args.output} ({len(slides_def)} slides)")
     if not slides_def:
         print(describe_layouts(prs))
-        if brightness(args.background) >= brightness(args.text):
+        if luminance(args.background) >= luminance(args.text):
             print("Title Slide and Section Header have a dark background: anything added there beside their placeholders takes BACKGROUND_1.")
+        faint = [f"ACCENT_{i}" for i, color in enumerate(six_accents(args.accents, args.text, args.background), start=1) if contrast(color, args.background) < READABLE]
+        print(f"Too close to the background for small text, and for BACKGROUND_1 text on them: {', '.join(faint)}. Use them for bars and shapes.")
 
 
 if __name__ == "__main__":

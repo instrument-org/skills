@@ -23,10 +23,12 @@ options:
   --text HEX            Text color
   --background HEX      Slide background; darker than the text for a dark deck
   --accents HEX [HEX ...]
-                        One to six accent colors, the main one first; charts
-                        use them in order
-  --muted HEX           Secondary text color (default: mixed from text and
-                        background)
+                        One to five accent colors, the main one first; charts
+                        use them in order, and ACCENT_6 is a gray for the bars
+                        a chart is not about
+  --muted HEX           Secondary text color (default: the text color, mixed
+                        into the background as far as small text stays
+                        readable)
   --surface HEX         Card and panel fill (default: mixed from text and
                         background)
   --title-size PT       Slide title size; body sizes follow it (default: 30)
@@ -165,7 +167,8 @@ options:
 ```text
 usage: validate.py [-h] [--original ORIGINAL] [--json] input
 
-Check a .pptx for package faults PowerPoint repairs or refuses
+Check a .pptx for package faults PowerPoint repairs or refuses, and for faults
+a reader would see
 
 positional arguments:
   input                The .pptx or .potx to check
@@ -173,6 +176,6 @@ positional arguments:
 options:
   -h, --help           show this help message and exit
   --original ORIGINAL  The template or source deck it was built from; its own
-                       schema errors are not reported
+                       faults are not reported
   --json               Emit JSON
 ```

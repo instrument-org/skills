@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Check a saved .pptx for the package faults PowerPoint refuses or offers to repair.
 
-Checks that every part is well-formed XML and has a content type, that every relationship resolves and every r:id names one, that slide, master and layout ids are unique and in range, that each slide has one layout and owns its notes, that each chart series has a label position its chart type takes, and that the slide XML matches the ECMA-376 PresentationML schema. Pass --original with the template a deck was built from: schema errors the template already had are not reported, so only what the edit introduced shows. python-pptx reopening a deck proves only that python-pptx can read it.
+Checks that every part is well-formed XML and has a content type, that every relationship resolves and every r:id names one, that slide, master and layout ids are unique and in range, that each slide has one layout and owns its notes, that each chart series has a label position its chart type takes, and that the slide XML matches the ECMA-376 PresentationML schema. On a sound deck it then lists what a reader would see wrong: an empty or missing title, an empty placeholder, faint or small text, content at the edge or out of its frame, a half-empty slide, bars drawn as shapes, a bar the title names that looks like the rest. These do not change the exit code. Pass --original with the template a deck was built from: what the template already had is not reported, so only what the edit introduced shows. python-pptx reopening a deck proves only that python-pptx can read it.
 
-Adapted from anthropics/skills (Apache-2.0), pptx/scripts/office/validate.py and validators/base.py, validators/pptx.py; changed: reads the zipped package without unpacking, checks every part's content type rather than a fixed list, flags parts nothing references only under ppt/, baselines a duplicated slide against every template part in its folder, and drops the pptxgenjs chart and theme checks and the auto-repair.
+Adapted from anthropics/skills (Apache-2.0), pptx/scripts/office/validate.py and validators/base.py, validators/pptx.py; changed: reads the zipped package without unpacking, checks how the slides look, checks every part's content type rather than a fixed list, flags parts nothing references only under ppt/, baselines a duplicated slide against every template part in its folder, and drops the pptxgenjs chart and theme checks and the auto-repair.
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ from pathlib import Path
 from urllib.parse import unquote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _look import look
 from _setup import missing
 
 SCHEMAS = Path(__file__).resolve().parent.parent / "schemas"
@@ -306,6 +307,10 @@ def validate(path: Path, original: Path | None = None) -> dict:
         current = {n: e - baseline.get(posixpath.dirname(n), set()) for n, e in current.items()}
     result["schema"] = [f"{name}: {message}" for name, errors in sorted(current.items()) for message in sorted(errors)]
     result["status"] = "valid" if not any(result.values()) else "invalid"
+    result["look"] = []
+    if result["status"] == "valid":
+        kept = {finding.split(": ", 1)[1] for finding in look(original)} if original is not None else set()
+        result["look"] = [finding for finding in look(path) if finding.split(": ", 1)[1] not in kept]
     return result
 
 
@@ -314,9 +319,9 @@ LABELS = [("xml", "XML"), ("content_types", "Content types"), ("relationships", 
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Check a .pptx for package faults PowerPoint repairs or refuses")
+    parser = argparse.ArgumentParser(description="Check a .pptx for package faults PowerPoint repairs or refuses, and for faults a reader would see")
     parser.add_argument("input", help="The .pptx or .potx to check")
-    parser.add_argument("--original", help="The template or source deck it was built from; its own schema errors are not reported")
+    parser.add_argument("--original", help="The template or source deck it was built from; its own faults are not reported")
     parser.add_argument("--json", action="store_true", help="Emit JSON")
     args = parser.parse_args()
 
@@ -325,8 +330,8 @@ def main():
             sys.exit(f"Not a file: {path}")
     try:
         result = validate(Path(args.input), Path(args.original) if args.original else None)
-    except ImportError:
-        sys.exit(missing("lxml"))
+    except ImportError as error:
+        sys.exit(missing("python-pptx" if error.name == "pptx" else "lxml"))
     except zipfile.BadZipFile:
         sys.exit(f"{args.input} is not a readable .pptx archive")
 
@@ -339,6 +344,9 @@ def main():
                 print(f"  {label}: {message}")
             if len(result[key]) > 40:
                 print(f"  {label}: ... {len(result[key]) - 40} more")
+        if result["look"]:
+            print("What a reader would see. Fix each on slides you made and check again; leave a person's own slides as they are:")
+            print("\n".join(f"  {finding}" for finding in result["look"]))
     sys.exit(0 if result["status"] == "valid" else 1)
 
 

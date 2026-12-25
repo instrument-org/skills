@@ -191,10 +191,33 @@ class TestCreate:
         mapping = prs.slide_master.element.find("{*}clrMap")
         assert (mapping.get("bg1"), mapping.get("tx1")) == ("dk1", "lt1")
 
+    @pytest.mark.parametrize("look", [LOOK, DARK_LOOK, (*LOOK[:7], "--accents", "F2D22E")], ids=["light", "dark", "pale accent"])
+    def test_its_layouts_text_can_be_read(self, tmp_path, look):
+        """Every placeholder filled on every layout: no faint text, and all of it inside the margins."""
+        from pptx import Presentation
+
+        start = tmp_path / "start.pptx"
+        assert run("create.py", "--output", str(start), *look).returncode == 0
+        prs = Presentation(start)
+        names = [layout.name for layout in prs.slide_layouts]
+        assert names[-2:] == ["Chart and Takeaway", "Closing"]
+        assert prs.slide_master.element.find(".//{*}titleStyle/{*}lvl1pPr/{*}defRPr").get("b") == "1"
+        for layout in prs.slide_layouts:
+            slide = prs.slides.add_slide(layout)
+            for shape in slide.placeholders:
+                shape.text_frame.text = "Rides"
+        out = tmp_path / "filled.pptx"
+        prs.save(out)
+        result = run("validate.py", str(out))
+        assert result.returncode == 0, result.stdout
+        assert not [line for line in result.stdout.splitlines() if " contrast " in line or "edge" in line or "side" in line or " pt; " in line]
+
     @pytest.mark.parametrize(
         "args, message",
         [((), "an empty deck needs its look"), (LOOK[:5], "the look also needs --background, --accents"),
-         ((*LOOK, "--muted", "gray"), "not a six-digit hex color")],
+         ((*LOOK, "--muted", "gray"), "not a six-digit hex color"),
+         ((*LOOK, "--muted", "B0B0B0"), "--muted B0B0B0 has a contrast of 2.1:1"),
+         ((*LOOK, *["2F6F62"] * 4), "at most five colors")],
     )
     def test_refuses_a_deck_without_a_whole_look(self, tmp_path, args, message):
         out = tmp_path / "start.pptx"
@@ -215,9 +238,11 @@ class TestLibraryRecipe:
     def test_the_skills_own_recipe_builds_a_deck(self, tmp_path, look):
         from PIL import Image
         from pptx import Presentation
+        from pptx.enum.dml import MSO_THEME_COLOR
+        from pptx.enum.shapes import MSO_SHAPE_TYPE
 
         assert run("create.py", "--output", "job/start.pptx", *look, cwd=tmp_path).returncode == 0
-        (tmp_path / "job" / "build.py").write_text(skill_recipe(3), encoding="utf-8")
+        (tmp_path / "job" / "build.py").write_text(skill_recipe(4), encoding="utf-8")
         photo = tmp_path / "a photo.png"
         Image.new("RGB", (400, 300), "teal").save(photo)
         built = subprocess.run([sys.executable, "job/build.py", str(photo)], cwd=tmp_path, capture_output=True, text=True)
@@ -226,11 +251,14 @@ class TestLibraryRecipe:
         deck = tmp_path / "job" / "deck.pptx"
         checked = run("validate.py", str(deck))
         assert checked.returncode == 0, checked.stdout
+        # The recipe passes the look checks it is held to.
+        assert checked.stdout.splitlines() == [f"{deck}: valid"]
         prs = Presentation(deck)
-        first, second = prs.slides
+        first, second, closing = prs.slides
         assert [slide.shapes.title.text for slide in prs.slides] == [
-            "Retention held at 94% while revenue grew by half", "The pilot store opened in May"
+            "Revenue grew every quarter and ended on its best", "The pilot store opened in May", "Open a second store in September"
         ]
+        assert [p.level for p in closing.placeholders[14].text_frame.paragraphs] == [0, 1, 0, 1]
         # The title says nothing of its own look, so the master's holds.
         assert first.shapes.title.element.find(".//{*}rPr") is None
         assert first.has_notes_slide
@@ -240,9 +268,12 @@ class TestLibraryRecipe:
         chart = next(shape.chart for shape in first.shapes if shape.has_chart)
         assert chart.chart_title.text_frame.text == "Revenue by quarter"
         assert chart.plots[0].has_data_labels
+        series = chart.plots[0].series[0]
+        assert series.format.fill.fore_color.theme_color == MSO_THEME_COLOR.ACCENT_6
+        assert series.points[3].format.fill.fore_color.theme_color == MSO_THEME_COLOR.ACCENT_1
         mapping = chart._chartSpace.find("{*}clrMapOvr")
         assert dict(mapping.attrib) == dict(prs.slide_master.element.find("{*}clrMap").attrib)
-        picture = second.shapes[-1]
+        picture = next(shape for shape in second.shapes if shape.shape_type == MSO_SHAPE_TYPE.PICTURE)
         assert abs(picture.width / picture.height - 4 / 3) < 0.01
         assert picture._element.nvPicPr.cNvPr.get("descr") == "Customers at the pilot store's counter"
 
@@ -676,6 +707,96 @@ class TestValidate:
         result = run("validate.py", str(deck))
         assert result.returncode == (1 if problem else 0), result.stdout
         assert (problem or "valid") in result.stdout
+
+    @pytest.fixture
+    def spoiled(self, tmp_path):
+        """Builds a deck on the theme from a function that spoils it, and gives what validate.py says of its look."""
+        from pptx import Presentation
+
+        def check(spoil):
+            start, out = tmp_path / "start.pptx", tmp_path / "deck.pptx"
+            assert run("create.py", "--output", str(start), *LOOK).returncode == 0
+            prs = Presentation(start)
+            spoil(prs, {layout.name: layout for layout in prs.slide_layouts})
+            prs.save(out)
+            result = run("validate.py", str(out), "--json")
+            assert result.returncode == 0, result.stdout
+            return json.loads(result.stdout)["look"]
+
+        return check
+
+    def test_lists_what_a_reader_would_see(self, spoiled):
+        from pptx.chart.data import ChartData
+        from pptx.dml.color import RGBColor
+        from pptx.enum.chart import XL_CHART_TYPE
+        from pptx.enum.shapes import MSO_SHAPE
+        from pptx.util import Inches, Pt
+
+        def spoil(prs, layouts):
+            faint = prs.slides.add_slide(layouts["Title Only"])
+            faint.shapes.title.text = "A title"
+            box = faint.shapes.add_textbox(Inches(0.67), Inches(7), Inches(6), Inches(0.3))
+            box.text_frame.text = "A pale last line"
+            run_font = box.text_frame.paragraphs[0].runs[0].font
+            run_font.size, run_font.color.rgb = Pt(10), RGBColor(0xBB, 0xBB, 0xBB)
+
+            drawn = prs.slides.add_slide(layouts["Title Only"])
+            drawn.shapes.title.text = ""
+            for row, length in enumerate((9, 6, 3)):
+                drawn.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(1), Inches(2 + 1.5 * row), Inches(length), Inches(1))
+
+            bare = prs.slides.add_slide(layouts["Title and Content"])
+            bare.shapes.title.text = "Two points"
+            bare.placeholders[1].text = "One\nTwo"
+            bare.placeholders[1].text_frame.paragraphs[0].font.size = Pt(20)
+
+            charted = prs.slides.add_slide(layouts["Chart and Takeaway"])
+            charted.shapes.title.text = "July was the busiest month"
+            data = ChartData()
+            data.categories = ["June", "July", "August"]
+            data.add_series("Rides", (2, 4, 3))
+            charted.placeholders[13].insert_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, data)
+            for index in (15, 16):
+                holder = charted.placeholders[index].element
+                holder.getparent().remove(holder)
+
+        assert spoiled(spoil) == [
+            'slide 1: "A pale last line" runs to the bottom edge; keep 0.5 in clear',
+            'slide 1: "A pale last line" is 10 pt; text takes 14 or more',
+            'slide 1: "A pale last line" has a contrast of 1.8:1 with what is behind it; it needs 4.5:1',
+            "slide 1: content ends at 1.1 in of 7.5; make it larger, add the evidence as a chart or picture, or join it to another slide",
+            "slide 2: its title is empty",
+            "slide 2: bars are drawn as shapes; make them a native chart, which can be edited",
+            "slide 3: content ends at 2.5 in of 7.5; make it larger, add the evidence as a chart or picture, or join it to another slide",
+            "slide 3: size or color is set on paragraph.font; set it on every run's font, as add_text does",
+            "slide 4: the title names July, and no bar stands out; give the one it is about ACCENT_1 and the others ACCENT_6",
+            "slide 4: Text Placeholder 3 is empty; delete it, or PowerPoint shows its prompt",
+        ]
+
+    def test_reads_the_color_behind_text(self, spoiled):
+        from pptx.enum.dml import MSO_THEME_COLOR
+        from pptx.enum.shapes import MSO_SHAPE
+        from pptx.util import Inches, Pt
+
+        def spoil(prs, layouts):
+            slide = prs.slides.add_slide(layouts["Title Only"])
+            slide.shapes.title.text = "Cards"
+            for column, (fill, color) in enumerate((("BACKGROUND_2", "TEXT_1"), ("BACKGROUND_2", "BACKGROUND_1"), ("TEXT_1", "BACKGROUND_1"))):
+                card = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.67 + 4 * column), Inches(2), Inches(3.5), Inches(4))
+                card.fill.solid()
+                card.fill.fore_color.theme_color = MSO_THEME_COLOR[fill]
+                box = slide.shapes.add_textbox(card.left, card.top, card.width, Inches(1))
+                box.text_frame.text = f"{color} on {fill}"
+                font = box.text_frame.paragraphs[0].runs[0].font
+                font.size, font.color.theme_color = Pt(16), MSO_THEME_COLOR[color]
+
+        found = spoiled(spoil)
+        assert len(found) == 1 and "BACKGROUND_1 on BACKGROUND_2" in found[0], found
+
+    def test_original_hides_how_the_template_looks(self, tmp_path):
+        source = build_template(tmp_path / "template.pptx", tmp_path / "red.png")
+        assert "What a reader would see" in run("validate.py", str(source)).stdout
+        assert "What a reader would see" not in run("validate.py", str(source), "--original", str(source)).stdout
 
     def test_original_hides_the_templates_own_schema_errors(self, tmp_path):
         source = build_template(tmp_path / "template.pptx", tmp_path / "red.png")
