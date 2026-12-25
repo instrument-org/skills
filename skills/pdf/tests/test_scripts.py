@@ -467,6 +467,35 @@ class TestCheckPdf:
         assert result.returncode == 1
         assert "FAIL overlap: page 1" in result.stdout
 
+    @staticmethod
+    def schedule(note_baseline):
+        """A row with a date, a small note under it and a large time beside both, over a full page of text."""
+        row = [(72, 40, 18, "June 18"), (72, note_baseline, 10, "Early start so we are back before dark")]
+        return row + [(300, 48, 24, "8:30"), (400, 46, 15, "9:05")] + FULL_PAGE[2:]
+
+    def test_passes_a_small_note_beside_larger_type(self, tmp_path):
+        pdf = draw_pdf(tmp_path / "x.pdf", [self.schedule(53)])
+        # The case holds only while darkline reads the note and the times as one line.
+        [page] = darkline("text", str(pdf), "--detail", "words")
+        assert any("dark 8:30" in line["text"] for line in page["lines"])
+
+        result = run("check-pdf.py", str(pdf))
+
+        assert result.returncode == 0, result.stdout
+
+    def test_fails_a_small_note_printed_over_the_line_above_it(self, tmp_path):
+        result = run("check-pdf.py", str(draw_pdf(tmp_path / "x.pdf", [self.schedule(46)])))
+        assert "FAIL overlap: page 1: 1 pair of lines print over each other, e.g. 'June 18' / 'Early start" in result.stdout
+
+    def test_passes_a_figure_set_in_the_gap_between_two_others(self, tmp_path):
+        """Labels over a chart's bars, each at its own bar's height."""
+        labels = [(80, 40, 24, "$437"), (215, 40, 24, "$432"), (154, 56, 24, "$41")]
+        pdf = draw_pdf(tmp_path / "x.pdf", [labels + FULL_PAGE[2:]])
+        [page] = darkline("text", str(pdf), "--detail", "words")
+        assert any(line["text"] == "$437 $432" for line in page["lines"])
+
+        assert "FAIL overlap" not in run("check-pdf.py", str(pdf)).stdout
+
     def test_fails_text_off_the_page(self, tmp_path):
         lines = FULL_PAGE + [(560, 300, 10, "a line that runs past the right edge")]
         result = run("check-pdf.py", str(draw_pdf(tmp_path / "x.pdf", [lines])))

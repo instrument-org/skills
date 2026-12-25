@@ -53,8 +53,44 @@ def darkline(*args):
     return [json.loads(line) for line in result.stdout.splitlines() if line.strip()]
 
 
+def inside(char, box):
+    x0, y0, x1, y1 = box
+    left, top, right, bottom = char["bbox"]
+    return x0 - 0.5 <= (left + right) / 2 <= x1 + 0.5 and y0 - 0.5 <= (top + bottom) / 2 <= y1 + 0.5
+
+
+def baseline(bottom, size):
+    # darkline's glyph boxes run from 0.88 of the size above the baseline to 0.22 below it.
+    return bottom - 0.22 * size
+
+
+def line_pieces(words, chars):
+    """The stretches of a line set in one size on one baseline with no wide gap.
+
+    darkline reads a table row as one line, so a small note and the larger
+    figure in the next column come joined, on baselines of their own.
+    """
+    pieces = []
+    for word in words:
+        (x0, y0), (x1, y1) = word["quad"][0], word["quad"][2]
+        size = max((c["size"] for c in chars if inside(c, (x0, y0, x1, y1))), default=y1 - y0)
+        base = baseline(y1, size)
+        last = pieces[-1] if pieces else None
+        if (
+            last
+            and abs(size - last["size"]) < 0.5
+            and abs(base - last["baseline"]) < 1
+            and abs(x0 - last["x1"]) < size
+        ):
+            last["x1"] = max(last["x1"], x1)
+            last["text"] += f" {word['text']}"
+        else:
+            pieces.append({"x0": x0, "x1": x1, "baseline": base, "size": size, "text": word["text"]})
+    return pieces
+
+
 def page_lines(text_page, chars_page):
-    """The page's horizontal lines of text, each with its box, baseline and largest type size."""
+    """The page's horizontal lines of text, each with its box, largest type size and pieces."""
     chars = [c for c in chars_page["chars"] if c["c"].strip()]
     lines = []
     for line in text_page.get("lines", []):
@@ -66,38 +102,41 @@ def page_lines(text_page, chars_page):
         if abs(by - ay) > 0.01 * max(abs(bx - ax), 1):
             continue
         x0, y0, x1, y1 = line["bbox"]
-        sizes = [
-            c["size"]
-            for c in chars
-            if x0 - 0.5 <= (c["bbox"][0] + c["bbox"][2]) / 2 <= x1 + 0.5
-            and y0 - 0.5 <= (c["bbox"][1] + c["bbox"][3]) / 2 <= y1 + 0.5
-        ]
-        size = max(sizes, default=y1 - y0)
+        within = [c for c in chars if inside(c, line["bbox"])]
         lines.append(
             {
                 "x0": x0,
                 "x1": x1,
                 "y0": y0,
                 "y1": y1,
-                # darkline's glyph boxes run from 0.88 of the size above the baseline to 0.22 below it.
-                "baseline": y1 - 0.22 * size,
-                "size": size,
+                "size": max((c["size"] for c in within), default=y1 - y0),
+                "pieces": line_pieces(words, within),
                 "text": line["text"].strip(),
             }
         )
     return lines
 
 
+def printed_over(a, b):
+    """The upper and lower of two pieces when the lower one's letters reach into the upper's, else None."""
+    if min(a["x1"], b["x1"]) - max(a["x0"], b["x0"]) < MIN_SHARED_RUN:
+        return None
+    upper, lower = (a, b) if a["baseline"] <= b["baseline"] else (b, a)
+    gap = lower["baseline"] - upper["baseline"]
+    return (upper, lower) if gap < ASCENT * lower["size"] + DESCENT * upper["size"] else None
+
+
 def overlaps(lines):
+    """For each pair of lines that print over each other, the first two pieces that do."""
     pairs = []
     for i, a in enumerate(lines):
         for b in lines[i + 1 :]:
-            if min(a["x1"], b["x1"]) - max(a["x0"], b["x0"]) < MIN_SHARED_RUN:
+            if b["y0"] > a["y1"] or a["y0"] > b["y1"]:
                 continue
-            upper, lower = (a, b) if a["baseline"] <= b["baseline"] else (b, a)
-            gap = lower["baseline"] - upper["baseline"]
-            if gap < ASCENT * lower["size"] + DESCENT * upper["size"]:
-                pairs.append((upper, lower))
+            found = (printed_over(p, q) for p in a["pieces"] for q in b["pieces"])
+            pair = next(filter(None, found), None)
+            if pair:
+                pairs.append(pair)
     return pairs
 
 
