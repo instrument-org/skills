@@ -1,7 +1,9 @@
 """Tests for pdf skill Python scripts."""
 
+import importlib.util
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -569,6 +571,221 @@ class TestCheckPdf:
         assert chart.returncode == 0, chart.stdout + chart.stderr
 
 
+class TestRedact:
+    """Words removed from the text of a page and from pictures of text, and a file only once they are gone."""
+
+    @pytest.fixture(autouse=True)
+    def _deps(self):
+        pytest.importorskip("reportlab")
+        if not shutil.which("darkline"):
+            pytest.skip("darkline is not installed")
+
+    @staticmethod
+    def picture(path: Path, lines: list[str], size=(1224, 1584)) -> Path:
+        from PIL import Image, ImageDraw, ImageFont
+
+        image = Image.new("L", size, 255)
+        draw = ImageDraw.Draw(image)
+        for i, line in enumerate(lines):
+            draw.text((100, 30 + 90 * i), line, fill=0, font=ImageFont.load_default(40))
+        image.save(path)
+        return path
+
+    @classmethod
+    def scan(cls, path: Path, pages: list[list[str]]) -> Path:
+        """A PDF whose pages are pictures of text, skipping the test where nothing here can read one."""
+        from reportlab.pdfgen import canvas
+
+        c = canvas.Canvas(str(path), pagesize=(612, 792))
+        for i, lines in enumerate(pages):
+            c.drawImage(str(cls.picture(path.with_name(f"{path.stem}-{i}.png"), lines)), 0, 0, 612, 792)
+            c.showPage()
+        c.save()
+        cls.read(path)
+        return path
+
+    @staticmethod
+    def read(path: Path) -> list[str]:
+        """What OCR reads on each page."""
+        result = subprocess.run(["darkline", "ocr", str(path), "--force", "--json", "-q"], capture_output=True, text=True)
+        if "no OCR engine" in result.stdout + result.stderr:
+            pytest.skip("no OCR engine here")
+        assert result.returncode == 0, result.stderr
+        return [json.loads(line)["text"] for line in result.stdout.splitlines()]
+
+    @pytest.fixture
+    def script(self):
+        spec = importlib.util.spec_from_file_location("redact", SCRIPTS / "redact.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
+    def test_removes_words_from_scanned_pages(self, tmp_path):
+        source = self.scan(
+            tmp_path / "scan.pdf",
+            [["Signed by Jane Doe", "Witnessed by Carol Reed"], ["Nothing private here"], ["Paid to Omar Haddad", "Sent on to JANE DOE"]],
+        )
+        out = tmp_path / "redacted" / "scan.pdf"
+
+        result = run("redact.py", str(source), "--text", "Jane Doe", "--output", str(out))
+
+        assert result.returncode == 0, result.stderr
+        assert '"Jane Doe": 2 removed (page 1: 1, page 3: 1)' in result.stdout
+        assert "Read by OCR, which can miss or misread a word, so render and look at them: pages 1-3." in result.stdout
+        first, second, third = self.read(out)
+        assert "doe" not in (first + third).lower()
+        # A box belongs to its own page only.
+        assert "Signed by" in first and "Carol Reed" in first
+        assert second == "Nothing private here"
+        assert "Omar Haddad" in third and "Sent on to" in third
+
+    def test_removes_words_from_a_small_image_on_a_page_of_text(self, tmp_path):
+        from reportlab.pdfgen import canvas
+
+        source = tmp_path / "contract.pdf"
+        c = canvas.Canvas(str(source), pagesize=(612, 792))
+        c.setTitle("Jane Doe")
+        c.drawString(72, 700, "Contract with Jane Doe, SSN 123-45-6789, of Water Street.")
+        c.drawImage(str(self.picture(tmp_path / "stamp.png", ["Received Jane Doe 987-65-4321"], (800, 120))), 72, 300, 200, 30)
+        c.save()
+        self.read(source)
+        out = tmp_path / "out.pdf"
+
+        result = run("redact.py", str(source), "--text", "jane doe", "--regex", r"\d{3}-\d{2}-\d{4}", "--output", str(out))
+
+        assert result.returncode == 0, result.stderr
+        assert '"jane doe": 2 removed (page 1: 2)' in result.stdout
+        assert '"\\d{3}-\\d{2}-\\d{4}": 2 removed (page 1: 2)' in result.stdout
+        text = darkline("text", str(out))[0]["text"]
+        assert "Contract with" in text and "of Water Street." in text
+        seen = self.read(out)[0]
+        assert "Received" in seen
+        assert not any(left in text + seen for left in ("Jane", "Doe", "6789", "4321"))
+        assert darkline("info", str(out))[0]["title"] != "Jane Doe"
+
+    def test_removes_the_ink_under_a_scan_with_a_hidden_text_layer(self, tmp_path):
+        from reportlab.pdfgen import canvas
+
+        source = tmp_path / "searchable.pdf"
+        c = canvas.Canvas(str(source), pagesize=(612, 792))
+        c.drawImage(str(self.picture(tmp_path / "page.png", ["Signed by Jane Doe"])), 0, 0, 612, 792)
+        hidden = c.beginText(50, 740)
+        hidden.setTextRenderMode(3)
+        hidden.textOut("Signed by Jane Doe")
+        c.drawText(hidden)
+        c.save()
+        self.read(source)
+        out = tmp_path / "out.pdf"
+
+        result = run("redact.py", str(source), "--text", "Jane Doe", "--output", str(out))
+
+        assert result.returncode == 0, result.stderr
+        assert self.read(out) == ["Signed by"]
+        assert darkline("find", str(out), "Jane")[0]["count"] == 0
+
+    def test_removes_a_kind_of_text_from_a_scan(self, tmp_path):
+        source = self.scan(tmp_path / "scan.pdf", [["Write to jane@acme.com today", "Card 4111 1111 1111 1111", "Order 4111 1111 1111 1112"]])
+        out = tmp_path / "out.pdf"
+
+        result = run("redact.py", str(source), "--pattern", "email", "--pattern", "card", "--output", str(out))
+
+        assert result.returncode == 0, result.stderr
+        [seen] = self.read(out)
+        assert "acme" not in seen
+        assert "1111 1111 1111\n" not in seen
+        assert "Write to" in seen and "today" in seen and "1111 1112" in seen
+
+    @pytest.mark.parametrize("scanned", [False, True])
+    def test_writes_nothing_when_a_term_matches_nowhere(self, tmp_path, scanned):
+        lines = ["Signed by Jane Doe"]
+        path = tmp_path / "in.pdf"
+        source = self.scan(path, [lines]) if scanned else draw_pdf(path, [[(72, 90, 12, lines[0])]])
+        out = tmp_path / "redacted" / "out.pdf"
+
+        result = run("redact.py", str(source), "--text", "Jane Doe", "--text", "Carol Reed", "--output", str(out))
+
+        assert result.returncode == 1
+        assert '"Jane Doe": 1 found\n"Carol Reed": 0 found\nNothing written: no match for "Carol Reed"' in result.stderr
+        assert ("in the pictures on page 1, where OCR may have misread it" in result.stderr) == scanned
+        assert not out.parent.exists()
+
+    def test_says_which_pages_to_look_at_where_there_is_no_ocr(self, tmp_path):
+        from reportlab.pdfgen import canvas
+
+        source = tmp_path / "in.pdf"
+        c = canvas.Canvas(str(source), pagesize=(612, 792))
+        c.drawString(72, 700, "Signed by Jane Doe")
+        c.showPage()
+        c.drawImage(str(self.picture(tmp_path / "page.png", ["Jane Doe"])), 0, 0, 612, 792)
+        c.save()
+        out = tmp_path / "out.pdf"
+        blind = tmp_path / "bin"
+        blind.mkdir()
+        (blind / "darkline").write_text(
+            "#!/bin/sh\n"
+            """[ "$1" = ocr ] && { echo '{"error":{"code":"unsupported","message":"OCR failed: no OCR engine"}}'; exit 6; }\n"""
+            f"""exec "{shutil.which("darkline")}" "$@"\n"""
+        )
+        (blind / "darkline").chmod(0o755)
+        env = {**os.environ, "PATH": f"{blind}{os.pathsep}{os.environ['PATH']}"}
+        args = [str(source), "--text", "Jane Doe", "--output", str(out)]
+
+        refused = run("redact.py", *args, env=env)
+        assert refused.returncode == 1
+        assert "there are pictures on page 2 and nothing here to read them with" in refused.stderr
+        assert not out.exists()
+
+        written = run("redact.py", *args, "--no-ocr", "--area", "2:40,0,200,60", env=env)
+        assert written.returncode == 0, written.stderr
+        assert "Pictures not read: page 2. Render and look at them." in written.stdout
+        assert darkline("text", str(out))[0]["text"].strip() == "Signed by"
+
+    def test_never_writes_over_its_input(self, tmp_path):
+        source = draw_pdf(tmp_path / "in.pdf", [[(72, 90, 12, "Jane Doe")]])
+        before = source.read_bytes()
+
+        result = run("redact.py", str(source), "--text", "Jane", "--output", str(source))
+
+        assert result.returncode == 1
+        assert source.read_bytes() == before
+
+    @pytest.mark.parametrize(
+        ("lines", "text", "found"),
+        [
+            (["Signed Jo hnson, twice"], "Johnson", ["Jo hnson,"]),
+            (["Signed JaneDoe, twice"], "Jane Doe", ["JaneDoe,"]),
+            (["Signed Jane", "Doe and John-", "son here"], "Jane Doe", ["Jane Doe"]),
+            (["Signed Jane", "Doe and John-", "son here"], "Johnson", ["John- son"]),
+            (["We can not feel easy"], "Ann", []),
+            (["We can not feel easy"], "Lee", []),
+            (["The O\u2019Brien harbors"], "o'brien harbor", ["O'Brien harbors"]),
+        ],
+    )
+    def test_finds_text_whatever_spaces_ocr_read(self, script, lines, text, found):
+        page = self.read_page(script, lines)
+        assert [page.said(ids) for ids in sorted(page.search_text(text))] == found
+
+    @pytest.mark.parametrize(
+        ("line", "found"),
+        [("SSN 123-45-6789.", ["123-45-6789."]), ("SSN 123 -45- 6789", ["123 -45- 6789"]), ("12 15 1931", [])],
+    )
+    def test_finds_a_number_whatever_spaces_ocr_read_beside_its_hyphens(self, script, line, found):
+        page = self.read_page(script, [line])
+        assert [page.said(ids) for ids in page.search_regex(re.compile(r"\d{3}-\d{2}-\d{4}|\d{6}"))] == found
+
+    @staticmethod
+    def read_page(script, lines):
+        """A page as OCR would give it, whose words can be read back by number."""
+
+        class Page(script.ReadPage):
+            def said(self, ids):
+                words = {i: word for line in self.lines for i, word in line}
+                return " ".join(words[i] for i in ids)
+
+        words = [[{"text": w, "quad": [[0, 0], [9, 0], [9, 9], [0, 9]]} for w in line.split()] for line in lines]
+        return Page({"page": 1, "width": 612, "height": 792, "lines": [{"words": line} for line in words]})
+
+
 class TestMissing:
     """What a script says when what it needs is not there, word for word."""
 
@@ -586,6 +803,8 @@ class TestMissing:
         install = "darkline is missing. It comes with Instrument, which puts it on PATH as it starts: restart Instrument, then run this again.\n"
         assert run("check-pdf.py", "x.pdf", env=env).stderr == install
         assert run("overlay-form.py", "x.pdf", "f.json", "o.pdf", env=env).stderr == install
+        (tmp_path / "x.pdf").touch()
+        assert run("redact.py", str(tmp_path / "x.pdf"), "--text", "x", "--output", "o.pdf", env=env).stderr == install
         assert (
             run("create-pdf.py", "--content", "x", "--output", str(tmp_path / "x.pdf"), env=env).stderr
             == "reportlab is missing; the PDF skill dependencies were not installed\n"

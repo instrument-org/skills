@@ -55,3 +55,33 @@ options:
   -h, --help       show this help message and exit
   --validate-only  Validate field data without writing a PDF
 ```
+
+## `redact.py` Remove words from a PDF for good, from its text and from pictures of text: scanned pages, and images on pages that have text of their own.
+
+```text
+usage: redact.py [-h] [--text TEXT] [--regex REGEX]
+                 [--pattern {email,phone,card,iban,date,url}]
+                 [--area PAGE:x,y,w,h] [--no-ocr] --output OUTPUT
+                 input
+
+Remove words from a PDF for good, in its text and in pictures of text (scanned
+pages, images), and read the result back to prove it. Writes nothing and exits
+1 when a term matches nowhere.
+
+positional arguments:
+  input                 PDF file to redact
+
+options:
+  -h, --help            show this help message and exit
+  --text TEXT           Text to remove wherever it stands, in any case and
+                        spacing; repeat for more
+  --regex REGEX         Regular expression to remove every match of, in any
+                        case, e.g. '\d{3}-\d{2}-\d{4}'; repeat
+  --pattern {email,phone,card,iban,date,url}
+                        Kind of text to remove, each match checked; repeat
+  --area PAGE:x,y,w,h   Area to remove everything under, in points from the
+                        page's top-left; repeat
+  --no-ocr              Leave pictures unread, where there is no OCR engine;
+                        names the pages that hold them
+  --output OUTPUT       PDF file to write
+```

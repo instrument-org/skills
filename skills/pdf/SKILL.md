@@ -6,7 +6,7 @@ compatibility: "Outside Instrument: run scripts with `uv run --project <this fol
 
 # PDF
 
-Two tools do the work. A PDF someone will read is a designed page, and the best layout engine here is the browser: write a new document as HTML and CSS, print it with `agent-browser pdf`, check it, and look at what printed. A PDF that already exists is read with `read_file`, and everything else done to it is a `darkline` command. The Python libraries below are for generating a document from data and for drawing.
+Two tools do the work. A PDF someone will read is a designed page, and the best layout engine here is the browser: write a new document as HTML and CSS, print it with `agent-browser pdf`, check it, and look at what printed. A PDF that already exists is read with `read_file`, and everything else done to it is a `darkline` command, except redacting, which is `redact.py`. The Python libraries below are for generating a document from data and for drawing.
 
 ## Runtime
 
@@ -38,7 +38,7 @@ If using a heredoc for Python, quote its delimiter (`<<'PY'`) so shell expansion
 | Find text, or every email, phone, card or IBAN                                                 | `darkline find`                                                  |
 | Fill an interactive form                                                                       | `darkline forms`, then `darkline form fill`                      |
 | Fill a scanned or non-interactive form                                                         | Use `overlay-form.py`                                            |
-| Remove text for good                                                                           | `darkline redact`                                                |
+| Remove text for good, scanned pages included                                                   | `redact.py`                                                      |
 | Merge, split, reorder, rotate, delete or insert pages                                          | `darkline merge`, `split`, `pages`, `rotate`                     |
 | Watermark, page numbers, Bates numbers                                                         | `darkline stamp`, `darkline number`                              |
 | Change a word or a line already on the page                                                    | `darkline replace` or `darkline edit-text`                       |
@@ -167,12 +167,11 @@ Then confirm: in the `--json` report, every entry under `details.values` shows `
 
 ```bash
 darkline find "<path to contract.pdf>" '\d{3}-\d{2}-\d{4}' --regex --detail text
-mkdir -p redacted
-darkline redact "<path to contract.pdf>" --regex '\d{3}-\d{2}-\d{4}' --remove-hidden -o redacted/contract.pdf
-darkline find redacted/contract.pdf '\d{3}-\d{2}-\d{4}' --regex --detail count
+python <pdf-skill-path>/scripts/redact.py "<path to contract.pdf>" --regex '\d{3}-\d{2}-\d{4}' --text 'Alice Example' --output redacted/contract.pdf
+mkdir -p redacted/preview && darkline render redacted/contract.pdf --dpi 110 -o "redacted/preview/page-{page}.png"
 ```
 
-Preview the matches with `find` first, so the pattern catches what was meant and nothing else. `redact` takes `--text` (case- and whitespace-flexible, across line breaks), `--regex`, `--pattern email|phone|card|iban|date|url`, or `--area PAGE:x,y,w,h` (points from the top-left), each repeatable. It removes the text, image pixels and annotations under each area, draws a black box (`--fill`), and re-extracts to prove the text is gone; it refuses to write when any remains. Never pass `--allow-incomplete`. `--remove-hidden` also takes the text out of bookmarks and the document's properties. Finish with the `find` above, which must report 0 matches, and render the pages to look.
+Preview the matches with `find` first (on a scan, read `darkline ocr`), so the pattern catches what was meant and nothing else. `redact.py` takes `--text` (any case and spacing, across line breaks), `--regex`, `--pattern email|phone|card|iban|date|url`, or `--area PAGE:x,y,w,h` (points from the top-left), each repeatable. It blacks out matches in the text and, by OCR, in scanned pages and images, takes the words out of bookmarks and the document's properties, and reads the result back both ways. When a term matches nowhere it writes nothing. `darkline redact` by itself cannot see words in a picture, and writes a file and exits 0 when nothing matched. OCR can miss a word: look at every page the script says it read that way, cover what is left with `--area`, and tell the person which pages those were.
 
 ## Recipe: data-generated document with ReportLab
 
@@ -237,7 +236,7 @@ darkline replace in.pdf --query 'Acme Inc.' --with 'Acme LLC' -o renamed.pdf
 - `split` takes `--every N`, `--at 5,10` (a new file at each page), or `--ranges` separated by `;`, and its output pattern takes `{stem}`, `{n}`, `{start}` and `{end}`.
 - `pages` reorders (`-p 3,1,2`), deletes, rotates, inserts blank pages (`--insert-blank`) or another file's pages (`--insert-file`, `--src-pages`, `--before`).
 - `number --bates ACME-` numbers pages for legal production, counting on across every file given.
-- `replace` changes text everywhere it matches, as an editor would, set in the page's own font where it has the letters. `edit-text --page N --match '<exact run>' --text '<new>'` changes one run; `darkline runs <file> -p N` lists them. Render the page after either and look: a longer word can run past its line.
+- `replace` changes text everywhere it matches, as an editor would, set in the page's own font where it has the letters. Read the count it prints: after `0 replaced` it still writes the file and exits 0, and words in a scan never match. `edit-text --page N --match '<exact run>' --text '<new>'` changes one run; `darkline runs <file> -p N` lists them. Render the page after either and look: a longer word can run past its line.
 - `add-text --page N --at x,y,w,h --text '...'` and `add-image --page N --box x,y,w,h --image logo.png` place new content; `images-to-pdf *.jpg --page-size letter -o scans.pdf` makes a PDF from images.
 - `metadata set in.pdf --title '...' --author '...' -o out.pdf` sets properties; `metadata get` reads them.
 
@@ -248,6 +247,7 @@ Use these scripts only for operations they directly cover. Read [`reference.md`]
 - `check-pdf.py`: Check a finished PDF for defects that are easy to miss in a render: lines printed over each other, text off the page, type too small to read, the wrong page count, a stranded last page, and a one-page document that stops partway down.
 - `create-pdf.py`: Create a quick PDF from simple text or Markdown using reportlab.
 - `overlay-form.py`: Place flattened text into top-left coordinate boxes on a non-interactive PDF form.
+- `redact.py`: Remove words from a PDF for good, from its text and from pictures of text: scanned pages, and images on pages that have text of their own.
 
 ## Check, then look
 
