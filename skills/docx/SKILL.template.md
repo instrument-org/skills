@@ -93,7 +93,7 @@ Path("<job>").mkdir(parents=True, exist_ok=True)
 doc.save("<job>/report.docx")
 ```
 
-Word often splits visible text across formatting runs. Replacing `paragraph.text` discards run formatting. Use `edit.py` for plain replacement across runs, tables, headers and footers, or explicitly rebuild runs when the desired formatting is known.
+Word often splits visible text across formatting runs. Replacing `paragraph.text` discards run formatting. Use `edit.py` for plain replacement across runs, links, tables, text boxes, headers, footers and notes, or explicitly rebuild runs when the desired formatting is known. It says on stderr where it left a match, such as a comment or a link's address: read that.
 
 ## Redline with tracked changes
 
@@ -133,9 +133,9 @@ print(view_text(reopened, "accept"))  # the text if every change is accepted
 print(view_text(reopened, "reject"))  # must read as the original
 ```
 
-`replace` marks only the words that differ (`1,000 USD` to `5,000 USD` deletes `1,000` and inserts `5,000`), keeps the formatting of the text it replaces, and splits formatting runs as needed; pass `""` to delete. For a list of plain edits, `redline.py --edits edits.json` applies them across the body, tables, headers and footers and saves nothing if any edit matches nothing.
+`replace` marks only the words that differ (`1,000 USD` to `5,000 USD` deletes `1,000` and inserts `5,000`), keeps the formatting of the text it replaces, and splits formatting runs as needed; pass `""` to delete. For a list of plain edits, `redline.py --edits edits.json` applies them across the body, tables, text boxes, headers, footers and notes, says on stderr where it left a match, and saves nothing if any edit matches nothing.
 
-The markup, for edits `redline.py` does not cover (another author's insertion, a hyperlink, a field):
+The markup, for edits `redline.py` does not cover (another author's deletion, a field, deleting a paragraph that holds a content control):
 
 - An insertion is `<w:ins w:id=".." w:author=".." w:date="..">` around runs; a deletion is `<w:del ...>` around runs whose text is `<w:delText>`, never `<w:t>`. `w:id` is unique in the document.
 - A deleted paragraph mark, `<w:pPr><w:rPr><w:del .../></w:rPr></w:pPr>`, joins the paragraph to the next one, so deleting a paragraph outright is that plus a `<w:del>` around every run. An inserted mark (`<w:ins .../>` there) is how a new paragraph is recorded. The `<w:ins/>` or `<w:del/>` comes first in that `w:rPr`; the schema fixes the order.

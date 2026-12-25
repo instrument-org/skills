@@ -221,13 +221,21 @@ def read_package(path):
     return files, roots, bad
 
 
-def new_revisions(original, modified):
-    """Revisions in `modified` that `original` lacks, matched by kind, author, date and text."""
+def new_revisions(original, modified, editor=None):
+    """Revisions in `modified` that `original` lacks, matched by kind, author, date and text.
+
+    An edit by `editor` inside someone else's revision splits it, so a piece of
+    one is matched without its text.
+    """
+    def source(el):
+        return el.tag, el.get(f"{{{W}}}author"), el.get(f"{{{W}}}date")
+
     def key(el):
         text = "".join(t.text or "" for t in el.iter(f"{{{W}}}t", f"{{{W}}}delText"))
-        return (el.tag, el.get(f"{{{W}}}author"), el.get(f"{{{W}}}date"), text)
+        return (*source(el), text)
 
     pool = {}
+    theirs = {source(el) for el in original.iter() if el.tag in REVISION_TAGS and el.get(f"{{{W}}}author") != editor}
     for el in original.iter():
         if el.tag in REVISION_TAGS:
             pool.setdefault(key(el), []).append(el)
@@ -237,12 +245,12 @@ def new_revisions(original, modified):
             bucket = pool.get(key(el))
             if bucket:
                 bucket.pop()
-            else:
+            elif editor is None or source(el) not in theirs:
                 new.add(el)
     return new
 
 
-def untracked_edits(original_roots, roots):
+def untracked_edits(original_roots, roots, author):
     """Reject this edit's revisions; whatever text still differs from the original was edited untracked."""
     out = []
     for part in sorted(set(original_roots) | set(roots)):
@@ -254,7 +262,7 @@ def untracked_edits(original_roots, roots):
             out.append(f"{part}: present in only one of the two documents")
             continue
         after = etree.fromstring(etree.tostring(after))
-        resolve(after, "reject", only=new_revisions(before, after))
+        resolve(after, "reject", only=new_revisions(before, after, author))
         a = [t for t in paragraph_texts(before) if t]
         b = [t for t in paragraph_texts(after) if t]
         if a == b:
@@ -282,7 +290,7 @@ def validate(path, original=None, author=None):
         problems += [f"{part}: {m}" for widths, m in table_width_errors(root).items() if widths not in existing]
     problems += package_errors(files, roots)
     if author is not None:
-        problems += untracked_edits(original_roots, roots)
+        problems += untracked_edits(original_roots, roots, author)
     return problems
 
 

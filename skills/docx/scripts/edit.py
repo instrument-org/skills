@@ -30,7 +30,7 @@ try:
 except ImportError:
     sys.exit(missing("python-docx"))
 
-from redline import iter_paragraphs  # noqa: E402
+from _text import elsewhere, is_copy, iter_paragraphs, left_message, visible_runs  # noqa: E402
 
 
 def replace_text(paragraph, find: str, replacement: str):
@@ -40,8 +40,8 @@ def replace_text(paragraph, find: str, replacement: str):
         # The elements Run.text reads. Setting Run.text would drop everything else in the run.
         pieces = [
             piece
-            for run in paragraph.runs
-            for piece in run._r.xpath("w:br | w:cr | w:noBreakHyphen | w:ptab | w:t | w:tab")
+            for run in visible_runs(paragraph._p)
+            for piece in run.xpath("w:br | w:cr | w:noBreakHyphen | w:ptab | w:t | w:tab")
         ]
         start = "".join(map(str, pieces)).find(find, search_from)
         if start == -1:
@@ -88,12 +88,14 @@ def main():
     doc = Document(args.input)
 
     if args.find is not None:
-        count = sum(replace_text(para, args.find, args.replace) for para in iter_paragraphs(doc))
+        left = elsewhere(doc, args.find)
+        if left:
+            print(left_message(args.find, left), file=sys.stderr)
+        # A text box is kept twice, and counts once.
+        changed = [(para, replace_text(para, args.find, args.replace)) for para in iter_paragraphs(doc)]
+        count = sum(hits for para, hits in changed if not is_copy(para._p))
         if count == 0:
-            sys.exit(
-                f"Nothing was saved: no match for {args.find!r}. "
-                "Text inside a hyperlink, a content control or a tracked change is not searched."
-            )
+            sys.exit(f"Nothing was saved: no match for {args.find!r}.")
 
     if args.append:
         if args.heading:

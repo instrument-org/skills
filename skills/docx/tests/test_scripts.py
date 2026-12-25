@@ -824,6 +824,122 @@ class TestEdit:
         assert "must be supplied together" in result.stderr
 
 
+def acme_docx(path: Path) -> Path:
+    """Acme once in each place a document can hold text, and once in the text Word fills from the file's properties."""
+    from docx import Document
+    from docx.opc.constants import RELATIONSHIP_TYPE as RT
+    from docx.oxml import parse_xml
+    from docx.oxml.ns import nsdecls
+
+    scattered_docx(path)
+    doc = Document(str(path))
+    space = nsdecls("w", "r")
+    change = 'w:author="A" w:date="2027-01-01T00:00:00Z"'
+    link = doc.part.relate_to("https://example.com/Acme", RT.HYPERLINK, is_external=True)
+    paragraph = doc.paragraphs[0]
+    paragraph.runs[0].text = "Acme and "
+    for inner in (
+        f'<w:hyperlink {space} r:id="{link}"><w:r><w:t>Ac</w:t></w:r><w:r><w:t>me site</w:t></w:r></w:hyperlink>',
+        f'<w:ins {space} w:id="70" {change}><w:r><w:t xml:space="preserve"> or Acme West</w:t></w:r></w:ins>',
+        f'<w:del {space} w:id="71" {change}><w:r><w:delText xml:space="preserve"> or Acme East</w:delText></w:r></w:del>',
+        f'<w:sdt {space}><w:sdtPr><w:id w:val="5"/></w:sdtPr><w:sdtContent><w:r><w:t xml:space="preserve"> for Acme</w:t></w:r></w:sdtContent></w:sdt>',
+        f'<w:sdt {space}><w:sdtPr><w:id w:val="6"/><w:dataBinding w:xpath="/x" w:storeItemID="{{0}}"/></w:sdtPr>'
+        "<w:sdtContent><w:r><w:t>Acme Ltd</w:t></w:r></w:sdtContent></w:sdt>",
+    ):
+        paragraph._p.append(parse_xml(inner))
+    for box in doc.element.body.iter("{*}txbxContent"):
+        next(box.iter("{*}t")).text = "Acme in a box"
+    doc.sections[0].header.paragraphs[0].text = "Acme lease"
+    notes = next(rel.target_part for rel in doc.part.rels.values() if rel.reltype.endswith("/footnotes"))
+    notes._blob = notes.blob.replace(b"Counted from", b"Acme counts from")
+    doc.add_comment(paragraph.runs, text="Is Acme right?", author="A", initials="A")
+    doc.save(str(path))
+    return path
+
+
+LEFT = "1 in text a tracked change deletes; 1 in content controls Word fills from the file's data; 1 in link addresses; 1 in comments"
+
+
+class TestTextEverywhere:
+    def test_edit_replaces_text_wherever_it_stands_and_counts_what_it_left(self, tmp_path):
+        source, out = acme_docx(tmp_path / "in.docx"), tmp_path / "out.docx"
+
+        result = run("edit.py", str(source), "--find", "Acme", "--replace", "Borealis", "--output", str(out))
+
+        assert result.returncode == 0, result.stderr
+        # The body, the link, the insertion, the content control, the text box, the header and the footnote.
+        assert result.stdout.splitlines()[0] == "Replaced: 7"
+        said = {part for part in result.stderr.strip().removeprefix("Left 'Acme' as it was: ").rstrip(".").split("; ")}
+        assert said == set(LEFT.split("; "))
+        lines = run("extract-text.py", str(out)).stdout.splitlines()
+        assert lines[0] == "Borealis and Borealis site or Borealis West for BorealisAcme Ltd"
+        assert {"[Text box] Borealis in a box", "[Header] Borealis lease", "[^2]: Borealis counts from delivery."} <= set(lines)
+
+    @pytest.mark.parametrize("script", ["edit.py", "redline.py"])
+    def test_saves_nothing_when_all_it_found_is_what_it_cannot_change(self, tmp_path, script):
+        source, out = acme_docx(tmp_path / "in.docx"), tmp_path / "out.docx"
+        edits = tmp_path / "edits.json"
+        edits.write_text(json.dumps([{"find": "Acme East", "replace": "Borealis"}]))
+        how = ["--find", "Acme East", "--replace", "Borealis"] if script == "edit.py" else ["--author", "R", "--edits", str(edits)]
+
+        result = run(script, str(source), *how, "--output", str(out))
+
+        assert result.returncode == 1
+        assert "Left 'Acme East' as it was: 1 in text a tracked change deletes." in result.stderr
+        assert not out.exists()
+
+    def test_redline_tracks_changes_wherever_the_text_stands(self, tmp_path):
+        source, out = acme_docx(tmp_path / "in.docx"), tmp_path / "out.docx"
+        edits = tmp_path / "edits.json"
+        edits.write_text(json.dumps([{"find": "Acme", "replace": "Borealis"}]))
+
+        result = run("redline.py", str(source), "--author", "Reviewer", "--edits", str(edits), "--output", str(out))
+
+        assert result.returncode == 0, result.stderr
+        assert "edit 1: 7 change(s)" in result.stdout
+        assert "edit 1: Left 'Acme' as it was: " in result.stderr
+        assert run("redline.py", str(out), "--show", "accept").stdout.splitlines()[0] == (
+            "Borealis and Borealis site or Borealis West for BorealisAcme Ltd"
+        )
+        assert "[^2]: Borealis counts from delivery." in run("extract-text.py", str(out)).stdout
+        checked = run("validate.py", str(out), "--original", str(source), "--author", "Reviewer")
+        assert checked.returncode == 0, checked.stdout
+
+    def test_an_edit_in_someone_elses_insertion_leaves_it_theirs(self, tmp_path):
+        from docx import Document
+        from docx.oxml.ns import qn
+
+        redline = load_script("redline")
+        doc = Document(str(acme_docx(tmp_path / "in.docx")))
+        paragraph = doc.paragraphs[0]
+        assert redline.Redline(doc, author="Reviewer").replace(paragraph, "or Acme West", "or Borealis West") == 1
+
+        marks = [
+            (el.tag.split("}")[1], el.get(qn("w:author")), "".join(t.text for t in el.iter(qn("w:t"), qn("w:delText"))))
+            for el in paragraph._p.iter(qn("w:ins"), qn("w:del"))
+        ]
+        assert marks == [
+            ("ins", "A", " or Acme"),
+            ("del", "Reviewer", "Acme"),
+            ("ins", "Reviewer", "Borealis"),
+            ("ins", "A", " West"),
+            ("del", "A", " or Acme East"),
+        ]
+
+    def test_deletes_a_paragraph_that_holds_a_link(self, tmp_path):
+        from docx import Document
+
+        redline = load_script("redline")
+        doc = Document(str(acme_docx(tmp_path / "in.docx")))
+        paragraph = doc.paragraphs[0]
+        for control in paragraph._p.xpath("./w:sdt"):
+            paragraph._p.remove(control)
+        original = redline.view_text(doc, "reject")
+        redline.Redline(doc, author="Reviewer").delete_paragraph(paragraph)
+        assert "Acme" not in redline.view_text(doc, "accept").replace("Acme in a box", "")
+        assert redline.view_text(doc, "reject") == original
+
+
 class TestPreview:
     def test_writes_a_page_holding_the_document_at_its_page_size(self, tmp_path):
         pytest.importorskip("docx")
@@ -1011,6 +1127,47 @@ class TestRedline:
         inside = p[p.index(start) + 1 : p.index(end)]
         assert "".join(t.text for r in inside for t in r.iter(qn("w:t"))) == "1,000 USD"
         assert reopened.paragraphs[2].text == "Fees are capped at 1,000 USD in total."
+
+
+    @pytest.mark.parametrize("insert_first", [False, True])
+    def test_inserts_beside_a_paragraph_deleted_before_a_table(self, tmp_path, insert_first):
+        from docx import Document
+
+        redline = load_script("redline")
+        source, out = tmp_path / "in.docx", tmp_path / "out.docx"
+        doc = Document()
+        kept, dropped = doc.add_paragraph("Kept."), doc.add_paragraph("Dropped.")
+        doc.add_table(rows=1, cols=1).cell(0, 0).text = "Cell"
+        doc.save(str(source))
+        rl = redline.Redline(doc, author="Reviewer")
+        steps = [lambda: rl.delete_paragraph(dropped), lambda: rl.insert_paragraph_after(kept, "New.")]
+        for step in reversed(steps) if insert_first else steps:
+            step()
+        doc.save(str(out))
+
+        assert redline.view_text(doc, "accept").splitlines() == ["Kept.", "New.", "Cell"]
+        assert redline.view_text(doc, "reject").splitlines() == ["Kept.", "Dropped.", "Cell"]
+        checked = run("validate.py", str(out), "--original", str(source), "--author", "Reviewer")
+        assert checked.returncode == 0, checked.stdout
+
+    @pytest.mark.parametrize("order", [(1, 2), (2, 1)])
+    def test_deletes_every_paragraph_it_is_given_before_a_table(self, tmp_path, order):
+        from docx import Document
+
+        redline = load_script("redline")
+        source, out = tmp_path / "in.docx", tmp_path / "out.docx"
+        doc = Document()
+        paragraphs = [doc.add_paragraph(text) for text in ("Kept.", "One.", "Two.")]
+        doc.add_table(rows=1, cols=1).cell(0, 0).text = "Cell"
+        doc.save(str(source))
+        rl = redline.Redline(doc, author="Reviewer")
+        for i in order:
+            rl.delete_paragraph(paragraphs[i])
+        doc.save(str(out))
+
+        assert redline.view_text(doc, "accept").splitlines() == ["Kept.", "Cell"]
+        assert redline.view_text(doc, "reject").splitlines() == ["Kept.", "One.", "Two.", "Cell"]
+        assert run("validate.py", str(out), "--original", str(source), "--author", "Reviewer").returncode == 0
 
 
 class TestValidate:
