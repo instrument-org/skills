@@ -6,14 +6,14 @@
   <br />
   <p>
     <a href="https://instrument.work/download?utm_source=github-readme&utm_content=skills"><img alt="Download for Mac, Windows and Linux" src="https://img.shields.io/badge/Download-Mac%20%C2%B7%20Windows%20%C2%B7%20Linux-0e7869?style=for-the-badge&labelColor=0a4a42&color=0e7869" /></a>
-    <a href="https://instrument.work/discord"><img alt="Discord" src="https://img.shields.io/badge/Discord-Join-0e7869?style=for-the-badge&labelColor=0a4a42&color=0e7869&logo=discord&logoColor=white" /></a>
+    <a href="https://instrument.work/discord?utm_source=github-readme&utm_content=skills"><img alt="Discord" src="https://img.shields.io/badge/Discord-Join-0e7869?style=for-the-badge&labelColor=0a4a42&color=0e7869&logo=discord&logoColor=white" /></a>
     <a href="LICENSE"><img alt="Apache 2.0 license" src="https://img.shields.io/badge/License-Apache%202.0-0e7869?style=for-the-badge&labelColor=0a4a42&color=0e7869" /></a>
   </p>
   <p>
     <a href="https://instrument.work/?utm_source=github-readme&utm_content=skills">Website</a> ·
     <a href="https://instrument.work/pages?utm_source=github-readme&utm_content=skills">Instrument Pages</a> ·
     <a href="https://github.com/instrument-org/instrument">App repository</a> ·
-    <a href="https://instrument.work/discord">Discord</a>
+    <a href="https://instrument.work/discord?utm_source=github-readme&utm_content=skills">Discord</a>
   </p>
 </div>
 
@@ -115,7 +115,7 @@ guide-page, instrument-page, open-in-instrument and wireframe need Node.js and n
 
 ## Contributing
 
-[AGENTS.md](AGENTS.md) covers how a skill is built, tested and landed, and [docs/](docs/README.md) records the decisions behind them. Questions and ideas are welcome in the [Instrument Discord](https://instrument.work/discord) or the app's [discussions](https://github.com/instrument-org/instrument/discussions).
+[AGENTS.md](AGENTS.md) covers how a skill is built, tested and landed, and [docs/](docs/README.md) records the decisions behind them. Questions and ideas are welcome in the [Instrument Discord](https://instrument.work/discord?utm_source=github-readme&utm_content=skills) or the app's [discussions](https://github.com/instrument-org/instrument/discussions).
 
 ## License
 
