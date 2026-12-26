@@ -106,7 +106,7 @@ guide-page, instrument-page, open-in-instrument and wireframe need Node.js and n
 - `darkline` reads, draws and edits PDFs, for pdf, for PDFs in document-to-markdown, and to look at pages in docx and powerpoint. Put the file for your computer from its [releases](https://github.com/anomalyco/darkline/releases) in a folder on your `PATH`. On an Apple silicon Mac:
 
   ```bash
-  mkdir -p ~/.local/bin && curl -fsSL https://github.com/anomalyco/darkline/releases/download/v1.1.1/darkline-1.1.1-darwin-arm64.tar.gz | tar -xz -C ~/.local/bin darkline
+  mkdir -p ~/.local/bin && curl -fsSL https://github.com/anomalyco/darkline/releases/download/v1.6.1/darkline-1.6.1-darwin-arm64.tar.gz | tar -xz -C ~/.local/bin darkline
   ```
 
 - `agent-browser` opens and prints pages. It takes a page on your computer by its full `file://` address: `npm install -g agent-browser && agent-browser install`.

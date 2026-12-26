@@ -10,7 +10,7 @@ Two tools do the work. A PDF someone will read is a designed page, and the best 
 
 ## Runtime
 
-`darkline` is a shell command, downloaded the first time it runs (about 20 MB, once per computer). `darkline <command> --help` gives a command's flags and `darkline commands` lists every command. If it cannot be downloaded, it says so; then use the Python libraries.
+`darkline` is a shell command that comes with Instrument. `darkline <command> --help` gives a command's flags and `darkline commands` lists every command.
 
 - A command that writes a PDF takes `-o <file>` and never overwrites its input unless given `--in-place`. A folder named in `-o` must exist first: `mkdir -p` it.
 - Pages are 1-based: `-p 1-5,9`, `3-`, `last`, `odd`. A range past the last page is an error, not a shorter range, so read `page_count` from `darkline info <file> --json` before naming pages near the end.

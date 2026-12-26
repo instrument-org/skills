@@ -12,7 +12,7 @@ def missing(name: str) -> str:
     in_app = bool(os.environ.get("INSTRUMENT_WORK"))
     if name == "darkline":
         if in_app:
-            return "darkline is not installed yet. Run `darkline --version` in the shell once to install it, then run this again."
+            return "darkline is missing. It comes with Instrument, which puts it on PATH as it starts: restart Instrument, then run this again."
         return "darkline is not installed. Download it from https://github.com/anomalyco/darkline/releases, put it on PATH, then run this again."
     if name == "soffice":
         if in_app:

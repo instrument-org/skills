@@ -468,7 +468,7 @@ class TestMissingPackages:
             f'uv run --project "{SCRIPTS.parent}" python "{SCRIPTS / script}" ...'
         )
 
-    @pytest.mark.parametrize(("inside", "says"), [(True, "Run `darkline --version`"), (False, "/darkline/releases")])
+    @pytest.mark.parametrize(("inside", "says"), [(True, "restart Instrument"), (False, "/darkline/releases")])
     def test_says_how_to_get_darkline(self, inside, says, tmp_path):
         env = {**os.environ, "PATH": str(tmp_path), "INSTRUMENT_WORK": "work"}
         if not inside:

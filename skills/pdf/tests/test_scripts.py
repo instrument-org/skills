@@ -554,7 +554,7 @@ class TestMissing:
 
     def test_inside_instrument(self, bare, tmp_path):
         env = {**bare, "INSTRUMENT_WORK": str(tmp_path)}
-        install = "darkline is not installed yet. Run `darkline --version` in the shell once to install it, then run this again.\n"
+        install = "darkline is missing. It comes with Instrument, which puts it on PATH as it starts: restart Instrument, then run this again.\n"
         assert run("check-pdf.py", "x.pdf", env=env).stderr == install
         assert run("overlay-form.py", "x.pdf", "f.json", "o.pdf", env=env).stderr == install
         assert (

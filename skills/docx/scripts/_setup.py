@@ -13,7 +13,7 @@ def missing(name: str) -> str:
     inside = "INSTRUMENT_WORK" in os.environ
     if name == "darkline":
         if inside:
-            return "darkline is not installed yet. Run `darkline --version` in the shell once to install it, then run this again."
+            return "darkline is missing. It comes with Instrument, which puts it on PATH as it starts: restart Instrument, then run this again."
         return f"darkline is not installed. Download it from {DARKLINE_RELEASES}, put it on PATH, then run this again."
     if inside:
         return f"{name} is unavailable. Reload this skill to retry dependency setup."

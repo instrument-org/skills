@@ -30,14 +30,14 @@ python <document-to-markdown-skill-path>/scripts/convert.py "<path to report.doc
 
 ## PDFs
 
-A PDF goes through `darkline`, a shell command downloaded the first time it runs. It keeps headings, lists, footnotes and tables as GFM tables, where MarkItDown flattens a table into lines of numbers:
+A PDF goes through `darkline`, a shell command that comes with Instrument. It keeps headings, lists, footnotes and tables as GFM tables, where MarkItDown flattens a table into lines of numbers:
 
 ```bash
 mkdir -p report
 darkline export "<path to report.pdf>" --to md -o report/report.md
 ```
 
-Add `--ocr auto` for a scan or a PDF of photographed pages (Linux has no OCR: `darkline render` the pages and read the images), `-p 3-9` for part of it, and `--page-markers` to keep where each page starts. A folder named in `-o` must exist first. If `darkline` cannot be downloaded, `convert.py` converts a PDF too, with plainer tables.
+Add `--ocr auto` for a scan or a PDF of photographed pages (Linux has no OCR: `darkline render` the pages and read the images), `-p 3-9` for part of it, and `--page-markers` to keep where each page starts. A folder named in `-o` must exist first. Where there is no `darkline`, `convert.py` converts a PDF too, with plainer tables.
 
 ## Custom conversion pipeline
 
