@@ -6,7 +6,7 @@ compatibility: "Outside Instrument: run scripts with `uv run --project <this fol
 
 # PDF
 
-Two tools do the work. A PDF someone will read is a designed page, and the best layout engine here is the browser: write a new document as HTML and CSS, print it with `agent-browser pdf`, check it, and look at what printed. Everything done to a PDF that already exists, from reading it to redacting it, is a `darkline` command. The Python libraries below are for generating a document from data and for drawing.
+Two tools do the work. A PDF someone will read is a designed page, and the best layout engine here is the browser: write a new document as HTML and CSS, print it with `agent-browser pdf`, check it, and look at what printed. A PDF that already exists is read with `read_file`, and everything else done to it is a `darkline` command. The Python libraries below are for generating a document from data and for drawing.
 
 ## Runtime
 
@@ -30,7 +30,8 @@ If using a heredoc for Python, quote its delimiter (`<<'PY'`) so shell expansion
 | A document a person reads: proposal, one-pager, letter, resume, report, invoice, handout, menu | Write HTML and CSS, print it with `agent-browser pdf`            |
 | Hundreds of pages generated from data, or every element at fixed coordinates                   | Write a ReportLab Platypus script                                |
 | SVG to vector PDF, or SVG in a generated document                                              | Inline it in HTML and print, or `svglib` in ReportLab            |
-| Read a PDF, or turn it into Markdown                                                           | `darkline text` or `darkline export --to md`                     |
+| Read a PDF, or answer a question from it                                                       | `read_file` on the PDF, with `pages` for some of it              |
+| Turn a PDF into a Markdown file                                                                | `darkline export --to md`                                        |
 | Turn a PDF into an editable Word document                                                      | `darkline export --to docx`                                      |
 | A table out of a PDF                                                                           | `darkline export --to md` or `--to xlsx`                         |
 | A scanned PDF or a photo of a page                                                             | Add `--ocr auto` to `text` or `export`                           |
@@ -119,6 +120,8 @@ darkline render <job>/<name>.pdf --dpi 110 -o "<job>/pdf-preview/page-{page}.png
 
 ## Recipe: read a PDF
 
+Open the PDF itself with `read_file`: it gives each page's text and a picture of the page, so a chart, a scan, a crossed-out line or a ticked box is there to see. Do not turn it into text or images first. Past 20 pages, find the ones that matter with `darkline find "<file>" "phrase" --detail text` and pass them as `pages`. Where `read_file` does not open PDFs, or for a Markdown or text file to keep, use the commands below.
+
 ```bash
 mkdir -p report
 darkline info "<path to report.pdf>" --json
@@ -126,7 +129,7 @@ darkline text "<path to report.pdf>" -p 1-3
 darkline export "<path to report.pdf>" --to md -o report/report.md
 ```
 
-`info` gives the page count, metadata, and per page what it is made of: a page with no text is a scan or a drawing. `text` is the words in reading order (`--layout` keeps columns side by side). `export --to md` keeps headings, lists, footnotes and tables as Markdown tables, and is the way to hand a long PDF to yourself to read; read the Markdown, not the raw text. `--to docx` carries the same structure into Word, not the page's design; check it for headings that became body text and running headers that landed in it.
+`info` gives the page count, metadata, and per page what it is made of: a page with no text is a scan or a drawing. `text` is the words in reading order (`--layout` keeps columns side by side). `export --to md` keeps headings, lists, footnotes and tables as Markdown tables. `--to docx` carries the same structure into Word, not the page's design; check it for headings that became body text and running headers that landed in it.
 
 A scan has no text to read until it is recognized. Add `--ocr auto` to `text` or `export`: it recognizes the pages and images with no text and leaves the rest as they are. The first page on a Mac can take half a minute; later ones take a fraction of a second. On Linux it fails with `no OCR engine`: render the pages and read the images yourself. Nothing here writes a searchable text layer back into the PDF; say so if one is asked for.
 
