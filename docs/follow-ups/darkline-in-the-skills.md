@@ -11,7 +11,7 @@ Whether Darkline should move into the app's own screens is the app repository's 
 ## The signal
 
 - **Redaction:** `darkline redact` is marked EXPERIMENTAL. Any report of text surviving a redaction the skill said was done is the most serious finding here. Also watch Darkline's releases for the label coming off.
-- **Areas on the wrong pages:** one `darkline redact` command blacks out the areas of all its pages on every scanned page among them ([anomalyco/darkline#790](https://github.com/anomalyco/darkline/issues/790)). `redact.py` runs one command per page with images; once the app pins a release with the fix, that can go.
+- **Areas on the wrong copy of a picture:** before 1.5.21, `darkline redact` blacks out the areas of all its pages on every scanned page among them, and where a page shows one picture twice it covers the wrong place on one copy and can leave what was to be covered in the file, saying `verified` ([anomalyco/darkline#790](https://github.com/anomalyco/darkline/issues/790)). `redact.py` works around both (`one_copy_at_a_time`, and one command per page with images); once the app pins 1.5.21 or later, both can go.
 - **Commands that fail:** transcripts where a `darkline` command errors, and whether the agent recovered with another `darkline` command, fell back to a Python library, or gave up. Many fallbacks to Python on one kind of document means the recipe or Darkline is missing something.
 - **Forms:** fills where a value came back blank or a calculated field was wrong (1.0.0 blanked values that form scripts reset; 1.1.1 fixed it).
 - **Scans on Linux:** `darkline ocr` reads nothing there until Darkline downloads its own models.
