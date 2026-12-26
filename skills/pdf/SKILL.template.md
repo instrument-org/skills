@@ -13,9 +13,9 @@ The names, paths, order, wording and style the person asked for win over anythin
 | New document someone reads or prints: letter, report, resume, invoice, handout | HTML and CSS, printed (below)                                                                                               |
 | Hundreds of pages from data, or everything at fixed coordinates                | ReportLab, installed for `python`; read [`reportlab.md`](reportlab.md) first                                                |
 | Page count, and what each page is made of                                      | `darkline info in.pdf --json`                                                                                               |
-| Read it, or answer a question from it | `read_file` on the PDF itself; past 20 pages, find the ones that matter with `darkline find` and pass them as `pages` |
-| Markdown or text to keep, or `read_file` does not open PDFs | `darkline export in.pdf --to md -o <job>/in.md`, or `darkline text in.pdf -p 1-3` |
-| Text out of a scan or photo | the same, with `--ocr auto`                                                                                                 |
+| Read it, or answer a question from it                                          | `read_file` on the PDF itself; past 20 pages, find the ones that matter with `darkline find` and pass them as `pages`       |
+| Markdown or text to keep, or `read_file` does not open PDFs                    | `darkline export in.pdf --to md -o <job>/in.md`, or `darkline text in.pdf -p 1-3`                                           |
+| Text out of a scan or photo                                                    | the same, with `--ocr auto`                                                                                                 |
 | Table to a spreadsheet, or PDF to Word                                         | `darkline export in.pdf -p 21 --to xlsx -o <job>/t.xlsx`, or `--to docx`                                                    |
 | Find words, or every email, phone, card, IBAN                                  | `darkline find in.pdf "phrase" --detail text`, or `--regex`, or `--pattern email`                                           |
 | Fill a form                                                                    | `darkline forms in.pdf --json`; no fields listed means overlay (below)                                                      |
