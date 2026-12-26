@@ -228,7 +228,7 @@ def within(box, rects):
     return any(x0 <= x <= x1 and y0 <= y <= y1 for x0, y0, x1, y1 in rects)
 
 
-def search(path, terms, picture_pages, repeated):
+def search(path, terms, picture_pages):
     """How often each term matches on each page, and the areas that cover the matches in pictures."""
     pages = read_pictures(path, picture_pages)
     pictures = {}
@@ -242,8 +242,6 @@ def search(path, terms, picture_pages, repeated):
         for match in find(path, term.find_args()):
             counts[term][match["page"]] += 1
             texts.setdefault(match["page"], []).extend(match["rects"])
-            if match["page"] in repeated:
-                areas.update((area_spec(match["page"], rect), True) for rect in match["rects"])
         if term.flag == "--pattern":
             found = search_pattern(pages, term.value) if pages else []
         elif term.regex:
@@ -263,73 +261,19 @@ def search(path, terms, picture_pages, repeated):
     return counts, list(areas), pages
 
 
-def repeated_pictures(path):
-    """Where each picture that a page shows more than once is shown, by page: a list of places per picture."""
-    places = {}
-    for placed in darkline("images", str(path))[0]["placements"]:
-        spots = places.setdefault(placed["page"], {}).setdefault(placed["image"], [])
-        if placed["bbox"] not in spots:
-            spots.append(placed["bbox"])
-    repeated = {page: [spots for spots in pictures.values() if len(spots) > 1] for page, pictures in places.items()}
-    return {page: pictures for page, pictures in repeated.items() if pictures}
-
-
-def overlap(a, b):
-    x0, y0, x1, y1 = max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3])
-    return (x0, y0, x1, y1) if x0 < x1 and y0 < y1 else None
-
-
-def one_copy_at_a_time(page, specs, pictures):
-    """All the areas whole, which also takes the page's matching text, then batches that each touch one copy of a repeated picture."""
-    boxes = []
-    for spec in specs:
-        x, y, w, h = map(float, spec.split(":")[1].split(","))
-        boxes.append((x, y, x + w, y + h))
-    batches = []
-    for spots in pictures:
-        for i, spot in enumerate(spots):
-            parts = [part for box in boxes if (part := overlap(box, spot))]
-            if any(overlap(part, other) for part in parts for other in spots[:i]):
-                raise DarklineError(f"page {page} shows one picture twice, each partly over the other, and an area covers both")
-            batches.append([area_spec(page, part) for part in parts])
-    return [specs, *(batch for batch in batches if batch)]
-
-
-def area_spec(page, box):
-    x0, y0, x1, y1 = box
-    return f"{page}:{x0:.2f},{y0:.2f},{x1 - x0:.2f},{y1 - y0:.2f}"
-
-
-def redact(source, target, terms, counts, areas, with_images, repeated):
-    """Redact the terms in the text layer and in what the file hides, and the areas.
-
-    A page with images goes in a command of its own: darkline blacks out, in
-    every image a command redacts, the areas of all the command's pages. A
-    picture a page shows more than once takes a command for each copy: darkline
-    changes its pixels under one copy only, and draws a box over the others.
-    """
+def redact(source, target, terms, counts, areas):
+    """Redact the terms in the text layer and in what the file hides, and the areas."""
     named = [part for term in terms for part in (term.flag, term.value)]
-    boxes = {}
-    for spec in areas:
-        boxes.setdefault(page_of(spec), []).append(spec)
-    pages = sorted({n for count in counts.values() for n in count} | set(boxes))
-    plain = [n for n in pages if n not in with_images]
-    step = 0
-    for group in [plain, *([n] for n in pages if n in with_images)]:
-        specs = [spec for n in group for spec in boxes.get(n, [])]
-        batches = [specs] if group else []
-        if specs and len(group) == 1 and group[0] in repeated:
-            batches = one_copy_at_a_time(group[0], specs, repeated[group[0]])
-        for batch in [batch[i : i + AREAS_AT_ONCE] for batch in batches for i in range(0, max(len(batch), 1), AREAS_AT_ONCE)]:
-            step += 1
-            output = target.with_name(f"{target.stem}-{step}.pdf")
-            flags = [part for spec in batch for part in ("--area", spec)]
-            [record] = darkline(
-                "redact", str(source), "-p", ",".join(map(str, group)), *named, *flags, "--remove-hidden", "-o", str(output)
-            )
-            if not record["details"]["verification"]["verified"]:
-                raise DarklineError("darkline found text left under a box")
-            source = output
+    pages = sorted({n for count in counts.values() for n in count} | {page_of(spec) for spec in areas})
+    for start in range(0, max(len(areas), 1) if pages else 0, AREAS_AT_ONCE):
+        output = target.with_name(f"{target.stem}-{start}.pdf")
+        flags = [part for spec in areas[start : start + AREAS_AT_ONCE] for part in ("--area", spec)]
+        [record] = darkline(
+            "redact", str(source), "-p", ",".join(map(str, pages)), *named, *flags, "--remove-hidden", "-o", str(output)
+        )
+        if not record["details"]["verification"]["verified"]:
+            raise DarklineError("darkline found text left under a box")
+        source = output
     source.replace(target)
 
 
@@ -356,10 +300,8 @@ def run(args, terms):
     [info] = darkline("info", str(args.input))
     pictured = [p["page"] for p in info["pages"] if p["kind"] != "empty" and (p["images"] or not p["has_text"])]
     read = [] if args.no_ocr or not terms else pictured
-    with_images = {p["page"] for p in info["pages"] if p["images"]}
-    repeated = repeated_pictures(args.input) if with_images else {}
     try:
-        found, areas, pages = search(args.input, terms, read, repeated)
+        found, areas, pages = search(args.input, terms, read)
     except DarklineError as error:
         if "OCR" not in str(error):
             raise
@@ -384,8 +326,8 @@ def run(args, terms):
         source, areas = args.input, [*args.area, *areas]
         for attempt in range(ROUNDS):
             result = Path(folder) / f"redacted-{attempt}.pdf"
-            redact(source, result, terms, found, areas, with_images, repeated)
-            found, areas, _ = search(result, terms, read, repeated)
+            redact(source, result, terms, found, areas)
+            found, areas, _ = search(result, terms, read)
             if not any(found.values()):
                 break
             source = result

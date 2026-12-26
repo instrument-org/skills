@@ -684,7 +684,7 @@ class TestRedact:
         assert darkline("find", str(out), "Jane")[0]["count"] == 0
 
     @pytest.mark.parametrize("hidden_text", [False, True])
-    def test_removes_the_pixels_under_every_copy_of_a_picture_shown_twice(self, tmp_path, hidden_text):
+    def test_removes_the_pixels_under_an_area_from_the_copy_it_covers(self, tmp_path, hidden_text):
         from PIL import Image, ImageDraw
         from reportlab.pdfgen import canvas
 
@@ -712,9 +712,9 @@ class TestRedact:
 
         assert result.returncode == 0, result.stderr
         darkline("images", str(out), "--extract", str(folder))
-        [left] = [Image.open(path).convert("L") for path in folder.iterdir()]
-        shades = [left.getpixel((60 if hidden_text else 300, i * 100 + 50)) for i in range(6)]
-        assert shades == [0, 0, 100, 130, 160, 190]
+        copies = [Image.open(path).convert("L") for path in folder.iterdir()]
+        shades = [[copy.getpixel((60 if hidden_text else 300, i * 100 + 50)) for i in range(6)] for copy in copies]
+        assert sorted(shades) == [[0, 70, 100, 130, 160, 190], [40, 0, 100, 130, 160, 190]]
 
     def test_removes_a_kind_of_text_from_a_scan(self, tmp_path):
         source = self.scan(tmp_path / "scan.pdf", [["Write to jane@acme.com today", "Card 4111 1111 1111 1111", "Order 4111 1111 1111 1112"]])
