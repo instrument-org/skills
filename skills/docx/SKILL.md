@@ -8,18 +8,18 @@ compatibility: "Outside Instrument: run scripts with `uv run --project <this fol
 
 The names, paths, order, wording and style the person asked for win over anything here, and so does the look of a document of theirs. For `python`, `python-docx`, `docxtpl` and Pillow are installed. `<job>` is a folder you name for this job.
 
-| Job                                                                       | Use                                                                                                                                                                     |
-| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| New letter, memo, report, proposal                                        | `python-docx` on the styles `compose.py` sets up (below)                                                                                                                |
-| Swap words, keep all the rest                                             | `python "<docx-skill-path>/scripts/edit.py" "<path to report.docx>" --find "Acme Inc" --replace "Acme LLC" --output <job>/report.docx`                                  |
-| Any other change to their document                                        | `python-docx` on the file itself, saved under a new name                                                                                                                |
-| This month's version of last month's report                               | A new file beside the old one, which stays as it was under its own name                                                                                                 |
-| Redline, suggest edits, or any change to a contract                       | Tracked changes with `redline.py` (below)                                                                                                                               |
-| Read it, footnotes and text boxes too, with the clause numbers Word shows | `python "<docx-skill-path>/scripts/extract-text.py" "<path to contract.docx>"`, not a loop over `doc.paragraphs`, which misses them                                     |
-| What changed between two versions, tracked or not                         | `python "<docx-skill-path>/scripts/compare.py" "<path to ours.docx>" "<path to theirs.docx>"` first. A change in a footnote never shows in a `diff` of `doc.paragraphs` |
-| Fill a template that has `{{ name }}` tags                                | `fill-template.py template.docx --list-placeholders`, then `fill-template.py template.docx <job>/out.docx --values-file values.json`                                    |
-| Old `.doc` to `.docx`, or a PDF of it                                     | `office convert file.doc --to docx`, `office convert report.docx --to pdf`                                                                                              |
-| PDF to an editable Word file                                              | `darkline export "<path to file.pdf>" --to docx -o <job>/file.docx` (add `--ocr auto` for a scan): text and tables come across, fonts and layout do not                 |
+| Job                                                                               | Use                                                                                                                                                                                   |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| New letter, memo, report, proposal                                                | `python-docx` on the styles `compose.py` sets up (below)                                                                                                                              |
+| Swap words, keep all the rest                                                     | `python "<docx-skill-path>/scripts/edit.py" "<path to report.docx>" --find "Acme Inc" --replace "Acme LLC" --output <job>/report.docx`                                                |
+| Any other change to their document                                                | `python-docx` on the file itself, saved under a new name                                                                                                                              |
+| This month's version of last month's report                                       | A new file beside the old one, which stays as it was under its own name                                                                                                               |
+| Redline, suggest edits, or any change to a contract                               | Tracked changes with `redline.py` (below)                                                                                                                                             |
+| Read it: clause numbers, tables, tracked changes, comments, footnotes, text boxes | `read_file` on the .docx. If it answers "Cannot read binary file", `python "<docx-skill-path>/scripts/extract-text.py" "<path to contract.docx>"`. Never a loop over `doc.paragraphs` |
+| What changed between two versions, tracked or not                                 | `python "<docx-skill-path>/scripts/compare.py" "<path to ours.docx>" "<path to theirs.docx>"` first. A change in a footnote never shows in a `diff` of `doc.paragraphs`               |
+| Fill a template that has `{{ name }}` tags                                        | `fill-template.py template.docx --list-placeholders`, then `fill-template.py template.docx <job>/out.docx --values-file values.json`                                                  |
+| Old `.doc` to `.docx`, or a PDF of it                                             | `office convert file.doc --to docx`, `office convert report.docx --to pdf`                                                                                                            |
+| PDF to an editable Word file                                                      | `darkline export "<path to file.pdf>" --to docx -o <job>/file.docx` (add `--ocr auto` for a scan): text and tables come across, fonts and layout do not                               |
 
 Every script takes `--help`.
 
@@ -82,9 +82,9 @@ python "<docx-skill-path>/scripts/redline.py" "<path to contract.docx>" --author
 
 ## What goes wrong without an error
 
-- `doc.paragraphs` leaves out footnotes, endnotes, text boxes, headers and every table, so text read or compared that way misses a change in one of them. Read with `extract-text.py` and compare with `compare.py`.
+- `doc.paragraphs` leaves out footnotes, endnotes, text boxes, headers and every table, so text read or compared that way misses a change in one of them. Read with `read_file` or `extract-text.py`, and compare with `compare.py`.
 - An edit made with plain `python-docx` is not a tracked change, so the other side cannot see or reject it.
-- Clause numbers are not in the text. Word generates them, so `paragraph.text` lacks them and counting paragraphs gives the wrong one. Cite the numbers `extract-text.py` prints.
+- Clause numbers are not in the text. Word generates them, so `paragraph.text` lacks them and counting paragraphs gives the wrong one. Cite the numbers `read_file` or `extract-text.py` shows.
 - `paragraph.text` and `.runs` skip text inside tracked changes. On a document that already has some, read it with `redline.py <file> --show accept` or `--show reject`.
 - Assigning `paragraph.text` flattens bold, links and size to one look. Change `run.text`, or use `edit.py`, which finds words split across runs.
 - `edit.py` and `redline.py` say on stderr where they left a match, such as a comment or a link's address. Read it, and change those by hand or tell the person.

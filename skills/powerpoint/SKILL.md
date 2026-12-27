@@ -8,15 +8,15 @@ compatibility: "Outside Instrument: run scripts with `uv run --project <this fol
 
 The names, paths, order, wording and style the person asked for win over anything here, and so does the look of a deck or template of theirs. For `python`, `python-pptx`, `lxml` and Pillow are installed. `<job>` is a folder you name for this job.
 
-| Job                                                                             | Use                                                                                                                                |
-| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| New deck                                                                        | `python-pptx` with the functions in `compose.py` (below)                                                                           |
-| Swap words on the slides, keep all the rest                                     | `python "<powerpoint-skill-path>/scripts/replace.py" "<path to deck.pptx>" <job>/deck.pptx --find "Acme Inc" --replace "Acme LLC"` |
-| Any other change to their deck                                                  | `python-pptx` on the file itself, saved under a new name                                                                           |
-| This quarter's version of last quarter's deck                                   | A new file beside the old one, which stays as it was under its own name                                                            |
-| New deck out of a template's own slides, or slides copied, dropped or reordered | `slides.py` (below)                                                                                                                |
-| Read the words, or find where they are                                          | `extract-text.py deck.pptx`, `inventory.py deck.pptx`                                                                              |
-| Old `.ppt` to `.pptx`, or a PDF of it                                           | `office convert old.ppt --to pptx`, `office convert deck.pptx --to pdf`                                                            |
+| Job                                                                             | Use                                                                                                                                                                                                      |
+| ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| New deck                                                                        | `python-pptx` with the functions in `compose.py` (below)                                                                                                                                                 |
+| Swap words on the slides, keep all the rest                                     | `python "<powerpoint-skill-path>/scripts/replace.py" "<path to deck.pptx>" <job>/deck.pptx --find "Acme Inc" --replace "Acme LLC"`                                                                       |
+| Any other change to their deck                                                  | `python-pptx` on the file itself, saved under a new name                                                                                                                                                 |
+| This quarter's version of last quarter's deck                                   | A new file beside the old one, which stays as it was under its own name                                                                                                                                  |
+| New deck out of a template's own slides, or slides copied, dropped or reordered | `slides.py` (below)                                                                                                                                                                                      |
+| Read it: slide text, tables, chart figures, notes, comments, hidden slides      | `read_file` on the .pptx. If it answers "Cannot read binary file", or for the data sheet behind a chart, `extract-text.py deck.pptx`. Shape positions and numbers for a change: `inventory.py deck.pptx` |
+| Old `.ppt` to `.pptx`, or a PDF of it                                           | `office convert old.ppt --to pptx`, `office convert deck.pptx --to pdf`                                                                                                                                  |
 
 Every script takes `--help`.
 

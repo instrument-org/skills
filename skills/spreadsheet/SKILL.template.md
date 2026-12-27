@@ -8,16 +8,16 @@ compatibility: "Outside Instrument: run scripts with `uv run --project <this fol
 
 The names, paths, order, columns and style the person asked for win over anything here, and an existing workbook's own conventions win over the ones below. For `python`, `openpyxl`, pandas, `pyarrow` and `lxml` are installed. `<job>` is a folder you name for this job.
 
-| Job                                                                          | Use                                                                                                 |
-| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Change figures or formulas, or add a row at the end, in a workbook they sent | `edit.py`, then `office recalc` (below); everything else stays as it was                            |
-| Any other change to it                                                       | `openpyxl`, after `validate.py "<path to budget.xlsx>" --openpyxl-loss` says what a save would drop |
-| This month's version of last month's workbook                                | A new file beside the old one, which stays as it was under its own name                             |
-| New workbook                                                                 | `openpyxl`, then `office recalc` (what good looks like, below)                                      |
-| Filter, join, group, or read CSV and Parquet                                 | pandas                                                                                              |
-| Look at a file, formulas shown where no result is saved                      | `python "<spreadsheet-skill-path>/scripts/read.py" "<path to file>"`                                |
-| Apple Numbers, in or out                                                     | `node "<spreadsheet-skill-path>/scripts/numbers-bridge.ts" in.numbers --output <job>/out.xlsx`      |
-| Old `.xls` to `.xlsx`, or a CSV per sheet                                    | `office convert old.xls --to xlsx`, `office convert book.xlsx --to csv`                             |
+| Job                                                                          | Use                                                                                                                                                                                                                                   |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Change figures or formulas, or add a row at the end, in a workbook they sent | `edit.py`, then `office recalc` (below); everything else stays as it was                                                                                                                                                              |
+| Any other change to it                                                       | `openpyxl`, after `validate.py "<path to budget.xlsx>" --openpyxl-loss` says what a save would drop                                                                                                                                   |
+| This month's version of last month's workbook                                | A new file beside the old one, which stays as it was under its own name                                                                                                                                                               |
+| New workbook                                                                 | `openpyxl`, then `office recalc` (what good looks like, below)                                                                                                                                                                        |
+| Filter, join, group, or read CSV and Parquet                                 | pandas                                                                                                                                                                                                                                |
+| Look at an .xlsx: values, formulas, colors, comments, hidden rows and sheets | `read_file` on the file. For a CSV, Parquet or values before rounding, or if it answers "Cannot read binary file", `python "<spreadsheet-skill-path>/scripts/read.py" "<path to file>"`. Totals over a sheet it shows in part: pandas |
+| Apple Numbers, in or out                                                     | `node "<spreadsheet-skill-path>/scripts/numbers-bridge.ts" in.numbers --output <job>/out.xlsx`                                                                                                                                        |
+| Old `.xls` to `.xlsx`, or a CSV per sheet                                    | `office convert old.xls --to xlsx`, `office convert book.xlsx --to csv`                                                                                                                                                               |
 
 Every script takes `--help`.
 
