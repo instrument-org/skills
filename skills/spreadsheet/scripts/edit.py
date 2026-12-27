@@ -30,7 +30,7 @@ from functools import cached_property
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _setup import missing
+from _setup import missing, recalculation
 
 try:
     from lxml import etree
@@ -648,6 +648,15 @@ def delete_row(data, sheet_name, number, allow_loss, keep_vba):
     return out.getvalue()
 
 
+def has_formulas(data):
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        return any(
+            parse(archive.read(name)).find("{*}sheetData/{*}row/{*}c/{*}f") is not None
+            for name in archive.namelist()
+            if name.startswith("xl/worksheets/") and name.endswith(".xml")
+        )
+
+
 def main():
     parser = argparse.ArgumentParser(description="Edit an Excel spreadsheet")
     parser.add_argument("input", help="Input .xlsx or .xlsm file")
@@ -727,6 +736,8 @@ def main():
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_bytes(data)
     print(f"Saved: {output}")
+    if has_formulas(data):
+        print(f"Its formulas have no saved results, so a preview shows them as empty; {recalculation()}")
 
 
 if __name__ == "__main__":

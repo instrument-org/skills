@@ -26,7 +26,10 @@ def missing(name: str) -> str:
 def recalculation() -> str:
     """How to have a workbook's formulas calculated and their results saved in it."""
     if os.environ.get("INSTRUMENT_WORK"):
-        return "run `office recalc` on the workbook"
+        return (
+            "run `office recalc` on the workbook, which writes the results in and leaves the rest "
+            "as it is, sparklines, dropdowns and charts included"
+        )
     return "have LibreOffice calculate them: soffice --headless --convert-to xlsx --outdir <a new folder> <the workbook>"
 
 

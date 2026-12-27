@@ -465,6 +465,21 @@ class TestEdit:
         assert openpyxl.load_workbook(out, data_only=True)["Sales"]["C2"].value is None
         assert openpyxl.load_workbook(out).calculation.fullCalcOnLoad
 
+    @pytest.mark.parametrize(("formula", "warns"), [("=A1*2", True), (3, False)])
+    def test_says_when_formulas_need_recalculating(self, tmp_path, monkeypatch, formula, warns):
+        monkeypatch.setenv("INSTRUMENT_WORK", "/work")
+        source = tmp_path / "budget.xlsx"
+        workbook = openpyxl.Workbook()
+        workbook.active.append([1, formula])
+        workbook.save(source)
+
+        out = tmp_path / "out.xlsx"
+        result = run("edit.py", str(source), "--output", str(out), "--set-cell", "A1=5")
+
+        assert result.returncode == 0
+        assert result.stdout.startswith(f"Saved: {out}\n")
+        assert ("`office recalc`" in result.stdout) is warns
+
     def test_keeps_formulas_that_shared_one_with_the_edited_cell(self, sample_xlsx, tmp_path):
         """Excel stores a filled-down formula once, on its first cell."""
         source = replace_in_sheet(
