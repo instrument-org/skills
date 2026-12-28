@@ -59,6 +59,39 @@ describe("wireframe's build.mjs", () => {
     `);
   });
 
+  it("labels the current design in a set A Now, and counts the new frames without it", () => {
+    const now = (title: string) =>
+      `<script>frame({ group: "A", title: "${title}", note: "n", now: true, body: "<p>hi</p>" });</script>`;
+    const labelsOf = (frames: string) =>
+      run([BUILD, "part.frames.html", "page.html"], part(frames))
+        .stdout.split("\n")
+        .filter((line) => / {2}line/.test(line));
+    expect(labelsOf(`${now("Paying")}\n${frame("Paying")}`))
+      .toMatchInlineSnapshot(`
+        [
+          "A Now  Paying  line 2",
+          "A1     Paying  line 3",
+        ]
+      `);
+    expect(labelsOf(`${now("Paying")}\n${now("Paid")}\n${frame("Paying")}`))
+      .toMatchInlineSnapshot(`
+        [
+          "A Now 1  Paying  line 2",
+          "A Now 2  Paid  line 3",
+          "A1       Paying  line 4",
+        ]
+      `);
+  });
+
+  it("draws the current design beside its replacement at twice the width", () => {
+    const dir = part(
+      `<script>frame({ group: "A", title: "Card", note: "n", ...sideBySide("<p>old</p>", "<p>new</p>", { w: 420, h: 260 }) });</script>`,
+    );
+    const { stdout } = run([BUILD, "part.frames.html", "page.html"], dir);
+    expect(failsIn(stdout)).toEqual([]);
+    expect(stdout).toContain("1 of 1 frames drawn");
+  });
+
   it("creates the folder it writes into", () => {
     const dir = part(frame("Paying"));
     const page = join("finished work", "page.html");

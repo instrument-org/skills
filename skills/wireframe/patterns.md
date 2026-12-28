@@ -25,7 +25,7 @@ The frames don't have to be a sequence in time. There are four common setups:
 - **Moments.** Before, during and after an interaction. This is the default, and most proposals need it.
 - **Conditions.** One panel in every state it can be in: empty, loading, one item, many, denied, expired, offline. Use `panel` with a small `w` and `h`, and the grid fits five or six across.
 - **Widths.** The same screen at 1440, 900 and 390, to show the layout holds up. These take a lot of work, so only draw them when the responsive behavior is the question.
-- **Options.** Two or more ways to solve the same thing, for the reader to pick between. Put each option in a group (below), in the order you'd recommend them, with the current design first. Options often combine with moments or conditions: each option walks the same few screens, so the reader can say "B, but with A's empty state".
+- **Options.** Two or more ways to solve the same thing, for the reader to pick between. Put each option in a group (below), in the order you'd recommend them. Options often combine with moments or conditions: each option walks the same few screens, so the reader can say "B, but with A's empty state".
 
 Whichever you pick, each note should say how its frame differs from the others. If you could swap two frames and their notes would still fit, the frames aren't telling the reader anything.
 
@@ -60,7 +60,7 @@ Whichever you pick, each note should say how its frame differs from the others. 
 </script>
 ```
 
-- A frame's label is its group's mark and its place in the group, so the second frame of A is A2 and the second of Now is Now 2.
+- A frame's label is its group's mark and its place in the group, so the second frame of A is A2 and the second of Now is Now 2. A frame with `now: true` is A Now, and A's other frames count from A1 without it.
 - A group has one name, shown the same way in the grid's heading, in the enlarged view's strip and in the frames' labels. A letter mark goes with a `name` ("A First option"). A word mark is the whole name, so leave `name` out: `{ mark: "Starters", note: "…" }`, never `{ mark: "Starters", name: "Prompt and opening suggestions" }`, which would label the frames "Starters 2" under a heading that says something else.
 - The grid draws each group under one slim heading, with a rule in its color down the left margin from the heading to its last frame, and labels its frames in that color. The enlarged view shows a bar per frame in runs by group along the bottom, with the open group's name under its run.
 

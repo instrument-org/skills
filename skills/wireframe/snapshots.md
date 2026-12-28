@@ -18,7 +18,8 @@ agent-browser eval --stdin < <skill>/snapshot.js > pricing.json
 ```html
 <script>
   frame({
-    title: "Pricing (Current design)",
+    title: "Pricing",
+    now: true,
     note: "…",
     ...snap.size("pricing"),
     body: snap("pricing"),

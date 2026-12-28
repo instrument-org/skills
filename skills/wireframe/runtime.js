@@ -12,6 +12,7 @@
     "w",
     "h",
     "group",
+    "now",
     "pick",
     "verdict",
     "dark",
@@ -94,7 +95,7 @@
     if (why.length) fail("Page", why.join("; "));
   };
 
-  /** One frame: `title`, `note` and `body`, with `w`, `h`, `group`, `pick` and `dark` when it needs them. */
+  /** One frame: `title`, `note` and `body`, with `w`, `h`, `group`, `now`, `pick` and `dark` when it needs them. */
   const frame = (s) => {
     if (!plain(s))
       return fail(
@@ -114,7 +115,7 @@
       why.push(`its \`body\` is ${kind(s.body)}, not HTML`);
     if (!size(s.w) || !size(s.h))
       why.push("`w` and `h` are pixel counts, or left out for 1280 by 800");
-    for (const k of ["pick", "dark"])
+    for (const k of ["now", "pick", "dark"])
       if (s[k] !== undefined && typeof s[k] !== "boolean")
         why.push(`\`${k}\` is true or left out`);
     if (s.verdict !== undefined && !["skip", "later"].includes(s.verdict))
@@ -124,6 +125,10 @@
     if (s.group !== undefined && !Object.hasOwn(wf.groups, s.group))
       why.push(
         `its group \`${s.group}\` isn't declared; meta({ groups }) declares ${Object.keys(wf.groups).join(", ") || "none"}`,
+      );
+    if (s.now && wf.groups[s.group]?.mark === "Now")
+      why.push(
+        "its group is the current design already, so leave out `now: true`",
       );
     const starred =
       s.pick && wf.states.find((t) => t.pick && t.group === s.group);

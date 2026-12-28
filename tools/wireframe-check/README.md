@@ -6,7 +6,7 @@ Drives the wireframe skill's enlarged view in headless Chromium and prints one F
 pnpm wireframe-check [--keep <dir>]
 ```
 
-It writes a handful of fixture pages with the skill's own `new.mjs` (no groups, groups with a current design, stars, a skip and a later, a page declaring its own frame size, an ungrouped lead-in, a single group, a frame still carrying a `compare` field, tall frames at one per row, frames with callouts, frames that are all link and button, sixty frames in fifteen groups, and frames drawn from a snapshot with `add-snapshot.mjs`), opens each at 1440x900, and walks it:
+It writes a handful of fixture pages with the skill's own `new.mjs` (no groups, groups with a current design, a current design inside each set, stars, a skip and a later, a page declaring its own frame size, an ungrouped lead-in, a single group, a frame still carrying a `compare` field, tall frames at one per row, frames with callouts, frames that are all link and button, sixty frames in fifteen groups, and frames drawn from a snapshot with `add-snapshot.mjs`), opens each at 1440x900, and walks it:
 
 - no script errors
 - the title block and the bottom band keep one height across every frame, with notes of one line and of two

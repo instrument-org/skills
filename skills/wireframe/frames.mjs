@@ -261,22 +261,31 @@ export function frameList(
 
 /**
  * Each frame's label as the page shows it: its group's mark and place, A2 or "Now 2",
- * a plain number outside any group, and nothing in a group whose mark is "". Keep in
- * step with `label` in main.html.
- * @param {{ group?: string }[]} states
+ * a plain number outside any group, and nothing in a group whose mark is "". A frame with
+ * `now: true` is "A Now", numbered only when its group has more than one, and isn't
+ * counted in the others' places. Keep in step with `label` in main.html.
+ * @param {{ group?: string, now?: boolean }[]} states
  * @param {Record<string, { mark?: string }>} groups
  */
 export function labels(states, groups) {
-  const seen = new Map();
-  return states.map((s) => {
-    const key =
-      s.group !== undefined && Object.hasOwn(groups, s.group)
-        ? s.group
-        : undefined;
-    const n = (seen.get(key) ?? 0) + 1;
-    seen.set(key, n);
-    if (key === undefined) return String(n);
-    const mark = groups[key].mark ?? "";
+  const keyOf = (/** @type {{ group?: string }} */ s) =>
+    s.group !== undefined && Object.hasOwn(groups, s.group)
+      ? s.group
+      : undefined;
+  return states.map((s, i) => {
+    const key = keyOf(s);
+    const mark = key === undefined ? "" : (groups[key].mark ?? "");
+    const set = states.filter((t) => keyOf(t) === key);
+    if (s.now) {
+      const nows = set.filter((t) => t.now);
+      return [mark, "Now", nows.length > 1 ? nows.indexOf(s) + 1 : ""]
+        .filter(Boolean)
+        .join(" ");
+    }
+    if (key === undefined) return String(set.indexOf(s) + 1);
+    const n = states
+      .slice(0, i + 1)
+      .filter((t) => keyOf(t) === key && !t.now).length;
     if (!mark) return "";
     return mark.length === 1 ? `${mark}${n}` : `${mark} ${n}`;
   });

@@ -83,6 +83,19 @@ const crop = (
 ) =>
   `<div class="relative overflow-hidden" style="width:${w}px;height:${h}px"><div class="absolute" style="left:${-x}px;top:${-y}px;width:${size[0]}px;height:${size[1]}px">${html}</div></div>`;
 
+/** The current design beside its replacement: two drawings, each `w` by `h`, under "Now" and "Proposed" in the set's color. Spread it into the frame, whose size it sets: `frame({ title, note, ...sideBySide(oldCard, newCard, { w: 420, h: 260 }) })`. */
+const sideBySide = (now, proposed, { w = 600, h = 400 } = {}) => {
+  const pad = 32,
+    head = 36;
+  const half = (word, color, html) =>
+    `<div style="flex:none;width:${w}px"><p style="margin:0;height:${head}px;font:600 15px/20px system-ui,sans-serif;color:${color}">${word}</p><div style="position:relative;width:${w}px;height:${h}px">${html}</div></div>`;
+  return {
+    w: w * 2 + pad * 3,
+    h: h + head + pad * 2,
+    body: `<div style="box-sizing:border-box;display:flex;gap:${pad}px;width:100%;height:100%;padding:${pad}px;background:light-dark(#f5f5f4,#1c1917)">${half("Now", "light-dark(#78716c,#d6d3d1)", now)}${half("Proposed", "var(--tone,light-dark(#0284c7,#7dd3fc))", proposed)}</div>`,
+  };
+};
+
 /** A grey block standing in for a picture, a map or anything incidental, sized by its classes. `children` sit inside it. */
 const box = (cls = "h-24 w-full", children = "") =>
   `<div class="rounded-lg bg-black/[0.07] ${cls}">${children}</div>`;

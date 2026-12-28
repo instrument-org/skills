@@ -77,10 +77,10 @@ The build lists the frames by label, then prints a FAIL line with the part's lin
 
 ## meta() and frame()
 
-| Call                                                             | Fields                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `meta({ title, line, source, groups })`                          | `title` names the page, `line` is the one line under it and the page's description, `source` says what you drew from and what you made up. `groups` below. `slotH` and `tileMin` set the grid's tile height and narrowest tile, in pixels                                                                                                                                                                                                                                                             |
-| `frame({ title, note, body, w, h, group, pick, verdict, dark })` | `title`, `note` and `body` are required. `w` and `h` are its true size, 1280 by 800 when left out. `group` is a key of `meta`'s `groups`. `pick: true` stars the frame you'd choose, at most one in each group, or one in all on a page with no groups: an option drawn in several frames gets its star on one of them. `verdict: "skip"` marks an option you'd drop and `verdict: "later"` one to build later; a frame takes a pick or a verdict, not both. `dark: true` draws it in the dark scheme |
+| Call                                                                  | Fields                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `meta({ title, line, source, groups })`                               | `title` names the page, `line` is the one line under it and the page's description, `source` says what you drew from and what you made up. `groups` below. `slotH` and `tileMin` set the grid's tile height and narrowest tile, in pixels                                                                                                                                                                                                                                                                                                                                        |
+| `frame({ title, note, body, w, h, group, now, pick, verdict, dark })` | `title`, `note` and `body` are required. `w` and `h` are its true size, 1280 by 800 when left out. `group` is a key of `meta`'s `groups`. `now: true` marks today's screen in a set that also holds its replacement. `pick: true` stars the frame you'd choose, at most one in each group, or one in all on a page with no groups: an option drawn in several frames gets its star on one of them. `verdict: "skip"` marks an option you'd drop and `verdict: "later"` one to build later; a frame takes a pick or a verdict, not both. `dark: true` draws it in the dark scheme |
 
 ### Groups
 
@@ -88,9 +88,18 @@ When the frames fall into sets the reader will name back to you (options, the cu
 
 - `mark` is what the reader says: a letter for an option, with a `name` beside it; a word such as `Now` that is the set's whole name, so it takes no `name`; or `""` for no label. Frames are labeled A1, A2, Now 1 for you, so a title never carries a letter.
 - `note` says in one line what the whole set tries, so frame notes only say what each screen does.
-- `tone` is one of `gray`, `sky`, `emerald`, `amber`, `rose` or `indigo`. Left out, sets take colors in order. Gray suits the current design.
-- Keep a group's frames together: the current design first, then the options in the order you'd recommend them, all on one page. Use groups only for two or more sets; one walk through one design needs none.
-- Keep the current design short: the one or two screens that show the problem, so the reader reaches the options in a press or two. Where an option redraws a screen the current design leaves out, its note says in a clause what that screen does today. Draw more of today only when comparing a screen's old and new is the point.
+- `tone` is one of `gray`, `sky`, `emerald`, `amber`, `rose` or `indigo`. Left out, sets take colors in order. Gray is for the current design.
+- Keep a group's frames together, and the options in the order you'd recommend them, all on one page. Use groups only for two or more sets; one walk through one design needs none.
+
+### Old and new
+
+When the page changes something that exists, lay out old and new by what the reader is deciding. A layout the person asks for wins, and one page can mix them.
+
+- **Side by side**, for one small thing and its one replacement: a card, a menu, a toast, a phone screen, up to about 640 wide. Draw both in one frame with `sideBySide`, so each press moves on to the next change.
+- **One after the other**, for a window or a page, which side by side would halve, and for several separate changes. Give each change a group of its own, lettered and named for what it changes: today's screen with `now: true`, then the new one, under the same title.
+- **Today once, then the options**, for several answers to the same screen. Put today in a gray `Now` group at the front, only the one or two screens that show the problem, so the reader reaches the options in a press or two. Where an option redraws a screen `Now` leaves out, its note says in a clause what that screen does today. When the options are small, put today beside each one with `sideBySide` and leave the `Now` group out.
+
+The current design is always called Now and always gray, and what you propose takes its set's color. `now: true` does both, labeling the frame "A Now" while the new frames are A1, A2, so leave `tone` off a set that holds one, and keep "before", "after" and "today" out of titles.
 
 ### Marks
 
@@ -105,15 +114,16 @@ Each returns HTML. Most take what goes inside first and options second: pass you
 
 On every page:
 
-| Piece                                                              | Draws                                                                                                                               |
-| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `win(children, { title, side, top, over })`                        | A desktop window: title bar, then `children`, with a `side` column, a `top` bar and an `over` layer. `win("Mail", inner)` works too |
-| `bar(children, { end, h, rule })`                                  | A row of controls, `end` against the right edge                                                                                     |
-| `card(children, { title, line, icon, end, foot, w })`              | A bordered panel with a head and a foot                                                                                             |
-| `chip(label, { cls, icon, on })`, `pill(label, { icon, on, end })` | A status label; a rounded label a person presses                                                                                    |
-| `composer({ text, ph, chips, start, end, focus, w })`              | A box a person types into                                                                                                           |
-| `box(cls, children)`                                               | A grey block standing in for a picture                                                                                              |
-| `crop(html, { x, y, w, h })`                                       | A `w` by `h` window onto a true-size drawing, for a frame about one control                                                         |
+| Piece                                                              | Draws                                                                                                                                                                                                                                                   |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `win(children, { title, side, top, over })`                        | A desktop window: title bar, then `children`, with a `side` column, a `top` bar and an `over` layer. `win("Mail", inner)` works too                                                                                                                     |
+| `bar(children, { end, h, rule })`                                  | A row of controls, `end` against the right edge                                                                                                                                                                                                         |
+| `card(children, { title, line, icon, end, foot, w })`              | A bordered panel with a head and a foot                                                                                                                                                                                                                 |
+| `chip(label, { cls, icon, on })`, `pill(label, { icon, on, end })` | A status label; a rounded label a person presses                                                                                                                                                                                                        |
+| `composer({ text, ph, chips, start, end, focus, w })`              | A box a person types into                                                                                                                                                                                                                               |
+| `box(cls, children)`                                               | A grey block standing in for a picture                                                                                                                                                                                                                  |
+| `crop(html, { x, y, w, h })`                                       | A `w` by `h` window onto a true-size drawing, for a frame about one control                                                                                                                                                                             |
+| `sideBySide(now, proposed, { w, h })`                              | Today's drawing and its replacement in one frame, each `w` by `h`, labeled Now and Proposed. It follows the frame's `dark: true`. It sets the frame's size, so spread it: `frame({ title, note, ...sideBySide(oldCard, newCard, { w: 420, h: 260 }) })` |
 
 Only on a page drawn without a project's kit, which brings its own in their place:
 
@@ -154,7 +164,7 @@ Icons are Phosphor regular, `ph ph-<name>`. Write class names out whole: one bui
 
 Write them the way a designer talks to a teammate in a design review.
 
-- A title names the screen like an artboard, in a word or two (_Choose a plan_), with the state after it when frames share a screen (_Notifications allowed_). The product as it ships today, outside a current-design group, adds _(Current design)_. A title never explains, so no colon, no "X, not Y", no reason.
+- A title names the screen like an artboard, in a word or two (_Choose a plan_), with the state after it when frames share a screen (_Notifications allowed_). A title never explains, so no colon, no "X, not Y", no reason.
 - A note is one sentence under about 160 characters, in the first person and the active voice, leading with the decision: "We check the seat is still free before we charge the card, so nobody pays for a seat they didn't get." Add a second only when you need it.
 - Assume the reader saw no earlier version: no "unchanged", "from last round" or "New:". If something has to be built, say so in a sentence.
 - Read each aloud and rewrite passive voice, a label and a colon before the point, a sentence opening on a participle, objects that talk ("the row says"), piled-up nouns, and clauses chained with semicolons.

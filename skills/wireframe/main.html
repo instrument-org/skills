@@ -1284,7 +1284,9 @@
         // ---- groups ----------------------------------------------------------
         // A frame in a group is labeled by the group's mark and its place in
         // the group, A2, or "Now 2" for a longer mark. A frame outside any
-        // group keeps its plain number.
+        // group keeps its plain number. A frame with `now: true` draws the
+        // current design inside another set: it reads "A Now" in gray, and
+        // the set's own frames are numbered without it.
         const GROUPS = typeof groups === "object" && groups ? groups : {};
         const TONES = ["gray", "sky", "emerald", "amber", "rose", "indigo"];
         const RAMP = TONES.slice(1);
@@ -1302,13 +1304,15 @@
         const groupOf = (i) => (groupKeys.includes(states[i].group) ? groupAt(groupKeys.indexOf(states[i].group)) : null);
         const label = (i) => {
           const g = groupOf(i);
-          const n = states.slice(0, i + 1).filter((_, j) => (groupOf(j)?.k ?? -1) === (g?.k ?? -1)).length;
-          if (!g) return String(n);
+          const alike = (s, j) => (groupOf(j)?.k ?? -1) === (g?.k ?? -1) && Boolean(s.now) === Boolean(states[i].now);
+          const n = states.slice(0, i + 1).filter(alike).length;
+          if (states[i].now) return [g?.mark, "Now", states.filter(alike).length > 1 ? n : ""].filter(Boolean).join(" ");
+          if (!g) return String(i + 1 - states.slice(0, i).filter((_, j) => groupOf(j)).length);
           if (!g.mark) return "";
           return g.mark.length === 1 ? `${g.mark}${n}` : `${g.mark} ${n}`;
         };
         // The label as it leads a line of text: "B2 Pricing", "3. Pricing".
-        const lead = (i) => (label(i) ? `${label(i)}${groupOf(i) ? " " : ". "}` : "");
+        const lead = (i) => (label(i) ? `${label(i)}${groupOf(i) || states[i].now ? " " : ". "}` : "");
         // A group's heading: its mark in its color, its name unless the mark
         // is a word and so the name itself, and its note.
         const heading = (g) =>
@@ -1327,11 +1331,12 @@
               : states[i].verdict === "later"
                 ? `<span class="tone-text v-glyph mr-1" title="${VERDICT_WORD.later}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12.8" r="7.4" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 12.8V8.8M9.6 2h4.8M12 2v3.4M18 6.4l1.4-1.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span>`
                 : "";
+        const toneOf = (i) => `tone-${states[i].now ? "gray" : groupOf(i)?.tone ?? "plain"}`;
         const labelHtml = (i) => {
           const g = groupOf(i);
-          if (!g) return `${label(i)}. ${starHtml(i)}`;
+          if (!g && !states[i].now) return `${label(i)}. ${starHtml(i)}`;
           const lab = label(i) ? `<span class="${states[i].verdict === "skip" ? "tone-text v-quiet v-struck" : "tone-text"} mr-1 font-mono font-semibold">${label(i)}</span>` : "";
-          return `<span class="tone-${g.tone}">${starHtml(i) + lab}</span>`;
+          return `<span class="${toneOf(i)}">${starHtml(i) + lab}</span>`;
         };
 
 
@@ -1339,7 +1344,7 @@
           <figure class="tile${verdictOf(i) ? ` v-${verdictOf(i)}` : ""} m-0 flex flex-col overflow-hidden border-[0.5px] border-border bg-card p-3 break-inside-avoid">
             <div class="slot flex h-[var(--slot-h)] items-center justify-center">
               <div
-                class="frame w-[calc(var(--w)*var(--s))] cursor-zoom-in overflow-hidden rounded-sm ring-[0.5px] ring-border h-[calc(var(--h)*var(--s))]"
+                class="frame${groupOf(i) ? ` tone-${groupOf(i).tone}` : ""} w-[calc(var(--w)*var(--s))] cursor-zoom-in overflow-hidden rounded-sm ring-[0.5px] ring-border h-[calc(var(--h)*var(--s))]"
                 data-w="${state.w || W}"${state.dark ? ' data-scheme="dark"' : ""}
                 data-h="${state.h || H}"
                 style="--w:${state.w || W}px; --h:${state.h || H}px; --s:0.2"
@@ -1819,8 +1824,6 @@
         // link) sets it, and nothing else on screen keeps state of its own.
         const viewerStrip = document.querySelector("#viewer-strip");
         const tiles = () => rack.querySelectorAll(".frame");
-        const toneOf = (i) => `tone-${groupOf(i)?.tone ?? "plain"}`;
-
         const showFrame = (index) => {
           const tile = tiles()[index];
           if (!tile) return;
@@ -1866,7 +1869,7 @@
           viewerLabel.closest(".head").className = `head ${toneOf(openIndex)}${v ? ` v-${v}` : ""}`;
           viewerLabel.className = `${toneOf(openIndex)}${v ? ` v-chip v-${v}` : ""}`;
           const glyph = { pick: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.94 6.1 6.56.8-4.84 4.56 1.24 6.54L12 17.8l-5.9 3.2 1.24-6.54L2.5 9.9l6.56-.8z" fill="currentColor"/></svg>`, later: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12.8" r="7.4" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 12.8V8.8M9.6 2h4.8M12 2v3.4M18 6.4l1.4-1.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>` }[v] ?? "";
-          viewerLabel.innerHTML = g && label(openIndex) ? `${glyph}<span class="t">${label(openIndex)}</span>` : v ? glyph : "";
+          viewerLabel.innerHTML = (g || state.now) && label(openIndex) ? `${glyph}<span class="t">${label(openIndex)}</span>` : v ? glyph : "";
           viewerLabel.title = v === "pick" ? recommended(openIndex) : VERDICT_WORD[v] ?? "";
           viewerPick.className = `${toneOf(openIndex)}${v ? ` v-${v}` : ""}`;
           viewerPick.hidden = !v;
@@ -1905,15 +1908,14 @@
             if (runs.at(-1)?.k === k) runs.at(-1).frames.push(i);
             else runs.push({ k, tone: k < 0 ? "tone-plain" : `tone-${groupAt(k).tone}`, frames: [i] });
           });
-          const g = groupOf(openIndex);
           const bar = (i) => {
             const name = `${lead(i)}${states[i].title}${states[i].pick ? ` · ${recommended(i)}` : states[i].verdict ? ` · ${VERDICT_WORD[states[i].verdict]}` : ""}`;
-            const cls = [i < openIndex ? "passed" : "", states[i].pick ? "pick" : "", states[i].verdict ? `v-${states[i].verdict}` : ""].filter(Boolean).join(" ");
+            const cls = [states[i].now ? "tone-gray" : "", i < openIndex ? "passed" : "", states[i].pick ? "pick" : "", states[i].verdict ? `v-${states[i].verdict}` : ""].filter(Boolean).join(" ");
             return `<button data-go="${i}" title="${name}" aria-label="${name}" class="${cls}"${i === openIndex ? ' aria-current="true"' : ""}></button>`;
           };
           viewerStrip.innerHTML = `<div class="bars">${runs
             .map((run) => `<span class="run ${run.tone}">${run.frames.map(bar).join("")}</span>`)
-            .join("")}</div><span class="name ${g ? `tone-${g.tone}` : "tone-plain"}">${stripName()}</span>`;
+            .join("")}</div><span class="name ${toneOf(openIndex)}">${stripName()}</span>`;
         };
 
         // Every slot the same width, the widest that keeps the strip on one

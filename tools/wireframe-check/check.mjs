@@ -90,6 +90,16 @@ export const FIXTURES = {
       withGroup("B", frame("Export", 1280, 800, { extra: 'verdict: "later"' })),
     ],
   },
+  "now in a set": {
+    groups: `{ A: { mark: "A", name: "First change", note: "One fix." }, B: { mark: "B", name: "Second change", note: "Another fix." } }`,
+    states: [
+      withGroup("A", frame("Home", 1280, 800, { extra: "now: true" })),
+      withGroup("A", frame("Home", 1280, 800, { extra: "pick: true" })),
+      withGroup("B", frame("Row", 640, 360, { extra: "now: true" })),
+      withGroup("B", frame("Menu", 640, 360, { extra: "now: true" })),
+      withGroup("B", frame("Row", 640, 360)),
+    ],
+  },
   "lead-in": {
     groups: `{ E: { mark: "E", name: "A folder", note: "Saved in a folder." }, F: { mark: "F", name: "Ask", note: "Asked each time." } }`,
     states: [
