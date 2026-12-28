@@ -23,6 +23,7 @@ It writes a handful of fixture pages with the skill's own `new.mjs` (no groups, 
 - on a phone, a strip with more frames than fit stays one row with the open bar in view, the name under it and no mark wider than its slot; a finger dragged up a pane that scrolls inside a frame moves the frame, and no touch is left for the browser to pan; a tap on a title cut short opens the whole of it; and the menu offers no way to hide the controls, which only a key brings back
 - in a narrow window under a mouse, the strip ends before the arrow keys
 - closing leaves nothing behind
+- a prototype with options opens at its pick, stars it alone, and opens another by a click, an arrow key or `?option=`, with its note under the title; on a phone the options stay inside the page
 - a page that declares its own `W` and `H` loads, and its frames take that size
 - a page whose script fails to parse names the error and its line in a chip at the bottom left, and a browser notice with no thrown value, such as a ResizeObserver loop, draws none
 

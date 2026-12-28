@@ -110,26 +110,94 @@
             display: none;
           }
         }
-        /* The stage starts below the title block's two lines. With no
-           controls under it, its foot is left clear for the Share widget. */
+        /* The stage starts below the title block's two lines. With nothing
+           under it, its foot is left clear for the Share widget. */
         #stage {
           margin-top: 60px;
           padding: 0.25rem 1rem 0.5rem;
         }
-        #stage:has(+ #controls:empty) {
+        #stage:has(+ #foot > #options:empty + #controls:empty) {
           padding-bottom: 3.5rem;
         }
-        /* The controls sit on the black ground in the dark scheme, clear of
-           the Share widget: beside it, or above it on a phone. */
-        #controls {
+        /* The options and the controls share a row on the black ground, in
+           the dark scheme, clear of the Share widget: beside it, or above it
+           on a phone. Controls too wide for the row take one of their own. */
+        #foot {
+          display: flex;
+          flex-wrap: wrap;
+          flex-shrink: 0;
+          align-items: center;
           padding-right: 15.5rem;
+        }
+        #controls {
+          flex: 1 1 20rem;
+          min-width: 0;
+        }
+        /* An option wears its mark in its color, as a group does on the grid
+           page, a star when it is the one recommended, and a border and a
+           tint in its color while it is open. */
+        #options {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 0.25rem;
+          padding: 0.5rem 1rem;
+        }
+        #options button {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.375rem;
+          height: 1.75rem;
+          max-width: 100%;
+          padding: 0 0.625rem;
+          border: 1px solid rgb(255 255 255 / 0.16);
+          border-radius: 6px;
+          background: #161616;
+          color: rgb(255 255 255 / 0.72);
+          font-size: 12px;
+          font-weight: 500;
+          white-space: nowrap;
+        }
+        #options button:hover {
+          border-color: rgb(255 255 255 / 0.32);
+        }
+        #options button[aria-pressed="true"] {
+          border-color: var(--tone);
+          background: color-mix(in oklab, var(--tone) 18%, #0a0a0a);
+          color: #fff;
+        }
+        #options svg {
+          flex: none;
+          width: 13px;
+          height: 13px;
+          fill: var(--tone);
+        }
+        #options .mark {
+          color: var(--tone);
+          font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+          font-weight: 600;
+        }
+        #options .name {
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        @media (pointer: coarse) {
+          #options button {
+            height: 2.25rem;
+          }
         }
         @media (max-width: 640px) {
           #stage {
             padding-inline: 0;
           }
-          #controls {
+          #foot {
             padding: 0 0 2.75rem;
+          }
+          #options {
+            flex: 1 1 100%;
+          }
+          #options button {
+            flex: 1 1 auto;
+            justify-content: center;
           }
         }
         /* The shell's Share widget follows <main> in the page's flow, which on
@@ -175,7 +243,10 @@
       <div id="stage" class="relative flex min-h-0 flex-1 overflow-hidden">
         <div id="sizer" class="m-auto shrink-0"><div id="screen" class="overflow-hidden rounded-lg shadow-sm ring-1 ring-border"></div></div>
       </div>
-      <div id="controls" class="shrink-0 empty:hidden"></div>
+      <div id="foot">
+        <div id="options" class="empty:hidden"></div>
+        <div id="controls" class="empty:hidden"></div>
+      </div>
 
       <!-- Keep type="module", as on the grid page. -->
       <script type="module">
@@ -193,8 +264,22 @@
         const fresh = (inner, cls = "") => noted(inner, "", "", { cls });
 
         // ---- the screen ------------------------------------------------------
+        // `options` are the versions the reader switches between, declared as
+        // the grid page's groups are: a letter with a `name` beside it, or a
+        // word such as "Now" that takes no `name`; a `note` on what it does,
+        // which shows under the title while it is open; an optional `tone`,
+        // one of gray, sky, emerald, amber, rose or indigo; and `pick: true`
+        // on the one you recommend. `option` holds the key of the open one,
+        // which `draw()` reads. Leave it empty when there is one version.
+        //   now: { mark: "Now", tone: "gray", note: "As it ships." },
+        //   A: { mark: "A", name: "Steady line", note: "Nothing moves.", pick: true },
+        const options = {};
+        let option = Object.keys(options).find((key) => options[key].pick) ?? Object.keys(options)[0];
+
         // `SCREEN` is the one screen: its true size and `draw()`, which returns
         // its HTML. `controls()`, when there is one, returns what goes under it.
+        // `opened()`, when there is one, runs as an option opens, before the
+        // screen is drawn: put back any state that should start over there.
         // Keep any state the screen depends on in variables here, change it in
         // your own listeners, and call `redraw()` to draw the screen again.
         const SCREEN = {
@@ -238,14 +323,65 @@
           place();
         };
         sizeButton.addEventListener("click", () => resize(size === "true" ? "fit" : "true"));
-        // The grid page's keys: 1 is true size, 0 fits. A key the screen has
+        // The grid page's keys: 1 is true size, 0 fits, and the arrows step
+        // through the options. A key the screen has
         // taken, or typed in a field, is not ours.
         document.addEventListener("keydown", (event) => {
           if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
           if (event.target.closest?.("input, textarea, select, [contenteditable]")) return;
           if (event.key === "1") resize("true");
           else if (event.key === "0") resize("fit");
+          else if (optionKeys.length > 1 && (event.key === "ArrowRight" || event.key === "ArrowLeft")) {
+            event.preventDefault();
+            const step = event.key === "ArrowRight" ? 1 : -1;
+            openOption(optionKeys[(optionKeys.indexOf(option) + step + optionKeys.length) % optionKeys.length]);
+          }
         });
+
+        // The options: a button each, opened by a click or by the arrow keys,
+        // and `?option=A` opens the page at one.
+        const TONES = { gray: "#d6d3d1", sky: "#7dd3fc", emerald: "#6ee7b7", amber: "#fcd34d", rose: "#fda4af", indigo: "#a5b4fc" };
+        const RAMP = Object.values(TONES).slice(1);
+        const STAR = `<svg viewBox="0 0 24 24" role="img" aria-label="Recommended"><path d="M12 3l2.94 6.1 6.56.8-4.84 4.56 1.24 6.54L12 17.8l-5.9 3.2 1.24-6.54L2.5 9.9l6.56-.8z"/></svg>`;
+        const optionKeys = Object.keys(options);
+        const optionsEl = document.getElementById("options");
+        const noteEl = document.createElement("p");
+        noteEl.id = "note";
+        let ramped = 0;
+        optionsEl.innerHTML = optionKeys
+          .map((key) => {
+            const { mark = key, name = "", tone, pick } = options[key];
+            return `<button data-option="${key}" style="--tone: ${TONES[tone] ?? RAMP[ramped++ % RAMP.length]}"${pick ? ' title="Recommended"' : ""}>${pick ? STAR : ""}<span class="mark">${mark}</span>${name ? `<span class="name">${name}</span>` : ""}</button>`;
+          })
+          .join("");
+        const paintOptions = () => {
+          for (const button of optionsEl.children) button.setAttribute("aria-pressed", String(button.dataset.option === option));
+          noteEl.innerHTML = options[option].note ?? "";
+        };
+        const openOption = (key) => {
+          option = key;
+          paintOptions();
+          SCREEN.opened?.();
+          redraw();
+          const url = new URL(location.href);
+          url.searchParams.set("option", key);
+          // A sandboxed host refuses this, and the page works without it.
+          try {
+            history.replaceState(null, "", url);
+          } catch {}
+        };
+        if (optionKeys.length) {
+          document.querySelector("#bar .about").prepend(noteEl, " ");
+          const asked = new URLSearchParams(location.search).get("option");
+          if (optionKeys.includes(asked)) option = asked;
+          paintOptions();
+          SCREEN.opened?.();
+          optionsEl.addEventListener("click", (event) => {
+            const button = event.target.closest("[data-option]");
+            if (button) openOption(button.dataset.option);
+          });
+        }
+
         const bar = document.getElementById("bar");
         bar.querySelector(".ident").addEventListener("click", () => {
           // A drag that selected some of the text is not a tap on it.

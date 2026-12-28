@@ -832,6 +832,69 @@ export async function run({ keep } = {}) {
       fails.push(
         `FAIL broken: a page that fails to parse shows "${notice}", not the error and its line`,
       );
+
+    // A prototype with options: a button each, the pick open first, clicks
+    // and arrow keys that open one, and a row that fits a phone.
+    {
+      const fail = (msg) => fails.push(`FAIL prototype: ${msg}`);
+      const path = join(dir, "prototype.html");
+      execFileSync("node", [newPage, path, "Check: prototype", "--prototype"], {
+        cwd: dir,
+        stdio: "ignore",
+      });
+      const page = readFileSync(path, "utf8")
+        .replace(
+          "const options = {};",
+          () =>
+            `const options = { now: { mark: "Now", tone: "gray", note: "As it ships." }, A: { mark: "A", name: "Arrow", note: "An arrow." }, B: { mark: "B", name: "Steady line", note: "A line.", pick: true } };`,
+        )
+        .replace(">The screen<", () => ">${option}<");
+      writeFileSync(path, page);
+      errors.length = 0;
+      const url = pathToFileURL(path).href;
+      const state = async () =>
+        JSON.parse(
+          await P.evaluate(`JSON.stringify({
+            drawn: document.querySelector("#screen").textContent.trim(),
+            open: [...document.querySelectorAll('#options [aria-pressed="true"]')].map((b) => b.dataset.option).join(),
+            stars: [...document.querySelectorAll("#options button:has(svg)")].map((b) => b.dataset.option).join(),
+            note: document.querySelector("#note").textContent,
+            param: new URLSearchParams(location.search).get("option"),
+          })`),
+        );
+      const expect = async (when, key, note) => {
+        const s = await state();
+        if (
+          s.drawn !== key ||
+          s.open !== key ||
+          s.note !== note ||
+          s.stars !== "B"
+        )
+          fail(`${when} reads ${JSON.stringify(s)}, not option ${key}`);
+        return s;
+      };
+      await P.viewport(1440, 900);
+      await P.navigate(url);
+      await wait(400);
+      await expect("opened", "B", "A line.");
+      await key("ArrowRight");
+      const stepped = await expect("ArrowRight", "now", "As it ships.");
+      if (stepped.param !== "now") fail(`leaves ?option=${stepped.param}`);
+      await P.evaluate(
+        `document.querySelector('#options [data-option="A"]').click()`,
+      );
+      await expect("a click", "A", "An arrow.");
+      await P.navigate(`${url}?option=A`);
+      await wait(400);
+      await expect("?option=A", "A", "An arrow.");
+      await P.viewport(390, 760);
+      await wait(300);
+      const wide = await P.evaluate(
+        `Math.max(...[...document.querySelectorAll("#options button")].map((b) => b.getBoundingClientRect().right))`,
+      );
+      if (wide > 390) fail(`the options run to ${wide}px on a phone`);
+      for (const e of new Set(errors)) fail(`script error: ${e}`);
+    }
   } finally {
     chrome.close?.();
   }
