@@ -69,18 +69,31 @@ describe("wireframe's build.mjs", () => {
     expect(labelsOf(`${now("Paying")}\n${frame("Paying")}`))
       .toMatchInlineSnapshot(`
         [
-          "A Now  Paying  line 2",
-          "A1     Paying  line 3",
+          "1  A Now  Paying  line 2",
+          "2  A1     Paying  line 3",
         ]
       `);
     expect(labelsOf(`${now("Paying")}\n${now("Paid")}\n${frame("Paying")}`))
       .toMatchInlineSnapshot(`
         [
-          "A Now 1  Paying  line 2",
-          "A Now 2  Paid  line 3",
-          "A1       Paying  line 4",
+          "1  A Now 1  Paying  line 2",
+          "2  A Now 2  Paid  line 3",
+          "3  A1       Paying  line 4",
         ]
       `);
+  });
+
+  it("lists frames outside any group by page number alone", () => {
+    const dir = part(
+      ["One", "Two"]
+        .map(
+          (title) =>
+            `<script>frame({ title: "${title}", note: "n", body: "<p>hi</p>" });</script>`,
+        )
+        .join("\n"),
+    );
+    const { stdout } = run([BUILD, "part.frames.html", "page.html"], dir);
+    expect(stdout).toMatch(/^1 {2}One {2}line 2\n2 {2}Two {2}line 3\n/);
   });
 
   it("draws the current design beside its replacement, and checks both drawings", () => {

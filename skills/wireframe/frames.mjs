@@ -234,7 +234,8 @@ export function evaluate(part, { runtime, file = "part", lend = {} }) {
     );
   if (!wf.states.some((s) => !s.error)) fails.push("no frame drew");
   const index = labels(wf.states, wf.groups).map((label, i) => ({
-    label,
+    // Outside a group the label is only a count, which would sit beside the page number.
+    label: wf.states[i].group || wf.states[i].now ? label : "",
     title: wf.states[i].title,
     lines: spans.get(wf.states[i]),
   }));
@@ -248,14 +249,18 @@ export function evaluate(part, { runtime, file = "part", lend = {} }) {
   };
 }
 
-/** The frames as a build lists them, one line each: `A2  Payment  lines 47-55`. */
+/**
+ * The frames as a build lists them, one line each: `7  B2  Payment  lines 47-55`. The
+ * number first is the one the page's counter and `?frame=` use.
+ */
 export function frameList(
   /** @type {{ label: string, title: string, lines?: number[] }[]} */ index,
 ) {
   const width = Math.max(0, ...index.map((f) => f.label.length));
+  const digits = String(index.length).length;
   return index.map(
-    (f) =>
-      `${f.label.padEnd(width)}  ${f.title}${!f.lines ? "" : f.lines[0] === f.lines[1] ? `  line ${f.lines[0]}` : `  lines ${f.lines[0]}-${f.lines[1]}`}`,
+    (f, i) =>
+      `${String(i + 1).padStart(digits)}  ${width ? `${f.label.padEnd(width)}  ` : ""}${f.title}${!f.lines ? "" : f.lines[0] === f.lines[1] ? `  line ${f.lines[0]}` : `  lines ${f.lines[0]}-${f.lines[1]}`}`,
   );
 }
 

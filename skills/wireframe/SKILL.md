@@ -73,7 +73,7 @@ A part is `<script>` blocks and nothing else: one `meta()`, then one `frame()` p
 - Declare a name once: a second `const held` is a SyntaxError in its block. A piece's name (`card`, `win`) is yours to take for a helper of your own; `meta` and `frame` aren't.
 - A frame's body is a string of HTML styled with Tailwind classes, and it can't use `document` or `window`: the build runs every block in Node first.
 
-The build lists the frames by label, then prints a FAIL line with the part's line number for each block that fails, a frame that draws `undefined` or `NaN`, a field `meta()` or `frame()` doesn't read, and a callout on an element that draws nothing. It writes the page either way, so fix each FAIL and build again. Then look at the page in your browser tool, since only a browser shows how it looks: `agent-browser open <page>`, `agent-browser errors` (fix the part until it's empty), `agent-browser screenshot <png>`, and once more after pressing `A`, to see each callout on what it names. The browser opens only pages in the task folder or a folder the user granted. With no browser tool, say the build passed but you couldn't look.
+The build lists the frames by page number and label, then prints a FAIL line with the part's line number for each block that fails, a frame that draws `undefined` or `NaN`, a field `meta()` or `frame()` doesn't read, and a callout on an element that draws nothing. It writes the page either way, so fix each FAIL and build again. Then look at the page in your browser tool, since only a browser shows how it looks: `agent-browser open <page>`, `agent-browser errors` (fix the part until it's empty), `agent-browser screenshot <png>`, and once more after pressing `A`, to see each callout on what it names. The browser opens only pages in the task folder or a folder the user granted. With no browser tool, say the build passed but you couldn't look.
 
 ## meta() and frame()
 
@@ -86,7 +86,7 @@ The build lists the frames by label, then prints a FAIL line with the part's lin
 
 When the frames fall into sets the reader will name back to you (options, the current design, rounds), declare them in `meta({ groups })`, keyed by what frames give as `group`:
 
-- `mark` is what the reader says: a letter for an option, with a `name` beside it; a word such as `Now` that is the set's whole name, so it takes no `name`; or `""` for no label. Frames are labeled A1, A2, Now 1 for you, so a title never carries a letter.
+- `mark` labels the set: a letter for an option, with a `name` beside it that the reader can say back, two or three words that sound unlike the other sets' names; a word such as `Now` that is the set's whole name, so it takes no `name`; or `""` for no label. Frames are labeled A1, A2, Now 1 for you, so a title never carries a letter.
 - `note` says in one line what the whole set tries, so frame notes only say what each screen does.
 - `tone` is one of `gray`, `sky`, `emerald`, `amber`, `rose` or `indigo`. Left out, sets take colors in order. Gray is for the current design.
 - Keep a group's frames together, and the options in the order you'd recommend them, all on one page. Use groups only for two or more sets; one walk through one design needs none.
@@ -174,12 +174,12 @@ Write them the way a designer talks to a teammate in a design review.
 
 - A built page names its part and the command that built it in a comment near the top of its head. Change the part and build again, never the built page: an edit there works in the browser, and the next build drops it.
 - A fix to the page you just made changes its part in place. A new round the reader will compare with the last starts as a copy of the last round's part under the new name, so only the frames that change get written.
-- The build lists every frame by its label and the lines of its block (`A2  Payment  lines 47-55`), so a frame the reader names is a block you can go to. Change those blocks; never write a part out again to change a frame or two.
+- The build lists every frame by its page number, its label and the lines of its block (`7  B2  Payment  lines 47-55`), so a frame the reader names is a block you can go to. "Page 7", "frame 7" or "number 7" is the frame listed as 7, the count the viewer shows, not the seventh of a set. The reader may be dictating, so a letter that doesn't fit what they say about the frame is probably misheard: go by the description, and ask only when two frames still fit. The numbers are those of the page they looked at, so find every frame they named before you add, move or drop one. Change those blocks; never write a part out again to change a frame or two.
 - Edit with your edit tool, or a script that stops when a text it replaces doesn't match exactly once. Not `sed -i`: macOS sed reads no `\b`, `\s` or `\d` and changes nothing without saying so.
 
 ## Hand it over
 
-Give the page's path as the `open-in-instrument` skill's link line when that skill is installed, and name the sets by their marks. The page is the one file the reader opens, so it is the only one you hand over: the part and any snapshot files are your working files. To point at one frame, as notes on a single state do, link the path with `?frame=N` on it, numbered as the tiles are. Before publishing a link, or reading a wireframe someone sent as one, read `handover.md`: never publish with a host's own tool, and never publish the reader's private figures or names without asking. Posting the link to Slack yourself, pass `unfurl_app_links: true` on Slack's send tool, or the post shows no card.
+Give the page's path as the `open-in-instrument` skill's link line when that skill is installed, and refer to a frame by its page number and set, "page 7, in the side panel set", and to a set by its name, never by a label alone such as B2. The page is the one file the reader opens, so it is the only one you hand over: the part and any snapshot files are your working files. To point at one frame, as notes on a single state do, link the path with `?frame=N` on it, numbered as the tiles are. Before publishing a link, or reading a wireframe someone sent as one, read `handover.md`: never publish with a host's own tool, and never publish the reader's private figures or names without asking. Posting the link to Slack yourself, pass `unfurl_app_links: true` on Slack's send tool, or the post shows no card.
 
 ## When you need more
 
