@@ -67,6 +67,10 @@ const frame = (
   `{ title: ${JSON.stringify(title)},${extra ? ` ${extra},` : ""} note: ${JSON.stringify(notes++ % 2 ? LONG : SHORT)}, w: ${w}, h: ${h}, body: \`<div class="h-full bg-card p-8"><p class="text-2xl font-semibold">${title}</p>${leak ? '<div style="visibility: visible">kept visible</div>' : ""}${marked ? MARKED : ""}</div>\` }`;
 const withGroup = (g, f) => f.replace("{ title:", `{ group: "${g}", title:`);
 
+// The frame with today's drawing beside it, as sideBySide() returns one.
+const pair = (f) =>
+  f.replace(/^\{ /, `{ beside: '<p class="p-8 text-2xl">Today</p>', `);
+
 export const FIXTURES = {
   plain: {
     groups: "{}",
@@ -88,6 +92,19 @@ export const FIXTURES = {
       withGroup("B", frame("Home", 1280, 800, { extra: 'verdict: "skip"' })),
       withGroup("B", frame("Settings", 1280, 800, { extra: "pick: true" })),
       withGroup("B", frame("Export", 1280, 800, { extra: 'verdict: "later"' })),
+    ],
+  },
+  // Two drawings to a frame: ungrouped and grouped, light and dark, with a
+  // callout in each half.
+  pairs: {
+    groups: `{ A: { mark: "A", name: "A change", note: "One fix." } }`,
+    states: [
+      pair(frame("Loose", 640, 360)),
+      pair(withGroup("A", frame("Menu", 640, 360, { marked: true }))),
+      pair(
+        withGroup("A", frame("Menu, dark", 640, 360, { extra: "dark: true" })),
+      ),
+      withGroup("A", frame("Window", 1280, 800)),
     ],
   },
   "now in a set": {
@@ -233,7 +250,7 @@ const READ = `JSON.stringify((() => {
     laterBars: [...strip.querySelectorAll(".v-later")].map((b) => Number(b.dataset.go)),
     slots: [...strip.querySelectorAll("[data-go]")].map((b) => Math.round(b.getBoundingClientRect().left)).join(),
     stageFrames: document.querySelectorAll("#stage .frame").length,
-    scheme: getComputedStyle(document.querySelector("#stage .frame") ?? document.body).colorScheme,
+    scheme: getComputedStyle(document.querySelector("#stage .half") ?? document.querySelector("#stage .frame") ?? document.body).colorScheme,
     alerts: document.querySelectorAll("body > [role=alert]").length,
     frameParam: new URLSearchParams(location.search).get("frame"),
   };
@@ -369,6 +386,34 @@ export async function run({ keep } = {}) {
         fail(`the bottom band changes height: ${[...bands].join(", ")}px`);
       if ((await read()).alerts)
         fail("the page lists a problem above the frames");
+
+      if (name === "pairs") {
+        // The two halves as they stand on the stage, and whether a pair's
+        // tile holds twice the drawing a single frame's does.
+        const halves = async () =>
+          JSON.parse(
+            await P.evaluate(
+              `JSON.stringify([...document.querySelectorAll("#stage .half")].map((h) => { const r = h.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); }))`,
+            ),
+          );
+        const names = await P.evaluate(
+          `(() => { document.querySelectorAll("#rack .frame")[1].click(); return [...document.querySelectorAll("#stage .half-name")].map((n) => n.textContent).join(); })()`,
+        );
+        if (names !== "Now,Proposed") fail(`a pair is named ${names}`);
+        await wait(200);
+        const [now, next] = await halves();
+        if (next[0] <= now[2] || next[1] !== now[1])
+          fail(`a pair's halves sit at ${now} and ${next}, not side by side`);
+        await P.viewport(390, 844);
+        await P.navigate(pathToFileURL(path).href + "?frame=2");
+        await wait(400);
+        const [top, under] = await halves();
+        if (under[1] <= top[3] || under[0] !== top[0] || under[2] > 390)
+          fail(
+            `on a phone a wide pair's halves sit at ${top} and ${under}, not one above the other`,
+          );
+        await P.viewport(1440, 900);
+      }
 
       if (name === "own-size") {
         const sizes = await P.evaluate(

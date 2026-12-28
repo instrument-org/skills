@@ -111,6 +111,57 @@
         .frame[data-scheme="dark"] {
           color-scheme: dark;
         }
+        /* Two drawings side by side, the current design and what replaces it.
+           Each half is a frame, with the ground, ink and edge of one, so the
+           box around them draws nothing, and their names are the page's own,
+           in its scheme. */
+        .frame.pair {
+          color-scheme: inherit;
+          background: none;
+          overflow: visible;
+          border-radius: 0;
+          --tw-ring-shadow: 0 0 #0000;
+          box-shadow: none;
+        }
+        .pair .half,
+        .pair .half-name {
+          position: absolute;
+          left: calc(var(--k) * (var(--half-w) + var(--pair-gap)));
+          top: 0;
+        }
+        /* Across a phone, two wide halves go one above the other. */
+        .pair[data-stacked] :is(.half, .half-name) {
+          left: 0;
+          top: calc(var(--k) * (var(--half-h) + var(--pair-head) + var(--pair-gap)));
+        }
+        .pair .half {
+          margin-top: var(--pair-head);
+          width: var(--half-w);
+          height: var(--half-h);
+          overflow: hidden;
+          border-radius: calc(4px / var(--s));
+          color-scheme: light;
+          color: var(--color-foreground);
+          background: var(--color-background);
+          box-shadow: 0 0 0 calc(0.5px / var(--s)) var(--color-border);
+        }
+        .pair[data-scheme="dark"] .half {
+          color-scheme: dark;
+        }
+        /* 12px on screen at most scales, inside the room PAIR_HEAD leaves. */
+        .pair .half-name {
+          margin: 0;
+          height: var(--pair-head);
+          display: flex;
+          align-items: center;
+          font-weight: 600;
+          font-size: clamp(13px, calc(12px / var(--s)), 32px);
+          color: var(--tone);
+        }
+        /* A pair takes two tiles, so each half is as big as a frame alone. */
+        #rack .tile.wide {
+          grid-column: span var(--wide, 1);
+        }
         #rack .frame {
           outline: 2px solid transparent;
           outline-offset: 2px;
@@ -1340,16 +1391,28 @@
         };
 
 
+        // A frame's size on the page. One with a second drawing beside it is
+        // two frames wide, with a gap between them and room above for names.
+        const PAIR_GAP = 24;
+        const PAIR_HEAD = 40;
+        const wide = (state) => state.beside !== undefined;
+        const widthOf = (state) => (state.w || W) * (wide(state) ? 2 : 1) + (wide(state) ? PAIR_GAP : 0);
+        const heightOf = (state) => (state.h || H) + (wide(state) ? PAIR_HEAD : 0);
+        const pairVars = (state) => (wide(state) ? `; --half-w:${state.w || W}px; --half-h:${state.h || H}px; --pair-gap:${PAIR_GAP}px; --pair-head:${PAIR_HEAD}px` : "");
+        const pairHtml = (state, i) =>
+          [["Now", "tone-gray", state.beside], ["Proposed", groupOf(i) ? "" : "tone-sky", state.body]]
+            .map(([name, tone, html], k) => `<p class="half-name ${tone}" style="--k:${k}">${name}</p><div class="half" style="--k:${k}">${html}</div>`)
+            .join("");
         const tileHtml = (state, i) => `
-          <figure class="tile${verdictOf(i) ? ` v-${verdictOf(i)}` : ""} m-0 flex flex-col overflow-hidden border-[0.5px] border-border bg-card p-3 break-inside-avoid">
+          <figure class="tile${wide(state) ? " wide" : ""}${verdictOf(i) ? ` v-${verdictOf(i)}` : ""} m-0 flex flex-col overflow-hidden border-[0.5px] border-border bg-card p-3 break-inside-avoid">
             <div class="slot flex h-[var(--slot-h)] items-center justify-center">
               <div
-                class="frame${groupOf(i) ? ` tone-${groupOf(i).tone}` : ""} w-[calc(var(--w)*var(--s))] cursor-zoom-in overflow-hidden rounded-sm ring-[0.5px] ring-border h-[calc(var(--h)*var(--s))]"
-                data-w="${state.w || W}"${state.dark ? ' data-scheme="dark"' : ""}
-                data-h="${state.h || H}"
-                style="--w:${state.w || W}px; --h:${state.h || H}px; --s:0.2"
+                class="frame${wide(state) ? " pair" : ""}${groupOf(i) ? ` tone-${groupOf(i).tone}` : ""} w-[calc(var(--w)*var(--s))] cursor-zoom-in overflow-hidden rounded-sm ring-[0.5px] ring-border h-[calc(var(--h)*var(--s))]"
+                data-w="${widthOf(state)}"${state.dark ? ' data-scheme="dark"' : ""}
+                data-h="${heightOf(state)}"
+                style="--w:${widthOf(state)}px; --h:${heightOf(state)}px; --s:0.2${pairVars(state)}"
               >
-                <div class="relative w-[var(--w)] origin-top-left scale-[var(--s)] h-[var(--h)]">${state.body}</div>
+                <div class="relative w-[var(--w)] origin-top-left scale-[var(--s)] h-[var(--h)]">${wide(state) ? pairHtml(state, i) : state.body}</div>
               </div>
             </div>
             <figcaption class="mt-3 text-xs leading-5 text-muted-foreground/80">
@@ -1530,7 +1593,20 @@
           const inner = (avail - GAP * (columns - 1)) / columns - PAD;
           rack.style.setProperty("--cols", columns);
           const frames = [...rack.querySelectorAll(".frame")];
-          const widthFit = (frame) => Math.min(inner / Number(frame.dataset.w), 1);
+          for (const [i, frame] of frames.entries()) {
+            const state = states[i];
+            if (!wide(state)) continue;
+            const [w, h] = [state.w || W, state.h || H];
+            const stacked = innerWidth < 640 && w > h;
+            frame.toggleAttribute("data-stacked", stacked);
+            frame.dataset.w = stacked ? w : widthOf(state);
+            frame.dataset.h = stacked ? (h + PAIR_HEAD) * 2 + PAIR_GAP : heightOf(state);
+            frame.style.setProperty("--w", `${frame.dataset.w}px`);
+            frame.style.setProperty("--h", `${frame.dataset.h}px`);
+          }
+          rack.style.setProperty("--wide", single ? 1 : 2);
+          const room = (frame) => (frame.classList.contains("pair") && !single ? inner * 2 + GAP + PAD : inner);
+          const widthFit = (frame) => Math.min(room(frame) / Number(frame.dataset.w), 1);
           // In the grid every tile shares one slot height, so captions line up
           // down the whole grid even where frames mix aspect ratios. The slot is
           // as tall as the middle frame of the set drawn at the tile's full

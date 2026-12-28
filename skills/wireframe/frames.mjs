@@ -204,14 +204,14 @@ export function evaluate(part, { runtime, file = "part", lend = {} }) {
     for (const s of wf.states.slice(before)) {
       const n = wf.states.indexOf(s) + 1;
       if (s.error) continue;
-      for (const field of ["title", "note", "body"]) {
-        const hit = LEAK.exec(s[field]);
+      for (const field of ["title", "note", "beside", "body"]) {
+        const hit = LEAK.exec(s[field] ?? "");
         if (hit)
           fails.push(
             `line ${b.line}: frame ${n} "${s.title}" draws "${hit[0]}" in its ${field}: …${s[field].slice(Math.max(0, hit.index - 70), hit.index + hit[0].length + 70).replace(/\s+/g, " ")}…`,
           );
       }
-      for (const words of emptyMarks(s.body))
+      for (const words of emptyMarks((s.beside ?? "") + s.body))
         fails.push(
           `line ${b.line}: frame ${n} "${s.title}" puts the callout "${words}" on an element that draws nothing; mark something the frame draws, or put the words in its note`,
         );

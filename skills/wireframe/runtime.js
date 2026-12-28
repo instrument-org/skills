@@ -6,6 +6,7 @@
 (() => {
   const TONES = ["gray", "sky", "emerald", "amber", "rose", "indigo"];
   const FRAME_FIELDS = [
+    "beside",
     "title",
     "note",
     "body",
@@ -113,6 +114,8 @@
       why.push("it has no `note`");
     if (typeof s.body !== "string")
       why.push(`its \`body\` is ${kind(s.body)}, not HTML`);
+    if (s.beside !== undefined && typeof s.beside !== "string")
+      why.push(`sideBySide()'s first drawing is ${kind(s.beside)}, not HTML`);
     if (!size(s.w) || !size(s.h))
       why.push("`w` and `h` are pixel counts, or left out for 1280 by 800");
     for (const k of ["now", "pick", "dark"])

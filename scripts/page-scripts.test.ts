@@ -83,13 +83,20 @@ describe("wireframe's build.mjs", () => {
       `);
   });
 
-  it("draws the current design beside its replacement at twice the width", () => {
+  it("draws the current design beside its replacement, and checks both drawings", () => {
     const dir = part(
       `<script>frame({ group: "A", title: "Card", note: "n", ...sideBySide("<p>old</p>", "<p>new</p>", { w: 420, h: 260 }) });</script>`,
     );
     const { stdout } = run([BUILD, "part.frames.html", "page.html"], dir);
     expect(failsIn(stdout)).toEqual([]);
     expect(stdout).toContain("1 of 1 frames drawn");
+
+    const broken = part(
+      `<script>frame({ group: "A", title: "Card", note: "n", ...sideBySide("<p>undefined</p>", "<p>new</p>") });</script>`,
+    );
+    expect(
+      failsIn(run([BUILD, "part.frames.html", "page.html"], broken).stdout),
+    ).toEqual([expect.stringContaining(`draws "undefined" in its beside`)]);
   });
 
   it("creates the folder it writes into", () => {
