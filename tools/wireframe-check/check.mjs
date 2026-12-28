@@ -846,7 +846,7 @@ export async function run({ keep } = {}) {
         .replace(
           "const options = {};",
           () =>
-            `const options = { now: { mark: "Now", tone: "gray", note: "As it ships." }, A: { mark: "A", name: "Arrow", note: "An arrow." }, B: { mark: "B", name: "Steady line", note: "A line.", pick: true } };`,
+            `const bar = () => "", mark = "", url = ""; const options = { now: { mark: "Now", tone: "gray", note: "As it ships." }, A: { mark: "A", name: "Arrow", note: "An arrow." }, B: { mark: "B", name: "Steady line", note: "A line.", pick: true } };`,
         )
         .replace(">The screen<", () => ">${option}<");
       writeFileSync(path, page);

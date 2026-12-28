@@ -306,10 +306,9 @@
         // takes the scaled size, which is what centers it.
         const sizerEl = document.getElementById("sizer");
         let size = new URLSearchParams(location.search).get("size") === "true" ? "true" : "fit";
-        const sizeButton = document.getElementById("true-size");
         function place() {
           document.body.dataset.size = size;
-          sizeButton.setAttribute("aria-pressed", String(size === "true"));
+          document.getElementById("true-size").setAttribute("aria-pressed", String(size === "true"));
           const pad = getComputedStyle(stageEl);
           const w = stageEl.clientWidth - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight);
           const h = stageEl.clientHeight - parseFloat(pad.paddingTop) - parseFloat(pad.paddingBottom);
@@ -318,75 +317,80 @@
           sizerEl.style.width = `${SCREEN.w * scale}px`;
           sizerEl.style.height = `${SCREEN.h * scale}px`;
         }
-        const resize = (next) => {
-          size = next;
-          place();
-        };
-        sizeButton.addEventListener("click", () => resize(size === "true" ? "fit" : "true"));
-        // The grid page's keys: 1 is true size, 0 fits, and the arrows step
-        // through the options. A key the screen has
-        // taken, or typed in a field, is not ours.
-        document.addEventListener("keydown", (event) => {
-          if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
-          if (event.target.closest?.("input, textarea, select, [contenteditable]")) return;
-          if (event.key === "1") resize("true");
-          else if (event.key === "0") resize("fit");
-          else if (optionKeys.length > 1 && (event.key === "ArrowRight" || event.key === "ArrowLeft")) {
-            event.preventDefault();
-            const step = event.key === "ArrowRight" ? 1 : -1;
-            openOption(optionKeys[(optionKeys.indexOf(option) + step + optionKeys.length) % optionKeys.length]);
-          }
-        });
+        // In a block of its own, so a kit or a screen may use any of these
+        // names, and a page that declares no `options` still runs.
+        {
+          const resize = (next) => {
+            size = next;
+            place();
+          };
+          document.getElementById("true-size").addEventListener("click", () => resize(size === "true" ? "fit" : "true"));
+          // The grid page's keys: 1 is true size, 0 fits, and the arrows step
+          // through the options. A key the screen has taken, or typed in a
+          // field, is not ours.
+          document.addEventListener("keydown", (event) => {
+            if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+            if (event.target.closest?.("input, textarea, select, [contenteditable]")) return;
+            if (event.key === "1") resize("true");
+            else if (event.key === "0") resize("fit");
+            else if (optionKeys.length > 1 && (event.key === "ArrowRight" || event.key === "ArrowLeft")) {
+              event.preventDefault();
+              const step = event.key === "ArrowRight" ? 1 : -1;
+              openOption(optionKeys[(optionKeys.indexOf(option) + step + optionKeys.length) % optionKeys.length]);
+            }
+          });
 
-        // The options: a button each, opened by a click or by the arrow keys,
-        // and `?option=A` opens the page at one.
-        const TONES = { gray: "#d6d3d1", sky: "#7dd3fc", emerald: "#6ee7b7", amber: "#fcd34d", rose: "#fda4af", indigo: "#a5b4fc" };
-        const RAMP = Object.values(TONES).slice(1);
-        const STAR = `<svg viewBox="0 0 24 24" role="img" aria-label="Recommended"><path d="M12 3l2.94 6.1 6.56.8-4.84 4.56 1.24 6.54L12 17.8l-5.9 3.2 1.24-6.54L2.5 9.9l6.56-.8z"/></svg>`;
-        const optionKeys = Object.keys(options);
-        const optionsEl = document.getElementById("options");
-        const noteEl = document.createElement("p");
-        noteEl.id = "note";
-        let ramped = 0;
-        optionsEl.innerHTML = optionKeys
-          .map((key) => {
-            const { mark = key, name = "", tone, pick } = options[key];
-            return `<button data-option="${key}" style="--tone: ${TONES[tone] ?? RAMP[ramped++ % RAMP.length]}"${pick ? ' title="Recommended"' : ""}>${pick ? STAR : ""}<span class="mark">${mark}</span>${name ? `<span class="name">${name}</span>` : ""}</button>`;
-          })
-          .join("");
-        const paintOptions = () => {
-          for (const button of optionsEl.children) button.setAttribute("aria-pressed", String(button.dataset.option === option));
-          noteEl.innerHTML = options[option].note ?? "";
-        };
-        const openOption = (key) => {
-          option = key;
-          paintOptions();
-          SCREEN.opened?.();
-          redraw();
-          const url = new URL(location.href);
-          url.searchParams.set("option", key);
-          // A sandboxed host refuses this, and the page works without it.
-          try {
-            history.replaceState(null, "", url);
-          } catch {}
-        };
-        if (optionKeys.length) {
-          document.querySelector("#bar .about").prepend(noteEl, " ");
-          const asked = new URLSearchParams(location.search).get("option");
-          if (optionKeys.includes(asked)) option = asked;
-          paintOptions();
-          SCREEN.opened?.();
-          optionsEl.addEventListener("click", (event) => {
-            const button = event.target.closest("[data-option]");
-            if (button) openOption(button.dataset.option);
+          // The options: a button each, opened by a click or by the arrow keys,
+          // and `?option=A` opens the page at one.
+          const TONES = { gray: "#d6d3d1", sky: "#7dd3fc", emerald: "#6ee7b7", amber: "#fcd34d", rose: "#fda4af", indigo: "#a5b4fc" };
+          const RAMP = Object.values(TONES).slice(1);
+          const STAR = `<svg viewBox="0 0 24 24" role="img" aria-label="Recommended"><path d="M12 3l2.94 6.1 6.56.8-4.84 4.56 1.24 6.54L12 17.8l-5.9 3.2 1.24-6.54L2.5 9.9l6.56-.8z"/></svg>`;
+          const declared = typeof options === "object" && options ? options : {};
+          const optionKeys = Object.keys(declared);
+          const optionsEl = document.getElementById("options");
+          const noteEl = document.createElement("p");
+          noteEl.id = "note";
+          let ramped = 0;
+          optionsEl.innerHTML = optionKeys
+            .map((key) => {
+              const { mark = key, name = "", tone, pick } = declared[key];
+              return `<button data-option="${key}" style="--tone: ${TONES[tone] ?? RAMP[ramped++ % RAMP.length]}"${pick ? ' title="Recommended"' : ""}>${pick ? STAR : ""}<span class="mark">${mark}</span>${name ? `<span class="name">${name}</span>` : ""}</button>`;
+            })
+            .join("");
+          const paintOptions = () => {
+            for (const button of optionsEl.children) button.setAttribute("aria-pressed", String(button.dataset.option === option));
+            noteEl.innerHTML = declared[option].note ?? "";
+          };
+          const openOption = (key) => {
+            option = key;
+            paintOptions();
+            SCREEN.opened?.();
+            redraw();
+            const url = new URL(location.href);
+            url.searchParams.set("option", key);
+            // A sandboxed host refuses this, and the page works without it.
+            try {
+              history.replaceState(null, "", url);
+            } catch {}
+          };
+          if (optionKeys.length) {
+            document.querySelector("#bar .about").prepend(noteEl, " ");
+            const asked = new URLSearchParams(location.search).get("option");
+            if (optionKeys.includes(asked)) option = asked;
+            paintOptions();
+            SCREEN.opened?.();
+            optionsEl.addEventListener("click", (event) => {
+              const button = event.target.closest("[data-option]");
+              if (button) openOption(button.dataset.option);
+            });
+          }
+
+          const bar = document.getElementById("bar");
+          bar.querySelector(".ident").addEventListener("click", () => {
+            // A drag that selected some of the text is not a tap on it.
+            if (!getSelection()?.toString()) bar.toggleAttribute("data-open");
           });
         }
-
-        const bar = document.getElementById("bar");
-        bar.querySelector(".ident").addEventListener("click", () => {
-          // A drag that selected some of the text is not a tap on it.
-          if (!getSelection()?.toString()) bar.toggleAttribute("data-open");
-        });
         new ResizeObserver(place).observe(stageEl);
         redraw();
         place();

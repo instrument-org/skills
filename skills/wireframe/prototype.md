@@ -8,7 +8,7 @@ node <skill>/new.mjs 2026-10-28-chat-replay-field-research.html "Chat replay: fi
 
 Then edit `SCREEN` under `// ---- the screen` in the page's module script, and fill in `#line` and `#source`, which share the one line under the title until a tap opens both. `SCREEN` needs `w`, `h` and `draw()`, which returns the screen's HTML from whatever state you keep beside it. `controls()`, if there is one, returns what goes under the screen at true size, such as a scrubber or a row of buttons, so they never shrink with the drawing. They sit on the black ground in the dark scheme, so color them with the tokens (`border-border`, `text-muted-foreground`, `bg-accent`), never a fixed light color, and let the row wrap for a phone. Change your state in your own listeners on `document`, and call `redraw()` to draw the screen again. For anything that changes every frame, like a scrubber being dragged, write to `#screen` directly instead of redrawing the controls, so the slider under the pointer isn't replaced mid-drag.
 
-When the prototype offers versions to choose between, declare them in `options`, never as buttons of your own. The page draws a button for each in its color, with its letter, its name and a star on the one with `pick: true`, shows the open one's `note` under the title, steps through them with the arrow keys, and opens at one from `?option=A`. Your `draw()` reads `option`, the key of the open one, which starts at the pick.
+When the prototype offers versions to choose between, declare them in `options`, never as buttons of your own. The page draws a button for each in its color, with its letter, its name and a star on the one with `pick: true`, shows the open one's `note` under the title, steps through them with the arrow keys, and opens at one from `?option=A`. Your `draw()` reads `option`, the key of the open one. Declare it beside `options`, starting at the pick.
 
 ```js
 const options = {
@@ -29,6 +29,7 @@ const options = {
     pick: true,
   },
 };
+let option = "B";
 ```
 
 Give `SCREEN` an `opened()` to put state back when an option opens, such as a replay's clock. Keep names to two or three words, since more than about four options wrap on a phone, and leave other switches, such as which case plays, in `controls()`.
