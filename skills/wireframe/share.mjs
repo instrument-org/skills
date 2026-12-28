@@ -263,6 +263,10 @@ export async function publish(page, { allowSecrets = false } = {}) {
     );
   if (response.status === 415)
     throw new Error("the share host refused the page as not HTML");
+  if (response.status === 422)
+    throw new Error(
+      `the share host refused ${page}. It turns away pages that look built to trick or harm people, sometimes an ordinary one by mistake, and doesn't say why. Don't reword the page to get it through. Tell the reader the link was refused, and give them the file instead.`,
+    );
   if (response.status === 429) {
     throw new Error(
       "the share host is rate limiting this address; wait a minute and try again",

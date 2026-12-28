@@ -58,6 +58,12 @@ beforeAll(async () => {
         if (!/^\s*<!doctype html/i.test(body.subarray(0, 200).toString())) {
           return json(415, { error: "html only" });
         }
+        if (body.includes("looks like a scam")) {
+          return json(422, {
+            error: "refused",
+            message: "This page can't be shared.",
+          });
+        }
         const found = idOf(body);
         if (pages.has(found)) {
           return json(200, {
@@ -441,6 +447,15 @@ describe.each(RUNTIMES)("share via %s", (runtime, script) => {
     const { code, out } = await share("--publish");
     expect(code).toBe(2);
     expect(out).toContain("[--allow-secrets | --check | --delete [id]]");
+  });
+
+  it("says a page the host turned away was refused, and what to do about it", async () => {
+    writeFileSync(page, PAGE.replace("Hello", "looks like a scam"));
+    const { code, out } = await share();
+    expect(code).toBe(1);
+    expect(out).toContain(`the share host refused ${page}.`);
+    expect(out).toContain("Tell the reader the link was refused");
+    expect(pages.size).toBe(0);
   });
 
   it("refuses a file that is not a document before sending it", async () => {

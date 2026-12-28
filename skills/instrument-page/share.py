@@ -257,6 +257,10 @@ def publish(page: Path, allow_secrets: bool = False) -> str:
         )
     if status == 415:
         raise ShareError("the share host refused the page as not HTML")
+    if status == 422:
+        raise ShareError(
+            f"the share host refused {page}. It turns away pages that look built to trick or harm people, sometimes an ordinary one by mistake, and doesn't say why. Don't reword the page to get it through. Tell the reader the link was refused, and give them the file instead."
+        )
     if status == 429:
         raise ShareError("the share host is rate limiting this address; wait a minute and try again")
     if status >= 400 or not answer:
