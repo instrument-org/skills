@@ -136,16 +136,21 @@ export const FIXTURES = {
   // More frames than a phone's strip has room for, every third one marked,
   // and a tall first frame whose body is a pane that scrolls by itself.
   many: {
-    groups: `{ ${[..."ABCDEFGHIJKLMNO"].map((k) => `${k}: { mark: "${k}", name: "Option ${k}", note: "One way." }`).join(", ")} }`,
+    groups: `{ ${[..."ABCDEFGHIJKLMNO"].map((k) => `${k}: { mark: "${k}", name: "Option ${k}${k === "B" ? " that holds the item while they are paying" : ""}", note: "One way." }`).join(", ")} }`,
     states: [..."ABCDEFGHIJKLMNO"].flatMap((k, g) =>
       [0, 1, 2, 3].map((i) =>
         g + i === 0
           ? `{ group: "A", title: "Pane", note: ${JSON.stringify(SHORT)}, w: 390, h: 1640, body: \`<div class="h-full overflow-y-auto bg-card"><div style="height: 4000px">Pane</div></div>\` }`
           : withGroup(
               k,
-              frame(`${k}${i + 1}`, 390, 844, {
-                extra: ["pick: true", "", "", 'verdict: "later"'][i],
-              }),
+              frame(
+                `${k}${i + 1}${k === "B" ? " when the last one sells to someone else" : ""}`,
+                390,
+                844,
+                {
+                  extra: ["pick: true", "", "", 'verdict: "later"'][i],
+                },
+              ),
             ),
       ),
     ),
@@ -596,6 +601,22 @@ export async function run({ keep } = {}) {
               `on a phone, frame ${i + 1}'s strip has ${s.rows} rows, open bar in view=${s.openIn}, name in view=${s.nameIn} and below the bars=${s.nameBelow}, ${s.wide} marks wider than their slots`,
             );
         }
+        // A tap on a title cut short opens the whole of it, and folds it.
+        await go(7);
+        const title = () =>
+          P.evaluate(
+            `(() => { const t = document.querySelector("#viewer-title"); return t.scrollWidth > t.clientWidth + 1; })()`,
+          );
+        const tapTitle = () =>
+          P.evaluate(`document.querySelector("#viewer-title").click()`);
+        const folded = await title();
+        await tapTitle();
+        const opened = await title();
+        await tapTitle();
+        if (!folded || opened || !(await title()))
+          fail(
+            `a long title is cut short=${folded}, and after a tap=${opened}`,
+          );
         // A finger dragged up a pane that scrolls inside a frame moves the
         // frame, and the viewer declines the browser's own pan of it.
         await go(0);
@@ -620,6 +641,11 @@ export async function run({ keep } = {}) {
         }
         await finger("touchEnd");
         await wait(300);
+        const hides = await P.evaluate(
+          `getComputedStyle(document.querySelector("[data-hide-controls]")).display`,
+        );
+        if (hides !== "none")
+          fail("a touch screen offers to hide the controls for good");
         const moved = from - (await P.evaluate(top));
         const { canceled, panned } = JSON.parse(
           await P.evaluate(`JSON.stringify({ canceled, panned })`),
@@ -629,6 +655,13 @@ export async function run({ keep } = {}) {
             `a 250px drag up a pane in a frame moves the frame ${moved}px, with ${canceled} canceled and ${panned} moves left to the browser`,
           );
         await P.send("Emulation.setTouchEmulationEnabled", { enabled: false });
+        // In a narrow window under a mouse, the strip ends before the keys.
+        await P.viewport(700, 800);
+        await wait(300);
+        const gap = await P.evaluate(
+          `document.querySelector("#viewer-bottom .keys").getBoundingClientRect().left - document.querySelector("#viewer-strip").getBoundingClientRect().right`,
+        );
+        if (gap < 0) fail(`the strip runs ${-gap}px under the arrow keys`);
         await P.viewport(1440, 900);
         await wait(300);
       }

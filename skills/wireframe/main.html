@@ -199,6 +199,13 @@
         body[data-chrome="off"] .chrome-hint {
           display: flex;
         }
+        /* Only a key brings the controls back, so a touch screen has no item
+           to hide them. */
+        @media (pointer: coarse) {
+          #more-menu [data-hide-controls] {
+            display: none;
+          }
+        }
         .chrome-hint span {
           opacity: 0;
           transition: opacity 0.2s;
@@ -516,7 +523,8 @@
           text-overflow: ellipsis;
         }
         /* The note: one line, so the band is the same height for every
-           frame. A tap opens the rest over the frame and a tap folds it. */
+           frame. A tap on it or the title opens the rest of both over the
+           frame, and a tap folds them. */
         #viewer-caption {
           margin-top: 0.125rem;
           overflow: hidden;
@@ -529,13 +537,28 @@
           user-select: text;
           touch-action: pan-y;
         }
-        #viewer-top[data-more] #viewer-caption {
+        #viewer-top[data-more] .ident {
           cursor: pointer;
         }
         #viewer-top[data-open] {
           background: rgb(0 0 0 / 0.92);
         }
+        /* The first line keeps its place as the title wraps under it. */
+        #viewer-top[data-open] .head {
+          align-items: baseline;
+          height: auto;
+          min-height: var(--control-h);
+          padding: calc((var(--control-h) - 16px) / 2) 0;
+        }
+        #viewer-top[data-open] #viewer-label.v-chip {
+          margin-block: -0.15rem;
+        }
+        #viewer-top[data-open] #viewer-title {
+          white-space: normal;
+          overflow-wrap: anywhere;
+        }
         #viewer-top[data-open] #viewer-caption {
+          display: block;
           max-height: 40dvh;
           overflow-y: auto;
           overscroll-behavior: contain;
@@ -605,7 +628,8 @@
           align-items: center;
           justify-content: center;
           gap: 0.75rem;
-          max-width: 48rem;
+          /* Centered, and short of the arrow keys at the right. */
+          max-width: min(48rem, 100% - 8rem);
           min-height: 1.5rem;
           margin: 0 auto;
         }
@@ -656,6 +680,9 @@
           #viewer .vbtn kbd,
           #viewer-bottom .keys {
             display: none;
+          }
+          #viewer-bottom .row {
+            max-width: 48rem;
           }
           #viewer-bottom .thumb {
             display: grid;
@@ -719,6 +746,7 @@
           position: absolute;
           top: 15px;
           left: var(--name-x, 0px);
+          max-width: 100%;
           white-space: nowrap;
           font-size: 11px;
           line-height: 1;
@@ -900,6 +928,13 @@
         }
         #viewer-strip .name .pos {
           position: relative;
+          flex: none;
+        }
+        #viewer-strip .name .pos + span {
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          line-height: 15px;
         }
         #viewer-strip .name .pos svg {
           position: absolute;
@@ -1674,7 +1709,10 @@
           const open = viewerTop.hasAttribute("data-open");
           viewerTop.toggleAttribute("data-open", false);
           topH = viewerTop.offsetHeight;
-          viewerTop.toggleAttribute("data-more", viewerCaption.scrollWidth > viewerCaption.clientWidth + 1);
+          const cut = (el) => el.scrollWidth > el.clientWidth + 1;
+          // On a phone on its side the note is out of sight until opened.
+          const unseen = !viewerCaption.offsetHeight && viewerCaption.textContent.trim() !== "";
+          viewerTop.toggleAttribute("data-more", cut(viewerTitle) || cut(viewerCaption) || unseen);
           viewerTop.toggleAttribute("data-open", open);
           bottomH = viewerBottom.offsetHeight;
           viewer.style.setProperty("--bottom-h", `${bottomH}px`);
@@ -1706,11 +1744,11 @@
         const atFit = (s) => Math.abs(s - fitScale()) <= fitScale() * 0.001;
 
         // ---- the note and the thumbnail --------------------------------------
-        // The note keeps to one line, and a tap on it opens the whole note
-        // over the frame, as tall as two fifths of the screen if it must be,
-        // until the next tap or the next frame. The thumbnail appears while
-        // the frame is zoomed.
-        viewerCaption.addEventListener("click", () => {
+        // The title and the note keep to one line each, and a tap on either
+        // opens the whole of both over the frame, the note as tall as two
+        // fifths of the screen if it must be, until the next tap or the next
+        // frame. The thumbnail appears while the frame is zoomed.
+        viewerTop.querySelector(".ident").addEventListener("click", () => {
           // A drag that selected some of the note is not a tap on it.
           if (getSelection()?.toString()) return;
           if (!viewerTop.hasAttribute("data-more") && !viewerTop.hasAttribute("data-open")) return;

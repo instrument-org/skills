@@ -20,7 +20,8 @@ It writes a handful of fixture pages with the skill's own `new.mjs` (no groups, 
 - frames from a snapshot draw in the grid, an edited one shows its edits' callouts in the margin and the spotlight, an unedited one shows none, and a target that matches nothing throws an error naming the close matches
 - a frame far taller than the screen opens at its true width from its top, with the thumbnail; a wheel, End and Home scroll it; zooming out reaches the whole frame, 0 brings back its width, and the next frame of another size opens at its top
 - a click or a tap on a link or button drawn in a frame reaches it, and a tap there leaves the controls alone; a drag or pinch that starts on a link moves the frame and follows nothing; a press let go off the stage leaves nothing held
-- on a phone, a strip with more frames than fit stays one row with the open bar in view, the name under it and no mark wider than its slot; a finger dragged up a pane that scrolls inside a frame moves the frame, and no touch is left for the browser to pan
+- on a phone, a strip with more frames than fit stays one row with the open bar in view, the name under it and no mark wider than its slot; a finger dragged up a pane that scrolls inside a frame moves the frame, and no touch is left for the browser to pan; a tap on a title cut short opens the whole of it; and the menu offers no way to hide the controls, which only a key brings back
+- in a narrow window under a mouse, the strip ends before the arrow keys
 - closing leaves nothing behind
 - a page that declares its own `W` and `H` loads, and its frames take that size
 - a page whose script fails to parse names the error and its line in a chip at the bottom left, and a browser notice with no thrown value, such as a ResizeObserver loop, draws none
