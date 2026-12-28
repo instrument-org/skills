@@ -133,6 +133,23 @@ export const FIXTURES = {
       frame("Phone", 390, 844, { marked: true }),
     ],
   },
+  // More frames than a phone's strip has room for, every third one marked,
+  // and a tall first frame whose body is a pane that scrolls by itself.
+  many: {
+    groups: `{ ${[..."ABCDEFGHIJKLMNO"].map((k) => `${k}: { mark: "${k}", name: "Option ${k}", note: "One way." }`).join(", ")} }`,
+    states: [..."ABCDEFGHIJKLMNO"].flatMap((k, g) =>
+      [0, 1, 2, 3].map((i) =>
+        g + i === 0
+          ? `{ group: "A", title: "Pane", note: ${JSON.stringify(SHORT)}, w: 390, h: 1640, body: \`<div class="h-full overflow-y-auto bg-card"><div style="height: 4000px">Pane</div></div>\` }`
+          : withGroup(
+              k,
+              frame(`${k}${i + 1}`, 390, 844, {
+                extra: ["pick: true", "", "", 'verdict: "later"'][i],
+              }),
+            ),
+      ),
+    ),
+  },
   // Frames that are all one link, and a button that counts its presses.
   links: {
     groups: "{}",
@@ -548,6 +565,72 @@ export async function run({ keep } = {}) {
         if ((await callouts()).words.length !== WORDS.length)
           fail("a frame of another size loses its tags");
         await key("a");
+      }
+
+      if (name === "many") {
+        // On a phone the strip keeps to one row inside its own box, with the
+        // open bar in view and no mark over its neighbor's slot. Every seventh
+        // frame lands on each kind of mark and both ends of a group.
+        await P.viewport(390, 760);
+        await wait(300);
+        for (let i = 0; i < n; i += 7) {
+          await go(i);
+          const s = JSON.parse(
+            await P.evaluate(`JSON.stringify((() => {
+              const strip = document.querySelector("#viewer-strip");
+              const box = strip.getBoundingClientRect();
+              const bars = [...strip.querySelectorAll("[data-go]")];
+              const open = strip.querySelector("[aria-current]").getBoundingClientRect();
+              const name = strip.querySelector(".name").getBoundingClientRect();
+              return {
+                rows: new Set(bars.map((b) => Math.round(b.getBoundingClientRect().top))).size,
+                openIn: open.left >= box.left - 1 && open.right <= box.right + 1,
+                nameIn: name.left >= box.left - 1 && name.right <= box.right + 1,
+                nameBelow: name.top >= open.bottom,
+                wide: bars.filter((b) => !b.hasAttribute("aria-current") && parseFloat(getComputedStyle(b, "::after").width) > b.offsetWidth).length,
+              };
+            })())`),
+          );
+          if (s.rows !== 1 || !s.openIn || !s.nameIn || !s.nameBelow || s.wide)
+            fail(
+              `on a phone, frame ${i + 1}'s strip has ${s.rows} rows, open bar in view=${s.openIn}, name in view=${s.nameIn} and below the bars=${s.nameBelow}, ${s.wide} marks wider than their slots`,
+            );
+        }
+        // A finger dragged up a pane that scrolls inside a frame moves the
+        // frame, and the viewer declines the browser's own pan of it.
+        await go(0);
+        await P.send("Emulation.setTouchEmulationEnabled", {
+          enabled: true,
+          maxTouchPoints: 2,
+        });
+        await P.evaluate(
+          `(() => { window.canceled = 0; window.panned = 0; addEventListener("pointercancel", () => canceled++, true); addEventListener("touchmove", (e) => (panned += e.defaultPrevented ? 0 : 1)); })()`,
+        );
+        const top = `Math.round(document.querySelector("#stage .frame").getBoundingClientRect().top)`;
+        const from = await P.evaluate(top);
+        const finger = (type, y) =>
+          P.send("Input.dispatchTouchEvent", {
+            type,
+            touchPoints: y === undefined ? [] : [{ x: 180, y, id: 0 }],
+          });
+        await finger("touchStart", 550);
+        for (let i = 1; i <= 10; i++) {
+          await finger("touchMove", 550 - i * 25);
+          await wait(16);
+        }
+        await finger("touchEnd");
+        await wait(300);
+        const moved = from - (await P.evaluate(top));
+        const { canceled, panned } = JSON.parse(
+          await P.evaluate(`JSON.stringify({ canceled, panned })`),
+        );
+        if (moved < 200 || canceled || panned)
+          fail(
+            `a 250px drag up a pane in a frame moves the frame ${moved}px, with ${canceled} canceled and ${panned} moves left to the browser`,
+          );
+        await P.send("Emulation.setTouchEmulationEnabled", { enabled: false });
+        await P.viewport(1440, 900);
+        await wait(300);
       }
 
       if (name === "links") {

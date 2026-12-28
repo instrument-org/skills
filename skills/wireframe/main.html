@@ -683,8 +683,9 @@
            recommended frame is a star in place of its bar, scaled up when
            open so the row never changes size. The frame's label and its
            group's name hang under its own run, kept inside the strip by the
-           script. The script narrows the bars and their gaps until the strip
-           fits on one row; it wraps only past the narrowest bar. */
+           script. The strip is always one row. The script narrows the slots
+           until they all fit, and past the narrowest shows as many as do
+           around the open run, fading at an edge with more beyond it. */
         #viewer-strip {
           position: relative;
           flex: 1;
@@ -700,11 +701,19 @@
         #viewer-strip .bars {
           position: relative;
           display: flex;
-          flex-wrap: wrap;
           align-items: center;
-          justify-content: center;
+          box-sizing: content-box;
+          max-width: 100%;
           height: 10px;
-          gap: 0.25rem var(--run-gap, 0.5rem);
+          gap: var(--run-gap, 0.5rem);
+        }
+        /* Padded above and below so the clipping leaves an open star and a
+           bar's tap area whole. */
+        #viewer-strip[data-slides] .bars {
+          margin: -8px 0;
+          padding: 8px 0;
+          overflow: hidden;
+          mask-image: linear-gradient(to right, transparent, #000 var(--fade-l, 0px), #000 calc(100% - var(--fade-r, 0px)), transparent);
         }
         #viewer-strip .name {
           position: absolute;
@@ -793,6 +802,7 @@
            cross in its set's color, quieter; a frame for later a small stopwatch in its set's color. */
         #viewer-strip .run {
           display: flex;
+          flex: none;
           align-items: center;
         }
         #viewer-strip button {
@@ -851,20 +861,20 @@
         }
         #viewer-strip button.pick::after {
           --glyph: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%3E%3Cpath%20d%3D'M12%203l2.94%206.1%206.56.8-4.84%204.56%201.24%206.54L12%2017.8l-5.9%203.2%201.24-6.54L2.5%209.9l6.56-.8z'%2F%3E%3C%2Fsvg%3E");
-          width: 11px;
-          height: 11px;
+          width: min(11px, var(--slot, 14px));
+          height: min(11px, var(--slot, 14px));
           opacity: 1;
         }
         #viewer-strip button.v-skip::after {
           --glyph: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%3E%3Cpath%20d%3D'M6%206l12%2012M18%206L6%2018'%20fill%3D'none'%20stroke%3D'%23000'%20stroke-width%3D'3.4'%20stroke-linecap%3D'round'%2F%3E%3C%2Fsvg%3E");
-          width: 8px;
-          height: 8px;
+          width: min(8px, var(--slot, 14px));
+          height: min(8px, var(--slot, 14px));
           opacity: 0.5;
         }
         #viewer-strip button.v-later::after {
           --glyph: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%3E%3Ccircle%20cx%3D'12'%20cy%3D'12.8'%20r%3D'7.4'%20fill%3D'none'%20stroke%3D'%23000'%20stroke-width%3D'2.4'%2F%3E%3Cpath%20d%3D'M12%2012.8V8.8M9.6%202h4.8M12%202v3.4M18%206.4l1.4-1.4'%20fill%3D'none'%20stroke%3D'%23000'%20stroke-width%3D'2.4'%20stroke-linecap%3D'round'%2F%3E%3C%2Fsvg%3E");
-          width: 10px;
-          height: 10px;
+          width: min(10px, var(--slot, 14px));
+          height: min(10px, var(--slot, 14px));
           opacity: 0.8;
         }
         #viewer-strip button.pick[aria-current]::after {
@@ -1865,34 +1875,51 @@
           };
           viewerStrip.innerHTML = `<div class="bars">${runs
             .map((run) => `<span class="run ${run.tone}">${run.frames.map(bar).join("")}</span>`)
-            .join("")}<span class="name ${g ? `tone-${g.tone}` : "tone-plain"}">${stripName()}</span></div>`;
+            .join("")}</div><span class="name ${g ? `tone-${g.tone}` : "tone-plain"}">${stripName()}</span>`;
         };
 
-        // Every bar the same width, the widest that keeps the strip on one row:
-        // 10px when there is room, down to 3px, with the gaps tightened once
-        // bars drop under 6px. The open frame's bar keeps its 14px. Then the
-        // group's name goes under the middle of its run, moved in as far as it
-        // must be to stay inside the strip.
+        // Every slot the same width, the widest that keeps the strip on one
+        // row: 14px when there is room, down to 8px, with the gaps tightened
+        // once bars drop under 6px. Past that the row slides to the open run,
+        // so it holds still within a group, or to the open frame in a run too
+        // wide to show whole. Then the group's name goes under the middle of
+        // what shows of its run, moved in as far as it must be to stay inside
+        // the strip.
+        const SLOT_MIN = 8;
+        const STRIP_FADE = 20;
         const fitStrip = () => {
           if (viewerStrip.hidden) return;
           const n = states.length;
-          const runs = viewerStrip.querySelectorAll(".run").length;
+          const bars = viewerStrip.querySelector(".bars");
+          const runs = bars.querySelectorAll(".run").length;
           const room = viewerStrip.clientWidth;
-          const widest = (pad, runGap) => Math.floor((room - (runs - 1) * runGap) / Math.max(1, n)) - pad;
-          let [pad, runGap] = [4, 2];
-          if (widest(pad, runGap) < 6) [pad, runGap] = [3, 2];
-          const bar = Math.max(3, Math.min(10, widest(pad, runGap)));
-          viewerStrip.style.setProperty("--bar", `${bar}px`);
-          viewerStrip.style.setProperty("--slot", `${bar + pad}px`);
+          const runGap = 2;
+          const widest = Math.floor((room - (runs - 1) * runGap) / n);
+          const pad = widest < 10 ? 3 : 4;
+          const slot = Math.max(SLOT_MIN, Math.min(10 + pad, widest));
+          viewerStrip.style.setProperty("--bar", `${slot - pad}px`);
+          viewerStrip.style.setProperty("--slot", `${slot}px`);
           viewerStrip.style.setProperty("--gap", "0px");
           viewerStrip.style.setProperty("--run-gap", `${runGap}px`);
-          const name = viewerStrip.querySelector(".name");
-          const current = viewerStrip.querySelector("[aria-current]");
-          if (!name || !current) return;
+          const slides = widest < SLOT_MIN;
+          viewerStrip.toggleAttribute("data-slides", slides);
+          const current = bars.querySelector("[aria-current]");
+          if (!current) return;
           const under = current.parentElement;
-          const bars = name.parentElement;
-          const center = under.offsetLeft + under.offsetWidth / 2;
-          const x = Math.max(-bars.offsetLeft, Math.min(viewerStrip.clientWidth - bars.offsetLeft - name.offsetWidth, center - name.offsetWidth / 2));
+          if (slides) {
+            const el = under.offsetWidth > room - STRIP_FADE * 2 ? current : under;
+            const box = bars.getBoundingClientRect();
+            const r = el.getBoundingClientRect();
+            bars.scrollLeft += r.left + r.width / 2 - box.left - box.width / 2;
+            const beyond = bars.scrollWidth - bars.clientWidth - bars.scrollLeft;
+            viewerStrip.style.setProperty("--fade-l", bars.scrollLeft > 1 ? `${STRIP_FADE}px` : "0px");
+            viewerStrip.style.setProperty("--fade-r", beyond > 1 ? `${STRIP_FADE}px` : "0px");
+          }
+          const name = viewerStrip.querySelector(".name");
+          const from = viewerStrip.getBoundingClientRect().left;
+          const run = under.getBoundingClientRect();
+          const center = (Math.max(0, run.left - from) + Math.min(room, run.right - from)) / 2;
+          const x = Math.max(0, Math.min(room - name.offsetWidth, center - name.offsetWidth / 2));
           viewerStrip.style.setProperty("--name-x", `${Math.round(x)}px`);
         };
 
@@ -1968,6 +1995,19 @@
         for (const name of ["gesturestart", "gesturechange"]) {
           viewer.addEventListener(name, (event) => event.preventDefault(), { passive: false });
         }
+
+        // Every drag on the viewer is its own, so the browser is told to leave
+        // each one alone. `touch-action: none` alone does not hold: Safari
+        // pans the page behind the dialog when the finger is on a snapshot's
+        // document, and any browser pans a pane that scrolls inside a frame.
+        // Either cancels the drag. An opened note keeps its own scroll.
+        viewer.addEventListener(
+          "touchmove",
+          (event) => {
+            if (event.cancelable && !event.target.closest?.("#viewer-top[data-open] #viewer-caption")) event.preventDefault();
+          },
+          { passive: false },
+        );
 
         // The zoom keys of a canvas: + and − step the scale, 0 fits, 1 is
         // true size. Cmd or Ctrl may be held for all but 1, since those are
