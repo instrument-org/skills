@@ -1,15 +1,136 @@
       <!-- A prototype is one screen to use rather than frames to compare: drawn
            once at its true size, shown at the largest scale that fits the
            window (never above true size), and live, so everything on it can
-           be clicked. <main> fills the window: `flex h-dvh flex-col`. The
-           title bar is the grid page's, with a size switch in place of the
-           density slider. Controls the page adds go in #controls, under the
-           screen at true size, so a scrubber or a set of buttons never
-           shrinks with the drawing. -->
+           be clicked. <main> fills the window: `flex h-dvh flex-col`. It
+           looks as an enlarged frame does on the grid page: a black ground,
+           the title and what the page is about at the top left, and a button
+           for true size at the top right. Controls the page adds go in
+           #controls, under the screen at true size, so a scrubber or a set
+           of buttons never shrinks with the drawing. -->
 
       <style>
         body > main {
+          position: relative;
           padding: 0;
+          color-scheme: dark;
+          color: rgb(255 255 255 / 0.92);
+          background: #000;
+        }
+        /* The title block, on one line each until a tap on it opens the rest
+           over the top of the stage. */
+        #bar {
+          position: absolute;
+          inset: 0 0 auto;
+          z-index: 20;
+          display: flex;
+          align-items: flex-start;
+          gap: 1rem;
+          padding: 0.75rem 1rem;
+        }
+        #bar[data-open] {
+          background: rgb(0 0 0 / 0.92);
+        }
+        #bar .ident {
+          flex: 1;
+          min-width: 0;
+          cursor: pointer;
+        }
+        #bar :is(h1, .about) {
+          margin: 0;
+          overflow: hidden;
+          white-space: nowrap;
+          text-overflow: ellipsis;
+          line-height: 16px;
+        }
+        #bar h1 {
+          font-size: 13px;
+          font-weight: 500;
+          letter-spacing: -0.01em;
+        }
+        #bar .about {
+          margin-top: 0.25rem;
+          font-size: 12px;
+          color: rgb(255 255 255 / 0.62);
+        }
+        #bar .about p {
+          display: inline;
+          margin: 0;
+        }
+        #bar[data-open] :is(h1, .about) {
+          white-space: normal;
+        }
+        #bar[data-open] .about {
+          max-width: 44rem;
+          max-height: 40dvh;
+          overflow-y: auto;
+          overscroll-behavior: contain;
+        }
+        #bar[data-open] .about p {
+          display: block;
+        }
+        #bar[data-open] .about p + p {
+          margin-top: 0.5rem;
+        }
+        #true-size {
+          display: inline-flex;
+          flex: none;
+          align-items: center;
+          gap: 0.375rem;
+          height: 1.75rem;
+          padding: 0 0.3125rem 0 0.5rem;
+          border: 1px solid rgb(255 255 255 / 0.16);
+          border-radius: 6px;
+          background: #161616;
+          font-size: 12px;
+          font-weight: 500;
+        }
+        #true-size:hover {
+          border-color: rgb(255 255 255 / 0.32);
+        }
+        #true-size[aria-pressed="true"] {
+          background: #2e2e2e;
+          border-color: rgb(255 255 255 / 0.4);
+        }
+        #true-size kbd {
+          display: inline-grid;
+          place-items: center;
+          min-width: 1rem;
+          height: 1rem;
+          border-radius: 4px;
+          box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2);
+          color: rgb(255 255 255 / 0.62);
+          font: 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        }
+        @media (pointer: coarse) {
+          #true-size {
+            height: 2.25rem;
+            padding: 0 0.5rem;
+          }
+          #true-size kbd {
+            display: none;
+          }
+        }
+        /* The stage starts below the title block's two lines. With no
+           controls under it, its foot is left clear for the Share widget. */
+        #stage {
+          margin-top: 60px;
+          padding: 0.25rem 1rem 0.5rem;
+        }
+        #stage:has(+ #controls:empty) {
+          padding-bottom: 3.5rem;
+        }
+        /* The controls sit on the black ground in the dark scheme, clear of
+           the Share widget: beside it, or above it on a phone. */
+        #controls {
+          padding-right: 15.5rem;
+        }
+        @media (max-width: 640px) {
+          #stage {
+            padding-inline: 0;
+          }
+          #controls {
+            padding: 0 0 2.75rem;
+          }
         }
         /* The shell's Share widget follows <main> in the page's flow, which on
            a page whose <main> fills the window would add a strip and scroll.
@@ -23,6 +144,9 @@
            `transform`, which composites the box rather than re-running layout,
            so text never re-wraps at a smaller size. */
         #screen {
+          color-scheme: light;
+          color: var(--color-foreground);
+          background: var(--color-background);
           transform-origin: 0 0;
           flex: none;
         }
@@ -32,30 +156,26 @@
         }
       </style>
 
-      <header class="z-20 flex shrink-0 items-center gap-4 border-b border-border bg-background/95 px-4 py-3 backdrop-blur">
+      <header id="bar">
         <!-- The name and the line follow the grid page's rules: the part of
              the product and what this version tries, then one line saying
-             what we're proposing. -->
-        <div class="min-w-0 flex-1">
-          <h1 class="truncate text-[13px] leading-4 font-medium tracking-[-0.01em]">TITLE</h1>
-          <p id="line" class="mt-1 truncate text-[12px] leading-4 text-muted-foreground">ONE LINE: what we're proposing, and what this prototype should help decide.</p>
+             what we're proposing. The source says what the screen is drawn
+             from and what was made up; it follows the line, and a tap on
+             the title opens both. -->
+        <div class="ident">
+          <h1>TITLE</h1>
+          <div class="about">
+            <p id="line">ONE LINE: what we're proposing, and what this prototype should help decide.</p>
+            <p id="source">Drawn against WHAT, on WHEN. Grey bars are placeholder text; every label, button and warning is the copy being proposed.</p>
+          </div>
         </div>
-        <div class="flex h-8 shrink-0 items-center gap-0.5 rounded-lg border border-border p-0.5 text-[12px] text-muted-foreground print:hidden">
-          <button data-size="fit" title="Fit the window" class="h-6 rounded-md px-2 aria-pressed:bg-accent aria-pressed:text-foreground">Fit</button>
-          <button data-size="true" title="True size" class="h-6 rounded-md px-2 aria-pressed:bg-accent aria-pressed:text-foreground">100%</button>
-        </div>
+        <button id="true-size" aria-pressed="false" title="True size (1), or fit the window (0)">100% <kbd>1</kbd></button>
       </header>
 
-      <div id="stage" class="relative flex min-h-0 flex-1 overflow-hidden bg-muted/40 p-4">
+      <div id="stage" class="relative flex min-h-0 flex-1 overflow-hidden">
         <div id="sizer" class="m-auto shrink-0"><div id="screen" class="overflow-hidden rounded-lg shadow-sm ring-1 ring-border"></div></div>
       </div>
       <div id="controls" class="shrink-0 empty:hidden"></div>
-
-      <!-- One line, small: what the screen is drawn from, and what was made up. -->
-      <p id="source" class="shrink-0 border-t border-border py-2 pr-64 pl-4 text-[11px] leading-5 text-muted-foreground">
-        Drawn against WHAT, on WHEN. Grey bars are placeholder text; every label,
-        button and warning is the copy being proposed.
-      </p>
 
       <!-- Keep type="module", as on the grid page. -->
       <script type="module">
@@ -101,20 +221,36 @@
         // takes the scaled size, which is what centers it.
         const sizerEl = document.getElementById("sizer");
         let size = new URLSearchParams(location.search).get("size") === "true" ? "true" : "fit";
+        const sizeButton = document.getElementById("true-size");
         function place() {
           document.body.dataset.size = size;
-          for (const b of document.querySelectorAll("button[data-size]")) b.setAttribute("aria-pressed", String(b.dataset.size === size));
-          const pad = 32;
-          const scale = size === "true" ? 1 : Math.min(1, (stageEl.clientWidth - pad) / SCREEN.w, (stageEl.clientHeight - pad) / SCREEN.h);
+          sizeButton.setAttribute("aria-pressed", String(size === "true"));
+          const pad = getComputedStyle(stageEl);
+          const w = stageEl.clientWidth - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight);
+          const h = stageEl.clientHeight - parseFloat(pad.paddingTop) - parseFloat(pad.paddingBottom);
+          const scale = size === "true" ? 1 : Math.min(1, w / SCREEN.w, h / SCREEN.h);
           screenEl.style.transform = scale === 1 ? "" : `scale(${scale})`;
           sizerEl.style.width = `${SCREEN.w * scale}px`;
           sizerEl.style.height = `${SCREEN.h * scale}px`;
         }
-        for (const b of document.querySelectorAll("button[data-size]"))
-          b.addEventListener("click", () => {
-            size = b.dataset.size;
-            place();
-          });
+        const resize = (next) => {
+          size = next;
+          place();
+        };
+        sizeButton.addEventListener("click", () => resize(size === "true" ? "fit" : "true"));
+        // The grid page's keys: 1 is true size, 0 fits. A key the screen has
+        // taken, or typed in a field, is not ours.
+        document.addEventListener("keydown", (event) => {
+          if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+          if (event.target.closest?.("input, textarea, select, [contenteditable]")) return;
+          if (event.key === "1") resize("true");
+          else if (event.key === "0") resize("fit");
+        });
+        const bar = document.getElementById("bar");
+        bar.querySelector(".ident").addEventListener("click", () => {
+          // A drag that selected some of the text is not a tap on it.
+          if (!getSelection()?.toString()) bar.toggleAttribute("data-open");
+        });
         new ResizeObserver(place).observe(stageEl);
         redraw();
         place();
