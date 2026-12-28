@@ -33,19 +33,31 @@ Whichever you pick, each note should say how its frame differs from the others. 
 
 ```html
 <script>
-meta({
-  title: "Website: two directions",
-  line: "…",
-  source: "…",
-  groups: {
-    now: { mark: "Now", tone: "gray", note: "The site as it ships today." },
-    A: { mark: "A", name: "Plainly said", note: "One plain sentence up top and two quiet tones for the rest." },
-    B: { mark: "B", name: "Night shift", note: "The whole site dark, with the app glowing on its wallpaper." },
-  },
-});
+  meta({
+    title: "Website: two directions",
+    line: "…",
+    source: "…",
+    groups: {
+      now: { mark: "Now", tone: "gray", note: "The site as it ships today." },
+      A: {
+        mark: "A",
+        name: "Plainly said",
+        note: "One plain sentence up top and two quiet tones for the rest.",
+      },
+      B: {
+        mark: "B",
+        name: "Night shift",
+        note: "The whole site dark, with the app glowing on its wallpaper.",
+      },
+    },
+  });
 </script>
-<script>frame({ group: "now", title: "Home", note: "…", body: … })</script>
-<script>frame({ group: "A", title: "Home", note: "…", body: … })</script>
+<script>
+  frame({ group: "now", title: "Home", note: "…", body: … })
+</script>
+<script>
+  frame({ group: "A", title: "Home", note: "…", body: … })
+</script>
 ```
 
 - A frame's label is its group's mark and its place in the group, so the second frame of A is A2 and the second of Now is Now 2.
