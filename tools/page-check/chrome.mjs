@@ -123,7 +123,7 @@ function withDeadline(promise, ms, what) {
   ]).finally(() => clearTimeout(t));
 }
 
-// Starts Chrome and returns { page, close }. page has send(method, params),
+// Starts Chrome and returns { page, close, pid }. page has send(method, params),
 // navigate(url), evaluate(expr), screenshot(opts) and on(event, fn).
 export async function launch({ timeoutMs = 15000 } = {}) {
   const { bin, error } = findChrome();
@@ -134,6 +134,8 @@ export async function launch({ timeoutMs = 15000 } = {}) {
   const args = [
     "--headless=new",
     "--remote-debugging-port=0",
+    // Chrome quits when this pipe closes, however this process ended.
+    "--remote-debugging-pipe",
     `--user-data-dir=${profile}`,
     "--no-first-run",
     "--no-default-browser-check",
@@ -148,7 +150,9 @@ export async function launch({ timeoutMs = 15000 } = {}) {
   ];
   let proc;
   try {
-    proc = spawn(bin, args, { stdio: ["ignore", "ignore", "pipe"] });
+    proc = spawn(bin, args, {
+      stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"],
+    });
   } catch (e) {
     rmSync(profile, { recursive: true, force: true });
     throw new ChromeError(`could not start ${bin}: ${e.message}`);
@@ -158,6 +162,7 @@ export async function launch({ timeoutMs = 15000 } = {}) {
   proc.on("exit", (code, signal) => (exited = { code, signal }));
   proc.on("error", (e) => (exited = { code: -1, signal: e.message }));
   const close = () => {
+    process.off("exit", close);
     try {
       proc.kill("SIGKILL");
     } catch {
@@ -169,6 +174,8 @@ export async function launch({ timeoutMs = 15000 } = {}) {
       // A profile file still locked on Windows; the temp dir is cleaned by the OS.
     }
   };
+  // A script that throws or exits early never calls close itself.
+  process.once("exit", close);
   const wsUrl = await withDeadline(
     new Promise((resolve, reject) => {
       proc.stderr.on("data", (d) => {
@@ -369,5 +376,6 @@ export async function launch({ timeoutMs = 15000 } = {}) {
       close();
     },
     bin,
+    pid: proc.pid,
   };
 }

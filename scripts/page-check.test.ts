@@ -1,4 +1,4 @@
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import {
   mkdtempSync,
   type PathLike,
@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { findChrome, launch } from "../tools/page-check/chrome.mjs";
 
 // A fake disk holding exactly these files, for findChrome's exists and read.
@@ -110,9 +110,55 @@ describe("findChrome", () => {
   });
 });
 
-// The skill's in-page probe, run through the dev tool in a downloaded
-// Chromium. Skipped where none is downloaded, as on CI.
+// Skipped, like every suite below that needs it, where no Chromium is
+// downloaded, as on CI.
 const browser = findChrome();
+
+describe.skipIf(!browser.bin)("a script that never closes Chrome", () => {
+  const CHROME = pathToFileURL(
+    join(import.meta.dirname, "../tools/page-check/chrome.mjs"),
+  ).href;
+  const alive = (pid: number) => {
+    try {
+      process.kill(pid, 0);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  it.each([
+    ["throws", 'throw new Error("stopped early");', undefined],
+    ["is killed", "setInterval(() => {}, 1000);", "SIGKILL" as const],
+  ])(
+    "leaves none running when it %s",
+    async (_name, ending, signal) => {
+      const script = spawn(
+        process.execPath,
+        [
+          "--input-type=module",
+          "--eval",
+          `import { launch } from ${JSON.stringify(CHROME)};
+const { pid } = await launch();
+console.log(pid);
+${ending}`,
+        ],
+        { stdio: ["ignore", "pipe", "ignore"] },
+      );
+      const pid = await new Promise<number>((resolve) =>
+        script.stdout.once("data", (d) => resolve(Number(d))),
+      );
+      expect(pid).toBeGreaterThan(0);
+      if (signal) script.kill(signal);
+      await vi.waitFor(() => expect(alive(pid)).toBe(false), {
+        timeout: 10000,
+      });
+    },
+    30000,
+  );
+});
+
+// The skill's in-page probe, run through the dev tool.
 describe.skipIf(!browser.bin)("lib/probe.js in Chromium", () => {
   const CHECK = join(import.meta.dirname, "../tools/page-check/check.mjs");
   const page = (extra: string) => `<!doctype html>
