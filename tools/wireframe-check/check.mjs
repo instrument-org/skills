@@ -43,6 +43,12 @@ const SNAP_EDITS = `($) => {
   $("or $384 a year").note("billed once");
   $("Choose Pro").note("starts a trial");
 }`;
+// A page that runs on past its frame, with a pane that scrolls by itself
+// under the middle of the screen.
+const LONG_PAGE = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="wireframe-snapshot" content="1280x800" data-url="https://example.com/long"><title>Long</title>
+<style>body{margin:0;font:16px/1.5 system-ui,sans-serif}</style>
+</head><body><h1 style="margin:0">Long</h1><div id="pane" style="margin-top:200px;height:300px;overflow-y:auto"><div style="height:500px">Pane</div></div><p style="margin-top:1500px">Foot</p></body></html>`;
 const SNAP_WORDS = ["New", "billed once", "starts a trial"];
 
 // A frame: a box at its size with a title in it. `leak` puts an element in
@@ -144,11 +150,12 @@ export const FIXTURES = {
   },
   snapshots: {
     groups: "{}",
-    snapshots: { pricing: PRICING },
+    snapshots: { pricing: PRICING, long: LONG_PAGE },
     states: [
       `{ title: "Pricing", note: ${JSON.stringify(SHORT)}, ...snap.size("pricing"), body: snap("pricing") }`,
       `{ title: "Plans", note: ${JSON.stringify(LONG)}, ...snap.size("pricing"), body: snap("pricing", ${SNAP_EDITS}) }`,
       frame("Drawn", 1280, 800),
+      `{ title: "Long", note: ${JSON.stringify(SHORT)}, ...snap.size("long"), body: snap("long", ($) => $("Foot").note("the end")) }`,
     ],
   },
   callouts: {
@@ -521,6 +528,90 @@ export async function run({ keep } = {}) {
         );
         if (drawn !== "Pricing,Plans")
           fail(`the grid's snapshot frames read [${drawn}]`);
+        // A page that runs on past its frame scrolls inside it: the pane under
+        // the pointer first, then the page, with a bar showing where, and a
+        // callout further down shows once it is on screen.
+        await go(3);
+        await wait(600);
+        const inside = async () =>
+          JSON.parse(
+            await P.evaluate(`JSON.stringify((() => {
+              const d = document.querySelector("#stage .snap > iframe").contentDocument;
+              const s = d.scrollingElement;
+              return {
+                page: Math.round(s.scrollTop),
+                end: Math.round(s.scrollHeight - s.clientHeight),
+                pane: Math.round(d.querySelector("#pane").scrollTop),
+                bar: parseFloat(document.querySelector("#stage [data-snap-rail]")?.style.top ?? "-1"),
+                notes: document.querySelectorAll("#stage .marks .mark-note").length,
+              };
+            })())`),
+          );
+        const wheel = (deltaY) =>
+          P.send("Input.dispatchMouseEvent", {
+            type: "mouseWheel",
+            x: 720,
+            y: 430,
+            deltaX: 0,
+            deltaY,
+          });
+        const start = await inside();
+        await wheel(150);
+        await wait(200);
+        const paned = await inside();
+        if (start.page || paned.page || !paned.pane)
+          fail(
+            `a wheel over a pane in a snapshot moves the pane ${paned.pane}px and the page ${paned.page}px`,
+          );
+        await wheel(400);
+        await wheel(400);
+        await wait(200);
+        const paged = await inside();
+        if (!paged.page || paged.bar <= start.bar || start.bar < 0)
+          fail(
+            `a wheel moves a long snapshot ${paged.page}px and its bar from ${start.bar} to ${paged.bar}`,
+          );
+        await key("End");
+        await wait(1000);
+        const ended = await inside();
+        if (Math.abs(ended.page - ended.end) > 1)
+          fail(
+            `End leaves a long snapshot at ${ended.page}px, not ${ended.end}px`,
+          );
+        if (start.notes !== 0 || ended.notes !== 1)
+          fail(
+            `the callout at a long snapshot's foot shows ${start.notes} times at the top and ${ended.notes} at the foot`,
+          );
+        await key("Home");
+        await wait(1000);
+        if ((await inside()).page) fail("Home leaves a long snapshot scrolled");
+        await P.send("Emulation.setTouchEmulationEnabled", {
+          enabled: true,
+          maxTouchPoints: 2,
+        });
+        const swipe = (type, y) =>
+          P.send("Input.dispatchTouchEvent", {
+            type,
+            touchPoints: y === undefined ? [] : [{ x: 720, y, id: 0 }],
+          });
+        await swipe("touchStart", 750);
+        for (let i = 1; i <= 10; i++) {
+          await swipe("touchMove", 750 - i * 40);
+          await wait(16);
+        }
+        await swipe("touchEnd");
+        await wait(300);
+        const dragged = await inside();
+        if (dragged.page < 300)
+          fail(`a 400px drag moves a long snapshot ${dragged.page}px`);
+        await P.send("Emulation.setTouchEmulationEnabled", { enabled: false });
+        await go(0);
+        if (
+          await P.evaluate(
+            `!!document.querySelector("#stage [data-snap-rail]")`,
+          )
+        )
+          fail("a snapshot that fits its frame has a scroll bar");
         // A missed target draws its frame as the error and throws once the
         // page has drawn, so a person sees why and a check still fails.
         const missedBy = (edit) =>

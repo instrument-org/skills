@@ -2159,14 +2159,19 @@
           }
           // A frame taller than the clear part of the screen scrolls by the
           // page's own keys: up and down, Page Up and Page Down, Space with
-          // or without Shift, Home and End. Space on a focused button is the
-          // button's.
-          if (viewer.open && frameOf() && movable() && !(event.key === " " && event.target?.closest?.("button"))) {
+          // or without Shift, Home and End, and past its end, or in a frame
+          // that fits, they scroll the page inside it. Space on a focused
+          // button is the button's.
+          if (viewer.open && frameOf() && !(event.key === " " && event.target?.closest?.("button"))) {
             const page = (stage.clientHeight - topH - bottomH) * 0.9;
             const by = { ArrowDown: 80, ArrowUp: -80, PageDown: page, PageUp: -page, " ": event.shiftKey ? -page : page, Home: -Infinity, End: Infinity }[event.key];
             if (by !== undefined) {
               event.preventDefault();
-              return glide(clamp({ ...view, y: view.y - by }), !event.repeat);
+              const to = clamp({ ...view, y: view.y - by });
+              if (Math.abs(to.y - view.y) > 0.5) return glide(to, !event.repeat);
+              const smooth = !event.repeat && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+              scrollInside(0, Math.max(-1e6, Math.min(1e6, by)), null, smooth ? "smooth" : "instant");
+              return;
             }
           }
           if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
@@ -2789,6 +2794,61 @@
         // size, or to twice fit where true size is no larger, about the spot.
         const doubleTap = (p) => (isZoomed ? toFit(true) : zoomTo(Math.max(1, fitScale() * 2), p, true));
 
+        // ---- the page inside a frame -----------------------------------------
+        // A frame drawn from a snapshot is a window onto a page that runs on
+        // past it. Scrolls what is under a stage point by (dx, dy) of the
+        // screen's pixels, the innermost pane with room that way first and
+        // then the page; with no point, the first snapshot's page. Returns
+        // whether anything moved.
+        const scrollInside = (dx, dy, p, behavior = "instant") => {
+          if (!dx && !dy) return false;
+          const origin = stage.getBoundingClientRect();
+          for (const iframe of stage.querySelectorAll(".frame .snap > iframe")) {
+            const d = iframe.contentDocument;
+            const page = d?.scrollingElement;
+            if (!page) continue;
+            const r = iframe.getBoundingClientRect();
+            const k = d.defaultView.innerWidth / r.width;
+            const x = p ? p.x + origin.left - r.left : 0;
+            const y = p ? p.y + origin.top - r.top : 0;
+            if (x < 0 || y < 0 || x > r.width || y > r.height) continue;
+            const room = (el, axis, by) => {
+              const [pos, full, seen] = axis === "x" ? [el.scrollLeft, el.scrollWidth, el.clientWidth] : [el.scrollTop, el.scrollHeight, el.clientHeight];
+              return by < 0 ? pos > 0 : by > 0 && pos < full - seen - 1;
+            };
+            const scrolls = (el, axis) => {
+              const of = (e) => d.defaultView.getComputedStyle(e)[axis === "x" ? "overflowX" : "overflowY"];
+              return el === page ? ![d.documentElement, d.body].some((e) => /hidden|clip/.test(of(e))) : /auto|scroll/.test(of(el));
+            };
+            const panes = [];
+            for (let el = p && d.elementFromPoint(x * k, y * k); el && el !== d.body && el !== page; el = el.parentElement) panes.push(el);
+            let moved = false;
+            for (const [axis, by] of [["x", dx * k], ["y", dy * k]]) {
+              const el = [...panes, page].find((e) => room(e, axis, by) && scrolls(e, axis));
+              if (!el) continue;
+              el.scrollBy({ [axis === "x" ? "left" : "top"]: by, behavior });
+              moved = true;
+            }
+            return moved;
+          }
+          return false;
+        };
+        // Moves the frame by (dx, dy) as far as it goes, and scrolls the page
+        // inside it by the rest. Returns whether each direction moved.
+        const pan = (dx, dy, p) => {
+          const { x, y } = view;
+          view.x += dx;
+          view.y += dy;
+          place();
+          const restX = dx - (view.x - x);
+          const restY = dy - (view.y - y);
+          const over = (rest) => (Math.abs(rest) > 0.01 ? -rest : 0);
+          return {
+            x: view.x !== x || scrollInside(over(restX), 0, p),
+            y: view.y !== y || scrollInside(0, over(restY), p),
+          };
+        };
+
         // ---- fingers ---------------------------------------------------------
         const pointers = new Map();
         let gesture = null;
@@ -2862,9 +2922,8 @@
           gesture.moved = true;
           if (!isZoomed) {
             if (gesture.axis === "y") {
-              if (!movable()) return;
-              view.y += dy;
-              return place();
+              pan(0, dy, { x: gesture.x0, y: gesture.y0 });
+              return;
             }
             // At fit there is nowhere to go sideways, so the drag slides the
             // frame with the finger, as the start of a swipe to the next one.
@@ -2872,9 +2931,7 @@
             frameOf().style.transform = `translate(${view.x + gesture.slide / 2}px, ${view.y}px) scale(${view.s / raster})`;
             return;
           }
-          view.x += dx;
-          view.y += dy;
-          place();
+          pan(dx, dy, { x: gesture.x0, y: gesture.y0 });
         });
 
         const release = (event) => {
@@ -2902,9 +2959,10 @@
             if (states.length > 1 && Math.abs(g.slide) >= 48 && Math.abs(g.slide) > Math.abs(g.y - g.y0) * 1.5) return step(g.slide < 0 ? 1 : -1);
             return place();
           }
-          if (!isZoomed && !movable()) return place();
-          // A finger lifted while moving keeps the frame going for a moment.
-          if (performance.now() - g.t < 80 && Math.hypot(g.vx, g.vy) > 0.08) fling(g.vx, g.vy);
+          // A finger lifted while moving keeps the frame, or the page inside
+          // it, going for a moment. At fit only up and down moves either.
+          const vx = isZoomed ? g.vx : 0;
+          if (performance.now() - g.t < 80 && Math.hypot(vx, g.vy) > 0.08) fling(vx, g.vy, { x: g.x0, y: g.y0 });
         };
         stage.addEventListener("pointerup", release);
         stage.addEventListener("pointercancel", release);
@@ -2912,22 +2970,17 @@
         // browser would carry the link off.
         stage.addEventListener("dragstart", (event) => event.preventDefault());
 
-        const fling = (vx, vy) => {
+        const fling = (vx, vy, p) => {
           let last = performance.now();
           const tick = (now) => {
             const dt = Math.min(32, now - last);
             last = now;
-            const x = view.x;
-            const y = view.y;
-            view.x += vx * dt;
-            view.y += vy * dt;
-            clamp(view);
-            if (view.x === x) vx = 0;
-            if (view.y === y) vy = 0;
+            const moved = pan(vx * dt, vy * dt, p);
+            if (!moved.x) vx = 0;
+            if (!moved.y) vy = 0;
             const decay = 0.994 ** dt;
             vx *= decay;
             vy *= decay;
-            place();
             flingId = Math.hypot(vx, vy) > 0.02 ? requestAnimationFrame(tick) : 0;
           };
           flingId = requestAnimationFrame(tick);
@@ -2935,8 +2988,9 @@
 
         // ---- wheel -----------------------------------------------------------
         // A wheel with Cmd or Ctrl held zooms about the pointer, which is also
-        // how a trackpad pinch arrives; a plain wheel moves a zoomed frame, or
-        // scrolls one that scrolls at fit.
+        // how a trackpad pinch arrives; a plain wheel moves a zoomed frame,
+        // scrolls one that scrolls at fit, and past either scrolls the page
+        // inside the frame.
         // Neither reaches the page. A pinch tracks the fingers as they are. A
         // mouse wheel's notches can be large, so with Cmd held, or past the
         // size a pinch sends, the view eases toward where the wheel has sent
@@ -2982,11 +3036,9 @@
               const factor = Math.exp(-Math.max(-30, Math.min(30, d)) * 0.01);
               return wheelZoom(factor, local(event), event.metaKey || Math.abs(d) >= 30);
             }
-            if (!isZoomed && !movable()) return;
             stopWheel();
-            view.x -= event.deltaX;
-            view.y -= event.deltaY;
-            place();
+            const line = event.deltaMode === 1 ? 16 : 1;
+            pan(-event.deltaX * line, -event.deltaY * line, local(event));
             rerasterSoon();
           },
           { passive: false },

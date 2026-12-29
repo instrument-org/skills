@@ -409,14 +409,16 @@
   snap.size = (name) => ({ w: page(name).w, h: page(name).h });
 
   // ---- frames on the page -----------------------------------------------------
+  // The page's own scroll bar is left out: where the system always shows one
+  // it takes width from the page, which then lays out narrower than its frame.
   const source = (f) =>
     f.html.replace(
       /<style data-sheet="(\w+)"><\/style>/g,
       (_, h) => `<style>${sheetOf(h)}</style>`,
-    );
+    ) + "<style>html{scrollbar-width:none!important}</style>";
 
-  /** Sets every copy's markers on the elements they name, measured in one copy, and has the page redraw its callouts. */
-  const place = (id, d) => {
+  /** Sets the markers of every copy of a frame, or of the one `box`, on the elements they name, measured in one copy, and has the page redraw its callouts. */
+  const place = (id, d, box) => {
     const rects = {};
     for (const el of d.querySelectorAll("[data-snap-mark]")) {
       const r = el.getBoundingClientRect();
@@ -424,9 +426,12 @@
         rects[i] = r;
     }
     const roots = new Set();
-    for (const m of document.querySelectorAll(
-      `.snap[data-snap-frame="${id}"] > [data-snap-marker]`,
-    )) {
+    const markers = box
+      ? box.querySelectorAll(":scope > [data-snap-marker]")
+      : document.querySelectorAll(
+          `.snap[data-snap-frame="${id}"] > [data-snap-marker]`,
+        );
+    for (const m of markers) {
       const r = rects[m.dataset.snapMarker];
       if (r)
         Object.assign(m.style, {
@@ -485,6 +490,53 @@
     }
   };
 
+  /** A thin bar at the right edge of an enlarged frame whose page runs on past it, showing how much and where. */
+  const rail = (box, d) => {
+    const s = d.scrollingElement;
+    if (!s) return;
+    let bar = box.querySelector(":scope > [data-snap-rail]");
+    const locked = [d.documentElement, d.body].some((e) =>
+      /hidden|clip/.test(d.defaultView.getComputedStyle(e).overflowY),
+    );
+    if (locked || s.scrollHeight <= s.clientHeight + 1) return bar?.remove();
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.setAttribute("data-snap-rail", "");
+      bar.style.cssText =
+        "position:absolute;right:3px;width:6px;border-radius:3px;background:rgb(125 125 130/.85);pointer-events:none";
+      box.append(bar);
+    }
+    const room = s.clientHeight - 6;
+    const h = Math.max(32, (room * s.clientHeight) / s.scrollHeight);
+    const at = s.scrollTop / (s.scrollHeight - s.clientHeight);
+    bar.style.height = `${h}px`;
+    bar.style.top = `${3 + (room - h) * at}px`;
+  };
+
+  /** The enlarged frame's page scrolls: its callouts and its bar follow, and so does the thumbnail. */
+  const follow = (box, d) => {
+    let queued = 0;
+    d.addEventListener(
+      "scroll",
+      () => {
+        cancelAnimationFrame(queued);
+        queued = requestAnimationFrame(() => {
+          rail(box, d);
+          place(Number(box.dataset.snapFrame), d, box);
+          for (const copy of document.querySelectorAll(
+            `dialog .snap[data-snap-frame="${box.dataset.snapFrame}"] > iframe`,
+          ))
+            if (copy.parentElement !== box) match(copy.contentDocument, d);
+        });
+      },
+      true,
+    );
+  };
+  const match = (to, from) => {
+    if (to?.scrollingElement && from?.scrollingElement)
+      to.scrollingElement.scrollTop = from.scrollingElement.scrollTop;
+  };
+
   /** Nothing in a frame keeps focus or a key: they belong to the page and its viewer. */
   const guard = (iframe) => {
     const d = iframe.contentDocument;
@@ -501,12 +553,27 @@
           if (open) open.requestClose ? open.requestClose() : open.close();
         }
       });
-    const id = Number(iframe.parentElement?.dataset.snapFrame);
+    const box = iframe.parentElement;
+    const id = Number(box?.dataset.snapFrame);
+    const enlarged = box?.closest("#stage");
+    // Once the reader scrolls, late fonts no longer put the page back.
+    let start;
     const settle = () => {
-      scroll(d);
-      place(id, d);
+      const s = d.scrollingElement;
+      if (start === undefined || s?.scrollTop === start) scroll(d);
+      start = s?.scrollTop;
+      if (enlarged) rail(box, d);
+      else if (box?.closest("dialog"))
+        match(
+          d,
+          document.querySelector(
+            `#stage .snap[data-snap-frame="${id}"] > iframe`,
+          )?.contentDocument,
+        );
+      place(id, d, box?.closest("dialog") ? box : undefined);
     };
     settle();
+    if (enlarged) follow(box, d);
     d.fonts?.ready.then(settle);
   };
 

@@ -57,7 +57,7 @@ snap.size("pricing"); // { w, h }, the viewport it was captured at
 snap.url("pricing"); // the address it was captured at
 ```
 
-A frame is the snapshot in its own document, so its styles reach only that frame and its width is its viewport: a page's breakpoints work. It shows the first screen, at the scroll positions the page had, or where `.scrollTo()` puts it.
+A frame is the snapshot in its own document, so its styles reach only that frame and its width is its viewport: a page's breakpoints work. It shows the first screen, at the scroll positions the page had, or where `.scrollTo()` puts it. Enlarged, a page that runs on past its frame scrolls inside it, by wheel, finger or keys, so the reader can see all of it: look below the first screen too, since anything the snapshot missed there, such as a row the page fills in late, shows as a gap.
 
 ### Targets
 
