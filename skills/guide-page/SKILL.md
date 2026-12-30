@@ -119,7 +119,7 @@ The end block names what was made and offers the way back:
 
 `data-path` works on any element, so the end block has a line for each choice. `data-try-another="<step>"` goes back to that step's choices: nothing is sent, the choices not yet made are filled again, and the made one keeps "again". Use one Try another button.
 
-Write each prompt as the reader would say it, complete on its own: the chat sees the guide page as context, but never the other steps' chats.
+Write each prompt as the reader would say it, complete on its own: the chat is told where the guide page is and what its steps are called, but it may not open the page, and it never sees the other steps' chats.
 
 Another person's agent runs these words on another computer. Say the goal and what the reader has, and let the agent find the rest. Name an exact folder, file, setting or menu only when it is the same for every reader; otherwise describe it ("the folder your patient portal's downloads go to") and put where it usually is in How this guide works, as a hint.
 
@@ -138,7 +138,7 @@ Prompts are written for an agent: terse and direct.
 
 ## 3. How this guide works
 
-The page ends with a foot, open to read and quieter than the steps. It stays, though `instrument-page` cuts notes at the bottom and sections that aren't the unit. Its section headed "How this guide works" has what the chat needs that the reader shouldn't have to say: file formats, where things live, what to show after each change. The chat a step starts sees the page, so it reads them there, and so can the reader. Write each line as a plain sentence about what the chat does ("The chat works on a copy and never changes a summary you downloaded"), true for both.
+The page ends with a foot, open to read and quieter than the steps. It stays, though `instrument-page` cuts notes at the bottom and sections that aren't the unit. Its section headed "How this guide works" has what the chat needs that the reader shouldn't have to say: file formats, where things live, what to show after each change. The reader can read them there, and so can the chat, but it may not open the page: anything a step can't do without goes in that step's prompt too. Write each line as a plain sentence about what the chat does ("The chat works on a copy and never changes a summary you downloaded"), true for both.
 
 ```html
 <section>
