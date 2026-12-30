@@ -217,7 +217,7 @@ With nothing more in the page, the kit also:
 - Under the title of a guide whose progress last moved over a day ago, shows "Last used Dec 7 · 2 of 4 done" with Start over and Continue, which scrolls to the current step and lights it.
 - Scrolls to the current step and lights it when the guide opens with progress, and when it comes back up after its step moved on, never within a few seconds of the reader scrolling.
 - Gives each step the anchor `#step-<id>`, from its `data-step`. A link to one (the chat ends a reply with one when it helps) brings the guide up, scrolls to that step and lights it.
-- Shows a slim bar at the top once the head scrolls away: the current step's number, name, state and buttons. Pressing its name goes to the step.
+- Shows a slim bar at the top once the head scrolls away: the current step's number, name, state and buttons. Pressing its name goes to the step. Once every step is done, the bar of a guide opened from a shared link says so and has Share guide, which copies that link.
 
 None of these show outside Instrument, which keeps no progress.
 

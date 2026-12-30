@@ -3750,7 +3750,8 @@ H4sIAAAAAAAC/41XbWvcOBD+7l8xuJTzchvnri0cbLs9Akm5UJIU0jsopRitLa/VtSUjad8S9n77zYxs
 // (in the top row once a step has progress, and in the end block) with an
 // Undo, says when a guide left for over a day was last used, scrolls to the
 // current step and lights it on load and when the guide comes back up, and
-// keeps a bar naming the current step at the top once the head scrolls away.
+// keeps a bar naming the current step at the top once the head scrolls away,
+// which offers a shared guide's link once every step is done.
 // Each step's place is #step-<its data-step>, the id it gets unless it has one
 // of its own; in Instrument a link to one scrolls to that step and lights it.
 // Without Instrument, a [data-start] button copies the words.
@@ -4163,10 +4164,38 @@ H4sIAAAAAAAC/41XbWvcOBD+7l8xuJTzchvnri0cbLs9Akm5UJIU0jsopRitLa/VtSUjad8S9n77zYxs
   bar.querySelector(".g-here-name").addEventListener("click", () => {
     goToCurrent({ force: true });
   });
+  // Where the guide was opened from, which Instrument writes at the end of
+  // the copy it keeps of a shared guide; none for a guide made here.
+  const sharedAt = () =>
+    [...document.querySelectorAll('meta[name="instrument-page-address"]')].at(
+      -1,
+    )?.content;
+  const share = document.createElement("button");
+  share.type = "button";
+  share.textContent = "Share guide";
+  share.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(sharedAt());
+      share.textContent = "Link copied";
+    } catch {
+      share.textContent = "Couldn’t copy";
+    }
+    setTimeout(() => (share.textContent = "Share guide"), 1500);
+  });
   const drawBar = (current) => {
     if (!current) {
-      bar.dataset.hereStep = "";
-      bar.hidden = true;
+      // Every step is done: the bar says so and offers a shared guide's link.
+      const isShared = sharedAt() !== undefined;
+      bar.dataset.hereStep = isShared ? "end" : "";
+      bar.hidden = headInView || !isShared;
+      bar.dataset.status = "done";
+      bar.toggleAttribute("data-current", false);
+      bar.querySelector(".g-num").textContent = "";
+      bar.querySelector("small").textContent = "";
+      const total = counted().length;
+      bar.querySelector("b").textContent =
+        total === 1 ? "Step done" : "All " + total + " steps done";
+      bar.querySelector(".g-actions").replaceChildren(share);
       return;
     }
     const all = counted();
