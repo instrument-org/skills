@@ -1,6 +1,6 @@
 # instrument-page leads with the reader's answer and repeats one unit
 
-Status: accepted, 2026-11-14. Replaces the method in [`2026-10-05-create-page-is-a-method-with-kits.md`](2026-10-05-create-page-is-a-method-with-kits.md); its stylesheet, check, recipes and kits stand. Builds on [`2026-10-24-pages-are-neutral-with-four-feels-and-two-layouts.md`](2026-10-24-pages-are-neutral-with-four-feels-and-two-layouts.md), whose stylesheet the new method sits on.
+Status: accepted, 2026-11-14. Replaces the method in [`2026-10-05-create-page-is-a-method-with-kits.md`](2026-10-05-create-page-is-a-method-with-kits.md); its stylesheet, check, recipes and kits stand. Builds on [`2026-10-24-pages-are-neutral-with-four-feels-and-two-layouts.md`](2026-10-24-pages-are-neutral-with-four-feels-and-two-layouts.md), whose stylesheet the new method sits on. [`2026-12-31-a-page-shows-what-a-chat-reply-cannot.md`](2026-12-31-a-page-shows-what-a-chat-reply-cannot.md) asks for drawings of different kinds and drops the rule that a page fitting on one screen stops there.
 
 ## Context
 
