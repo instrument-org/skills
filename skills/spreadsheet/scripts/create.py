@@ -11,12 +11,12 @@ Examples:
 """
 
 import argparse
-import csv
 import json
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _delimited import read_rows
 from _setup import missing
 
 
@@ -53,10 +53,7 @@ def main():
         else:
             rows = raw
     elif args.input:
-        ext = Path(args.input).suffix.lower()
-        delim = "\t" if ext == ".tsv" else ","
-        with open(args.input, newline="", encoding="utf-8-sig") as f:
-            rows = list(csv.reader(f, delimiter=delim))
+        rows = read_rows(args.input)
     else:
         sys.exit("Provide --json or --input")
 

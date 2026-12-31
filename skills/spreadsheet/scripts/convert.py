@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _delimited import read_frame
 from _setup import missing, numbers_bridge
 
 INPUT_FORMATS = ".csv, .tsv, .xlsx, .xlsm, or .parquet"
@@ -57,10 +58,8 @@ def main():
             df = pd.read_parquet(args.input)
         except ImportError:
             sys.exit(missing("pyarrow"))
-    elif src == ".tsv":
-        df = pd.read_csv(args.input, sep="\t")
-    elif src == ".csv":
-        df = pd.read_csv(args.input)
+    elif src in (".csv", ".tsv"):
+        df = read_frame(args.input, as_text=dst in (".csv", ".tsv"))
     else:
         # Refusing an unrecognized extension keeps a binary format from parsing
         # into garbage rows.

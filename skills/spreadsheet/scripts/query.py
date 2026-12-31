@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _delimited import read_frame
 from _setup import missing, numbers_bridge
 
 
@@ -41,10 +42,8 @@ def load(path: str, sheet: str | None = None):
             return pd.read_parquet(path)
         except ImportError:
             sys.exit(missing("pyarrow"))
-    elif ext == ".tsv":
-        return pd.read_csv(path, sep="\t")
-    elif ext == ".csv":
-        return pd.read_csv(path)
+    elif ext in (".csv", ".tsv"):
+        return read_frame(path)
     else:
         # Refusing an unrecognized extension keeps a binary format from parsing
         # into garbage rows.

@@ -192,6 +192,16 @@ class TestCreate:
         assert header.name
         assert (header.name, header.size) == (body.name, body.size)
 
+    def test_creates_from_a_csv_with_semicolons(self, tmp_path):
+        source = tmp_path / "people.csv"
+        source.write_text("Name;Zip\nAda;02139\n", encoding="utf-8")
+        out = tmp_path / "people.xlsx"
+
+        result = run("create.py", "--output", str(out), "--input", str(source))
+
+        assert result.returncode == 0, result.stderr
+        assert list(openpyxl.load_workbook(out).active.values) == [("Name", "Zip"), ("Ada", "02139")]
+
     def test_creates_from_csv(self, sample_csv, tmp_path):
         out = tmp_path / "from_csv.xlsx"
         result = run("create.py", "--output", str(out), "--input", str(sample_csv))
@@ -346,6 +356,51 @@ class TestConvert:
         result = run("convert.py", str(sample_csv), "--output", str(out))
         assert result.returncode == 0
         assert out.exists()
+
+    @pytest.mark.parametrize("script", ["convert.py", "query.py"])
+    def test_codes_keep_their_digits(self, tmp_path, script):
+        source = tmp_path / "people.csv"
+        source.write_text(
+            "Name,Zip,Phone,Order,Price,Region\n"
+            "Ada,02139,0044123456789,4111111111111111234,2.50,NA\n"
+            "Bo,10001,+441234567,5,3,EU\n"
+            "Cy,10002,1,6,N/A,EU\n",
+            encoding="utf-8",
+        )
+        out = tmp_path / "people.xlsx"
+
+        result = run(script, str(source), "--output", str(out))
+
+        assert result.returncode == 0, result.stderr
+        assert list(openpyxl.load_workbook(out).active.values)[1:] == [
+            ("Ada", "02139", "0044123456789", "4111111111111111234", 2.5, "NA"),
+            ("Bo", "10001", "+441234567", "5", 3, "EU"),
+            ("Cy", "10002", "1", "6", None, "EU"),
+        ]
+
+    def test_semicolons_with_decimal_commas(self, tmp_path):
+        source = tmp_path / "umsatz.csv"
+        source.write_text("Name;Summe;Datum\nJürgen;1.234,50;02.01.2026\nBo;0,5;31.01.2026\n", encoding="cp1252")
+        out = tmp_path / "umsatz.xlsx"
+
+        result = run("convert.py", str(source), "--output", str(out))
+
+        assert result.returncode == 0, result.stderr
+        assert list(openpyxl.load_workbook(out).active.values) == [
+            ("Name", "Summe", "Datum"),
+            ("Jürgen", 1234.5, "02.01.2026"),
+            ("Bo", 0.5, "31.01.2026"),
+        ]
+
+    def test_csv_to_tsv_keeps_every_field(self, tmp_path):
+        source = tmp_path / "prices.csv"
+        source.write_text("Price,Zip,Note\n1.50,02139,\n,7,NA\n", encoding="utf-8")
+        out = tmp_path / "prices.tsv"
+
+        result = run("convert.py", str(source), "--output", str(out))
+
+        assert result.returncode == 0, result.stderr
+        assert out.read_text(encoding="utf-8") == "Price\tZip\tNote\n1.50\t02139\t\n\t7\tNA\n"
 
     def test_xlsx_to_csv(self, sample_xlsx, tmp_path):
         out = tmp_path / "exported.csv"
