@@ -1,7 +1,7 @@
 [project]
 name = "skill-spreadsheet"
 version = "0.0.0"
-# The locked pyarrow has no build for 3.15.
+# The locked lxml, pandas and numpy have no builds for 3.15.
 requires-python = ">=3.11,<3.15"
 dependencies = [
   "lxml",
