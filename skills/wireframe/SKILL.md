@@ -168,6 +168,7 @@ Write them the way a designer talks to a teammate in a design review.
 - Name a state and what a person does with a designer's usual word: hovered, selected, focused, pressed, dragged, disabled. Never a plainer stand-in such as "pointed at" for hovered or "picked" for selected.
 - A note is one sentence under about 160 characters, in the first person and the active voice, leading with the decision: "We check the seat is still free before we charge the card, so nobody pays for a seat they didn't get." Add a second only when you need it.
 - Assume the reader saw no earlier version: no "unchanged", "from last round" or "New:". If something has to be built, say so in a sentence.
+- A set's name and a title say what the reader will see, in familiar words, to someone who saw no earlier round and has read nothing else. Never a name coined while designing it, and never one that needs its note to be understood.
 - Read each aloud and rewrite passive voice, a label and a colon before the point, a sentence opening on a participle, objects that talk ("the row says"), piled-up nouns, and clauses chained with semicolons.
 - Let the star and the verdicts say what you recommend, and never write it in words: the reader reads the strip and the title, not the notes. The note of a frame you'd skip or leave for later still gives the reason in a clause.
 

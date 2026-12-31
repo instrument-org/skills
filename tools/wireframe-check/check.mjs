@@ -1039,6 +1039,63 @@ export async function run({ keep } = {}) {
         `Math.max(...[...document.querySelectorAll("#options button")].map((b) => b.getBoundingClientRect().right))`,
       );
       if (wide > 390) fail(`the options run to ${wide}px on a phone`);
+
+      // One with choices: a titled list each, picked by a click or the
+      // address, and a screen with the whole height beside them.
+      writeFileSync(
+        path,
+        page
+          .replace(
+            /const options = \{.*\};/,
+            () =>
+              `const choices = { size: { name: "Size", options: { s: { name: "Small", note: "Small one." }, l: { name: "Large", note: "Large one." } } }, tone: { name: "Tone", options: { warm: { name: "Warm" }, cool: { name: "Cool" } } } }; const chosen = { size: "s", tone: "warm" };`,
+          )
+          .replace(/let option = .*;/, "")
+          .replace(">${option}<", () => ">${chosen.size}-${chosen.tone}<")
+          .replace(
+            "const SCREEN = {",
+            `const SCREEN = { off: (ask) => ask === "tone" && chosen.size === "l" ? "No tone here." : "",`,
+          ),
+      );
+      const picks = async () =>
+        JSON.parse(
+          await P.evaluate(`JSON.stringify({
+            drawn: document.querySelector("#screen").textContent.trim(),
+            on: [...document.querySelectorAll('#panel [aria-pressed="true"]')].map((b) => b.dataset.pick).join(),
+            notes: [...document.querySelectorAll("#panel .note")].map((n) => n.textContent).join("|"),
+            search: location.search,
+          })`),
+        );
+      const picked = async (when, want) => {
+        const s = JSON.stringify(await picks());
+        if (s !== JSON.stringify(want))
+          fail(`choices ${when} read ${s}, not ${JSON.stringify(want)}`);
+      };
+      await P.viewport(1440, 900);
+      await P.navigate(`${url}?tone=cool`);
+      await wait(400);
+      await picked("opened at ?tone=cool", {
+        drawn: "s-cool",
+        on: "s,cool",
+        notes: "Small one.|",
+        search: "?tone=cool",
+      });
+      await P.evaluate(`document.querySelector('[data-pick="l"]').click()`);
+      await picked("after a click", {
+        drawn: "l-cool",
+        on: "l,cool",
+        notes: "Large one.|No tone here.",
+        search: "?tone=cool&size=l",
+      });
+      const gap = JSON.parse(
+        await P.evaluate(`JSON.stringify((() => {
+          const s = document.querySelector("#screen").getBoundingClientRect();
+          const p = document.querySelector("#panel").getBoundingClientRect();
+          return { left: s.left - p.right, right: innerWidth - s.right };
+        })())`),
+      );
+      if (gap.left < 0 || gap.left > 40 || gap.right > 40)
+        fail(`the screen beside the choices leaves ${JSON.stringify(gap)}`);
       for (const e of new Set(errors)) fail(`script error: ${e}`);
     }
   } finally {

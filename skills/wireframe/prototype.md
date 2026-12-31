@@ -1,6 +1,6 @@
 # A prototype instead of frames
 
-Frames are for comparing states side by side. When the reader needs to use one screen instead, clicking into it, opening and closing things, or scrubbing through it over time, make a prototype: one screen drawn at its true size, scaled down only as far as the window needs, with everything on it live. There's no grid and no marks: the page looks as an enlarged frame does, on a black ground, with a 100% button at the top right. A replay of something that happened over time is the usual case, with a scrubber under the screen.
+Frames are for comparing states side by side. When the reader needs to use one screen instead, clicking into it, opening and closing things, or scrubbing through it over time, make a prototype: one screen drawn at its true size, scaled down only as far as the window needs, with everything on it live. There's no grid and no marks: the page looks as an enlarged frame does, on a black ground. A replay of something that happened over time is the usual case, with a scrubber under the screen.
 
 ```
 node <skill>/new.mjs 2026-10-28-chat-replay-field-research.html "Chat replay: field research" --prototype
@@ -32,6 +32,45 @@ const options = {
 let option = "B";
 ```
 
-Give `SCREEN` an `opened()` to put state back when an option opens, such as a replay's clock. Keep names to two or three words, since more than about four options wrap on a phone, and leave other switches, such as which case plays, in `controls()`.
+Give `SCREEN` an `opened()` to put state back when an option opens, such as a replay's clock. Keep names to two or three words, since more than about four options wrap on a phone, and leave playback, such as a scrubber, in `controls()`.
+
+When the reader has two or more questions to answer, such as which layout and which situation to try it in, declare `choices` in place of `options`. Each question is a titled list at the left of the screen, any pick goes with any other, and `?layout=side` opens the page at one. `chosen` holds the key picked in each, and your `draw()` reads it.
+
+```js
+const choices = {
+  layout: {
+    name: "Layout",
+    options: {
+      side: { name: "Side panel", note: "The order stays beside the menu." },
+      full: { name: "Full page", note: "The order opens over the menu." },
+    },
+  },
+  example: {
+    name: "Example order",
+    options: {
+      small: { name: "One item", note: "The list fits without scrolling." },
+      large: {
+        name: "Twelve items",
+        note: "The list scrolls and the total stays put.",
+      },
+    },
+  },
+};
+const chosen = { layout: "side", example: "small" };
+```
+
+`SCREEN.opened(question)` runs as a pick is made. `SCREEN.off(question)` returns why a question doesn't apply to the other picks ("One item needs no list"), or nothing: its list dims and the reason shows in place of its note. Say it on the screen as well, where the difference is, since a reader watches the screen and misses a note at the side.
+
+Put the question being decided first and the situations to try it in last. Two or three questions of two to four picks is about what a reader can keep in mind. Drop a question they already settled and a pick nobody would choose, rather than offering every combination.
+
+### Naming the choices
+
+A reader meets these names with nothing else to go on, so write them by the project's UI copy rules, when it has them, and by these:
+
+- A heading says what kind of thing is under it, in the words of the product: "Layout", "Example order". Never a riddle such as "What happens" or "How it feels".
+- A name says what the reader will see: "Side panel", "Asks a question". Never a name coined while designing it, such as "Open fold", or one that needs its note to be understood.
+- Names in one list are the same kind of thing, in the same grammar, and differ in the word that matters.
+- A note says what to look for on the screen, in one short sentence.
+- Read the lists aloud to someone who has seen none of the earlier rounds. Rename whatever they would have to ask about.
 
 The page's kit is the neutral one in `main.html` (`win`, `web`, `phone`, `panel`, `shell`, `navItem`, `group`, `btn`, `field`, `toggle`, `chip`, `grid`, `empty`, `bars`); delete the helpers you don't call. The same rules for the name, the line under it and the source line apply. Check it with `node <skill>/check.mjs <page>`, then in your browser tool, and click the things the reader will click.

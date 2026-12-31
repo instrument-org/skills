@@ -1,10 +1,9 @@
       <!-- A prototype is one screen to use rather than frames to compare: drawn
            once at its true size, shown at the largest scale that fits the
-           window (never above true size), and live, so everything on it can
-           be clicked. <main> fills the window: `flex h-dvh flex-col`. It
-           looks as an enlarged frame does on the grid page: a black ground,
-           the title and what the page is about at the top left, and a button
-           for true size at the top right. Controls the page adds go in
+           window, and live, so everything on it can be clicked. <main> fills
+           the window: `flex h-dvh flex-col`. It looks as an enlarged frame
+           does on the grid page: a black ground, with the title and what the
+           page is about at the top left. Controls the page adds go in
            #controls, under the screen at true size, so a scrubber or a set
            of buttons never shrinks with the drawing. -->
 
@@ -70,45 +69,6 @@
         }
         #bar[data-open] .about p + p {
           margin-top: 0.5rem;
-        }
-        #true-size {
-          display: inline-flex;
-          flex: none;
-          align-items: center;
-          gap: 0.375rem;
-          height: 1.75rem;
-          padding: 0 0.3125rem 0 0.5rem;
-          border: 1px solid rgb(255 255 255 / 0.16);
-          border-radius: 6px;
-          background: #161616;
-          font-size: 12px;
-          font-weight: 500;
-        }
-        #true-size:hover {
-          border-color: rgb(255 255 255 / 0.32);
-        }
-        #true-size[aria-pressed="true"] {
-          background: #2e2e2e;
-          border-color: rgb(255 255 255 / 0.4);
-        }
-        #true-size kbd {
-          display: inline-grid;
-          place-items: center;
-          min-width: 1rem;
-          height: 1rem;
-          border-radius: 4px;
-          box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2);
-          color: rgb(255 255 255 / 0.62);
-          font: 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
-        }
-        @media (pointer: coarse) {
-          #true-size {
-            height: 2.25rem;
-            padding: 0 0.5rem;
-          }
-          #true-size kbd {
-            display: none;
-          }
         }
         /* The stage starts below the title block's two lines. With nothing
            under it, its foot is left clear for the Share widget. */
@@ -200,6 +160,143 @@
             justify-content: center;
           }
         }
+        /* A page with `choices` puts its title and the choices in a column at
+           the left, one titled group for each question, and leaves the foot
+           to what plays the screen. */
+        #panel {
+          display: none;
+        }
+        main[data-choices] {
+          display: grid;
+          grid-template: auto minmax(0, 1fr) auto / 17rem minmax(0, 1fr);
+        }
+        main[data-choices] #bar {
+          position: static;
+          grid-area: 1 / 1;
+          padding: 1rem 0.75rem 0.5rem 1.25rem;
+        }
+        main[data-choices] #bar .ident {
+          cursor: default;
+        }
+        main[data-choices] #bar :is(h1, .about) {
+          white-space: normal;
+        }
+        main[data-choices] #bar h1 {
+          font-size: 15px;
+          line-height: 20px;
+        }
+        main[data-choices] #bar .about {
+          margin-top: 0.375rem;
+        }
+        main[data-choices] #panel {
+          display: flex;
+          flex-direction: column;
+          gap: 1.25rem;
+          grid-area: 2 / 1 / 4 / 2;
+          overflow-y: auto;
+          padding: 0.75rem 0.75rem 1.5rem;
+        }
+        main[data-choices] #stage {
+          grid-area: 1 / 2 / 3 / 3;
+          margin: 0;
+          padding: 0.75rem 0.75rem 0.25rem 0;
+        }
+        main[data-choices] #foot {
+          grid-area: 3 / 2;
+          min-height: 3.5rem;
+          padding: 0 15.5rem 0 0;
+        }
+        #panel h2 {
+          margin: 0 0.5rem 0.375rem;
+          color: rgb(255 255 255 / 0.5);
+          font-size: 12px;
+          font-weight: 500;
+        }
+        #panel button {
+          display: flex;
+          align-items: center;
+          gap: 0.625rem;
+          width: 100%;
+          height: 1.875rem;
+          padding: 0 0.5rem;
+          border-radius: 7px;
+          color: rgb(255 255 255 / 0.78);
+          font-size: 13px;
+          text-align: left;
+          white-space: nowrap;
+        }
+        #panel button:hover {
+          background: rgb(255 255 255 / 0.06);
+        }
+        #panel button[aria-pressed="true"] {
+          background: rgb(255 255 255 / 0.13);
+          color: #fff;
+          font-weight: 500;
+        }
+        #panel button::before {
+          content: "";
+          flex: none;
+          width: 14px;
+          height: 14px;
+          border: 1.5px solid rgb(255 255 255 / 0.32);
+          border-radius: 50%;
+        }
+        #panel button[aria-pressed="true"]::before {
+          border: 4.5px solid #fff;
+        }
+        #panel .note {
+          min-height: 2lh;
+          margin: 0.375rem 0.5rem 0;
+          color: rgb(255 255 255 / 0.6);
+          font-size: 12px;
+          line-height: 16px;
+        }
+        #panel #source {
+          margin: auto 0.5rem 0;
+          color: rgb(255 255 255 / 0.4);
+          font-size: 11px;
+          line-height: 15px;
+        }
+        main[data-choices] #sizer {
+          margin-bottom: 0;
+        }
+        /* A question that doesn't apply just now says why in a color nothing
+           else at the left has, since a reader misses a dim note. */
+        #panel [data-off] > div {
+          opacity: 0.4;
+        }
+        #panel [data-off] .note {
+          color: #fcd34d;
+        }
+        @media (max-width: 900px) {
+          main[data-choices] {
+            display: flex;
+          }
+          main[data-choices] #stage {
+            padding: 0;
+          }
+          main[data-choices] #panel {
+            order: 1;
+            flex: none;
+            gap: 0.625rem;
+            max-height: 40dvh;
+            padding: 0.5rem 0.75rem 3.25rem;
+          }
+          main[data-choices] #foot {
+            padding: 0.25rem 0.75rem;
+          }
+          #panel [role="group"] {
+            display: flex;
+            overflow-x: auto;
+          }
+          #panel button {
+            flex: none;
+            width: auto;
+          }
+          #panel .note {
+            min-height: 0;
+          }
+        }
         /* The shell's Share widget follows <main> in the page's flow, which on
            a page whose <main> fills the window would add a strip and scroll.
            Fixed, it keeps its corner and adds nothing. */
@@ -218,10 +315,6 @@
           transform-origin: 0 0;
           flex: none;
         }
-        /* At true size a screen larger than the window scrolls. */
-        body[data-size="true"] #stage {
-          overflow: auto;
-        }
       </style>
 
       <header id="bar">
@@ -237,9 +330,9 @@
             <p id="source">Drawn against WHAT, on WHEN. Grey bars are placeholder text; every label, button and warning is the copy being proposed.</p>
           </div>
         </div>
-        <button id="true-size" aria-pressed="false" title="True size (1), or fit the window (0)">100% <kbd>1</kbd></button>
       </header>
 
+      <div id="panel"></div>
       <div id="stage" class="relative flex min-h-0 flex-1 overflow-hidden">
         <div id="sizer" class="m-auto shrink-0"><div id="screen" class="overflow-hidden rounded-lg shadow-sm ring-1 ring-border"></div></div>
       </div>
@@ -276,6 +369,14 @@
         const options = {};
         let option = Object.keys(options).find((key) => options[key].pick) ?? Object.keys(options)[0];
 
+        // `choices` are the questions a reader answers separately, such as which
+        // look, which case and which setting: any one can go with any other.
+        // Each is a titled list at the left, `{ name, options: { key: { name,
+        // note } } }`, and `chosen` holds the key picked in each, which `draw()`
+        // reads. `SCREEN.off(question)` returns why one doesn't apply just now,
+        // which dims it and says so, and `SCREEN.opened(question)` runs as one
+        // is picked. Use `options` for one question, `choices` for two or more.
+
         // `SCREEN` is the one screen: its true size and `draw()`, which returns
         // its HTML. `controls()`, when there is one, returns what goes under it.
         // `opened()`, when there is one, runs as an option opens, before the
@@ -301,18 +402,17 @@
           if (SCREEN.controls) controlsEl.innerHTML = SCREEN.controls();
         }
 
-        // Fit: the largest scale that fits the stage, never above true size.
+        // Fit: the largest scale that fits the stage, never above true size, or
+        // half again as large beside a list of choices, which leaves it more room.
         // The screen keeps its true size in layout and the sizer around it
         // takes the scaled size, which is what centers it.
         const sizerEl = document.getElementById("sizer");
-        let size = new URLSearchParams(location.search).get("size") === "true" ? "true" : "fit";
         function place() {
-          document.body.dataset.size = size;
-          document.getElementById("true-size").setAttribute("aria-pressed", String(size === "true"));
           const pad = getComputedStyle(stageEl);
           const w = stageEl.clientWidth - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight);
           const h = stageEl.clientHeight - parseFloat(pad.paddingTop) - parseFloat(pad.paddingBottom);
-          const scale = size === "true" ? 1 : Math.min(1, w / SCREEN.w, h / SCREEN.h);
+          const largest = typeof choices === "object" ? 1.5 : 1;
+          const scale = Math.min(largest, w / SCREEN.w, h / SCREEN.h);
           screenEl.style.transform = scale === 1 ? "" : `scale(${scale})`;
           sizerEl.style.width = `${SCREEN.w * scale}px`;
           sizerEl.style.height = `${SCREEN.h * scale}px`;
@@ -320,20 +420,13 @@
         // In a block of its own, so a kit or a screen may use any of these
         // names, and a page that declares no `options` still runs.
         {
-          const resize = (next) => {
-            size = next;
-            place();
-          };
-          document.getElementById("true-size").addEventListener("click", () => resize(size === "true" ? "fit" : "true"));
-          // The grid page's keys: 1 is true size, 0 fits, and the arrows step
-          // through the options. A key the screen has taken, or typed in a
-          // field, is not ours.
+          // The arrows step through the options, as they do through frames on
+          // the grid page. A key the screen has taken, or typed in a field, is
+          // not ours.
           document.addEventListener("keydown", (event) => {
             if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
             if (event.target.closest?.("input, textarea, select, [contenteditable]")) return;
-            if (event.key === "1") resize("true");
-            else if (event.key === "0") resize("fit");
-            else if (optionKeys.length > 1 && (event.key === "ArrowRight" || event.key === "ArrowLeft")) {
+            if (optionKeys.length > 1 && (event.key === "ArrowRight" || event.key === "ArrowLeft")) {
               event.preventDefault();
               const step = event.key === "ArrowRight" ? 1 : -1;
               openOption(optionKeys[(optionKeys.indexOf(option) + step + optionKeys.length) % optionKeys.length]);
@@ -382,6 +475,48 @@
             optionsEl.addEventListener("click", (event) => {
               const button = event.target.closest("[data-option]");
               if (button) openOption(button.dataset.option);
+            });
+          }
+
+          // The choices: a titled list for each question, one press to pick, and
+          // `?<question>=<key>` opens the page at a pick.
+          const asks = typeof choices === "object" && choices ? choices : {};
+          const panel = document.getElementById("panel");
+          const paintChoices = () => {
+            for (const group of panel.querySelectorAll("section")) {
+              const ask = group.dataset.ask;
+              const off = SCREEN.off?.(ask);
+              group.toggleAttribute("data-off", Boolean(off));
+              for (const button of group.querySelectorAll("button")) button.setAttribute("aria-pressed", String(button.dataset.pick === chosen[ask]));
+              group.querySelector(".note").innerHTML = off || (asks[ask].options[chosen[ask]].note ?? "");
+            }
+          };
+          if (Object.keys(asks).length) {
+            document.querySelector("main").toggleAttribute("data-choices", true);
+            const search = new URLSearchParams(location.search);
+            panel.innerHTML = Object.entries(asks)
+              .map(([ask, { name, options: picks }]) => {
+                if (picks[search.get(ask)]) chosen[ask] = search.get(ask);
+                return `<section data-ask="${ask}"><h2 id="ask-${ask}">${name}</h2><div role="group" aria-labelledby="ask-${ask}">${Object.entries(picks)
+                  .map(([key, pick]) => `<button data-pick="${key}">${pick.name}</button>`)
+                  .join("")}</div><p class="note"></p></section>`;
+              })
+              .join("");
+            paintChoices();
+            panel.append(document.getElementById("source"));
+            panel.addEventListener("click", (event) => {
+              const button = event.target.closest("[data-pick]");
+              if (!button) return;
+              const ask = button.closest("[data-ask]").dataset.ask;
+              chosen[ask] = button.dataset.pick;
+              paintChoices();
+              redraw();
+              SCREEN.opened?.(ask);
+              const url = new URL(location.href);
+              url.searchParams.set(ask, chosen[ask]);
+              try {
+                history.replaceState(null, "", url);
+              } catch {}
             });
           }
 
