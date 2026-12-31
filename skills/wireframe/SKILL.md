@@ -9,6 +9,8 @@ A wireframe page is a grid of frames: each one a screen drawn at its real size a
 
 Use it when someone asks for a wireframe, a mockup or "what would that look like", and when you catch yourself describing an interface in prose. Don't use it for something the reader types into or gets a number out of (build a small tool), for boxes and arrows (draw a diagram), or for a whole design system: one page covers one flow and makes one case.
 
+There are two kinds of page, and a **prototype** (`prototype.md`) is the other: one live screen, with the designs and the situations to try them in listed at its left. Make one when the question is how something moves or feels in use, or when the same screen has to be tried in several situations. Make a wireframe for everything else.
+
 If the folder you work in, or one above it, has `.agents/wireframe-kit/KIT.md`, read that next, in a call of its own: the project draws with its own kit and build, in the same format.
 
 This file, and a kit's `KIT.md` when there is one, is all the reading a first page needs, plus `snapshots.md` when a frame needs a real screen. Don't study older pages, a kit's source or the product's source before drawing; look one thing up when a frame turns out to need it.
@@ -165,9 +167,9 @@ Write them the way a designer talks to a teammate in a design review.
 
 - A title names the screen like an artboard, in a word or two (_Choose a plan_), with the state after it when frames share a screen (_Notifications allowed_). A title never explains, so no colon, no "X, not Y", no reason.
 - Name a state and what a person does with a designer's usual word: hovered, selected, focused, pressed, dragged, disabled. Never a plainer stand-in such as "pointed at" for hovered or "picked" for selected.
-- A note is one sentence under about 160 characters, in the first person and the active voice, leading with the decision: "We check the seat is still free before we charge the card, so nobody pays for a seat they didn't get." Add a second only when you need it.
+- A note is one sentence under about 160 characters, in the first person and the active voice, leading with the decision: "We check the seat is still free before we charge the card, so nobody pays for a seat they didn't get." Add a second only when you need it. Say what the reader can't get by looking: a note that describes the screen beside it says nothing.
 - Assume the reader saw no earlier version: no "unchanged", "from last round" or "New:". If something has to be built, say so in a sentence.
-- A set's name and a title say what the reader will see, in familiar words, to someone who saw no earlier round and has read nothing else. Never a name coined while designing it, and never one that needs its note to be understood.
+- A set's name and a title say what the reader will see, in familiar words, to someone who saw no earlier round and has read nothing else. Write them by the project's UI copy rules, when it has them. Never a name coined while designing it, and never one that needs its note to be understood.
 - Read each aloud and rewrite passive voice, a label and a colon before the point, a sentence opening on a participle, objects that talk ("the row says"), piled-up nouns, and clauses chained with semicolons.
 - Let the star and the verdicts say what you recommend, and never write it in words: the reader reads the strip and the title, not the notes. The note of a frame you'd skip or leave for later still gives the reason in a clause.
 
