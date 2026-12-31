@@ -234,7 +234,7 @@
            frames. In the grid the title bar goes, and the frames move up to
            the top gutter. In the viewer the controls keep their space, so the
            open frame doesn't move or rescale. */
-        body[data-chrome="off"] :is(header, #source, instrument-page) {
+        body[data-chrome="off"] :is(header, instrument-page) {
           display: none;
         }
         body[data-chrome="off"] #rack {
@@ -433,14 +433,6 @@
       <div class="chrome-hint pointer-events-none fixed top-0 right-0 z-30 hidden text-[12px] leading-none text-muted-foreground/70"><span class="rounded-bl-md bg-background/80 p-2"></span></div>
 
       <div id="rack" class="grid flex-1 content-start gap-2 [grid-template-columns:repeat(var(--cols,1),minmax(0,1fr))]"></div>
-
-      <!-- One line, small, after the frames: what they are drawn against, and
-           anything invented to fill a row. Not a section, not an essay. Delete
-           it when there is nothing true to put in it. -->
-      <p id="source" class="mt-5 text-[11px] leading-5 text-muted-foreground">
-        Drawn against WHAT, on WHEN. Grey bars are placeholder text; every label,
-        button and warning is the copy being proposed.
-      </p>
 
       <!-- The enlarged view. One frame on a dark ground, with everything else
            laid over it. At the top left, which frame this is, as the page's
@@ -1710,7 +1702,7 @@
 
         // ---- chrome ----------------------------------------------------------
         // Cmd+. (Ctrl+. off a Mac) hides everything around the frames: the
-        // title bar, the source line, the share widget, and the viewer's
+        // title bar, the share widget, and the viewer's
         // buttons and caption. Press it again to bring them back. Like the
         // open frame, it stays that way through a reload in the same tab.
         const chromeKey = `wireframe-chrome:${location.pathname}:${document.title}`;

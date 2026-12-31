@@ -28,7 +28,6 @@ A part is `<script>` blocks and nothing else: one `meta()`, then one `frame()` p
   meta({
     title: "Checkout: sold out mid-payment",
     line: "We check the seat before charging, so nobody pays for a seat they lost.",
-    source: "Drawn from a description; prices are made up.",
     groups: {
       now: { mark: "Now", tone: "gray", note: "The checkout as it ships." },
       A: {
@@ -79,7 +78,7 @@ The build lists the frames by page number and label, then prints a FAIL line wit
 
 | Call                                                                  | Fields                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `meta({ title, line, source, groups })`                               | `title` names the page, `line` is the one line under it and the page's description, `source` says what you drew from and what you made up. `groups` below. `slotH` and `tileMin` set the grid's tile height and narrowest tile, in pixels                                                                                                                                                                                                                                                                                                                                        |
+| `meta({ title, line, groups })`                                       | `title` names the page, `line` is the one line under it and the page's description. `groups` below. `slotH` and `tileMin` set the grid's tile height and narrowest tile, in pixels                                                                                                                                                                                                                                                                                                                                                                                               |
 | `frame({ title, note, body, w, h, group, now, pick, verdict, dark })` | `title`, `note` and `body` are required. `w` and `h` are its true size, 1280 by 800 when left out. `group` is a key of `meta`'s `groups`. `now: true` marks today's screen in a set that also holds its replacement. `pick: true` stars the frame you'd choose, at most one in each group, or one in all on a page with no groups: an option drawn in several frames gets its star on one of them. `verdict: "skip"` marks an option you'd drop and `verdict: "later"` one to build later; a frame takes a pick or a verdict, not both. `dark: true` draws it in the dark scheme |
 
 ### Groups
@@ -148,9 +147,9 @@ Icons are Phosphor regular, `ph ph-<name>`. Write class names out whole: one bui
 
 ### The page
 
-- Keep it to the drawing: the title, at most one line under it, the frames, and the source line. Everything else goes in frame notes.
+- Keep it to the drawing: the title, at most one line under it, and the frames. Everything else goes in frame notes.
 - Name it like a folder: the part of the product, a colon, and what this version tries, in three to seven words of sentence case (_Checkout: sold out mid-payment_), with no made-up words or version numbers. The file is the date plus a slug of the name. Only the page uses the colon.
-- Be honest in `source`: the real product, a screenshot or a description, and what you invented.
+- Leave what you drew from and what you invented off the page. When the reader could take something made up for real, say so in your reply.
 
 ### Drawing
 

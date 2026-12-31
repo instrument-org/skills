@@ -228,6 +228,26 @@
         #panel button:hover {
           background: rgb(255 255 255 / 0.06);
         }
+        /* A pick with a mark wears it in its color in place of the ring, with
+           a star when it is the one recommended, as an option does. */
+        #panel button[style]::before {
+          display: none;
+        }
+        #panel .mark {
+          flex: none;
+          min-width: 14px;
+          color: var(--tone);
+          font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+          font-weight: 600;
+          text-align: center;
+        }
+        #panel svg {
+          flex: none;
+          width: 13px;
+          height: 13px;
+          margin-left: auto;
+          fill: var(--tone);
+        }
         #panel button[aria-pressed="true"] {
           background: rgb(255 255 255 / 0.13);
           color: #fff;
@@ -241,21 +261,21 @@
           border: 1.5px solid rgb(255 255 255 / 0.32);
           border-radius: 50%;
         }
+        #panel button[style][aria-pressed="true"] {
+          background: color-mix(in oklab, var(--tone) 18%, #0a0a0a);
+          box-shadow: inset 0 0 0 1px var(--tone);
+        }
         #panel button[aria-pressed="true"]::before {
           border: 4.5px solid #fff;
         }
+        #panel .note:empty {
+          display: none;
+        }
         #panel .note {
-          min-height: 2lh;
           margin: 0.375rem 0.5rem 0;
           color: rgb(255 255 255 / 0.6);
           font-size: 12px;
           line-height: 16px;
-        }
-        #panel #source {
-          margin: auto 0.5rem 0;
-          color: rgb(255 255 255 / 0.4);
-          font-size: 11px;
-          line-height: 15px;
         }
         main[data-choices] #sizer {
           margin-bottom: 0;
@@ -293,9 +313,6 @@
             flex: none;
             width: auto;
           }
-          #panel .note {
-            min-height: 0;
-          }
         }
         /* The shell's Share widget follows <main> in the page's flow, which on
            a page whose <main> fills the window would add a strip and scroll.
@@ -320,14 +337,11 @@
       <header id="bar">
         <!-- The name and the line follow the grid page's rules: the part of
              the product and what this version tries, then one line saying
-             what we're proposing. The source says what the screen is drawn
-             from and what was made up; it follows the line, and a tap on
-             the title opens both. -->
+             what we're proposing. A tap on the title opens a long line. -->
         <div class="ident">
           <h1>TITLE</h1>
           <div class="about">
             <p id="line">ONE LINE: what we're proposing, and what this prototype should help decide.</p>
-            <p id="source">Drawn against WHAT, on WHEN. Grey bars are placeholder text; every label, button and warning is the copy being proposed.</p>
           </div>
         </div>
       </header>
@@ -372,8 +386,9 @@
         // `choices` are the questions a reader answers separately, such as which
         // look, which case and which setting: any one can go with any other.
         // Each is a titled list at the left, `{ name, options: { key: { name,
-        // note } } }`, and `chosen` holds the key picked in each, which `draw()`
-        // reads. `SCREEN.off(question)` returns why one doesn't apply just now,
+        // mark, tone, pick, note } } }`, and `chosen` holds the key picked in
+        // each, which `draw()` reads. The designs to decide between take a
+        // `mark`, and the one you'd choose takes `pick`, as in `options`. `SCREEN.off(question)` returns why one doesn't apply just now,
         // which dims it and says so, and `SCREEN.opened(question)` runs as one
         // is picked. Use `options` for one question, `choices` for two or more.
 
@@ -497,13 +512,17 @@
             panel.innerHTML = Object.entries(asks)
               .map(([ask, { name, options: picks }]) => {
                 if (picks[search.get(ask)]) chosen[ask] = search.get(ask);
+                let ramped = 0;
                 return `<section data-ask="${ask}"><h2 id="ask-${ask}">${name}</h2><div role="group" aria-labelledby="ask-${ask}">${Object.entries(picks)
-                  .map(([key, pick]) => `<button data-pick="${key}">${pick.name}</button>`)
+                  .map(([key, { name, mark, tone, pick }]) =>
+                    mark
+                      ? `<button data-pick="${key}" style="--tone: ${TONES[tone] ?? RAMP[ramped++ % RAMP.length]}"${pick ? ' title="Recommended"' : ""}><span class="mark">${mark}</span>${name}${pick ? STAR : ""}</button>`
+                      : `<button data-pick="${key}">${name}</button>`,
+                  )
                   .join("")}</div><p class="note"></p></section>`;
               })
               .join("");
             paintChoices();
-            panel.append(document.getElementById("source"));
             panel.addEventListener("click", (event) => {
               const button = event.target.closest("[data-pick]");
               if (!button) return;

@@ -335,11 +335,7 @@ export function assemble({
     s.replace(/<!--(?!\s*Keep type)[\s\S]*?-->\s*/g, "");
   const before = drop(t.before)
     .replace(">TITLE</h1>", () => `>${esc(meta.title ?? "")}</h1>`)
-    .replace(/>ONE LINE:[^<]*<\/p>/, () => `>${esc(meta.line ?? "")}</p>`)
-    .replace(
-      /(<p id="source"[^>]*>)[\s\S]*?(<\/p>)/,
-      (_, a, b) => `${a}${esc(meta.source ?? "")}${b}`,
-    );
+    .replace(/>ONE LINE:[^<]*<\/p>/, () => `>${esc(meta.line ?? "")}</p>`);
   const viewer = `\n        const states = window.__wf.states;\n        const groups = window.__wf.groups;\n        ${t.render.replace(/const TILE_MIN = \d+;/, `const TILE_MIN = ${meta.tileMin || tileMin};`)}`;
   // The page's line the part starts on, so an error tile in the page names the part's line.
   const init =

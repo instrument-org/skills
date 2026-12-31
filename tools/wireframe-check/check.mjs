@@ -1048,7 +1048,7 @@ export async function run({ keep } = {}) {
           .replace(
             /const options = \{.*\};/,
             () =>
-              `const choices = { size: { name: "Size", options: { s: { name: "Small", note: "Small one." }, l: { name: "Large", note: "Large one." } } }, tone: { name: "Tone", options: { warm: { name: "Warm" }, cool: { name: "Cool" } } } }; const chosen = { size: "s", tone: "warm" };`,
+              `const choices = { size: { name: "Size", options: { s: { mark: "A", name: "Small", pick: true }, l: { mark: "B", name: "Large", note: "Large one." } } }, tone: { name: "Tone", options: { warm: { name: "Warm" }, cool: { name: "Cool" } } } }; const chosen = { size: "s", tone: "warm" };`,
           )
           .replace(/let option = .*;/, "")
           .replace(">${option}<", () => ">${chosen.size}-${chosen.tone}<")
@@ -1062,6 +1062,7 @@ export async function run({ keep } = {}) {
           await P.evaluate(`JSON.stringify({
             drawn: document.querySelector("#screen").textContent.trim(),
             on: [...document.querySelectorAll('#panel [aria-pressed="true"]')].map((b) => b.dataset.pick).join(),
+            stars: [...document.querySelectorAll("#panel button:has(svg)")].map((b) => b.textContent).join(),
             notes: [...document.querySelectorAll("#panel .note")].map((n) => n.textContent).join("|"),
             search: location.search,
           })`),
@@ -1077,13 +1078,15 @@ export async function run({ keep } = {}) {
       await picked("opened at ?tone=cool", {
         drawn: "s-cool",
         on: "s,cool",
-        notes: "Small one.|",
+        stars: "ASmall",
+        notes: "|",
         search: "?tone=cool",
       });
       await P.evaluate(`document.querySelector('[data-pick="l"]').click()`);
       await picked("after a click", {
         drawn: "l-cool",
         on: "l,cool",
+        stars: "ASmall",
         notes: "Large one.|No tone here.",
         search: "?tone=cool&size=l",
       });

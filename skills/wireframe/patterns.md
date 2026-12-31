@@ -36,7 +36,6 @@ Whichever you pick, each note should say how its frame differs from the others. 
   meta({
     title: "Website: two directions",
     line: "…",
-    source: "…",
     groups: {
       now: { mark: "Now", tone: "gray", note: "The site as it ships today." },
       A: {

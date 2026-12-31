@@ -60,12 +60,12 @@
           `${what} has \`${k}\`, which the page doesn't read (it reads ${fields.join(", ")})`,
       );
 
-  /** The page: its title, the line under it, the source line, and the sets its frames fall into. */
+  /** The page: its title, the line under it, and the sets its frames fall into. */
   const meta = (m) => {
     if (!plain(m))
       return fail("Page", `meta() takes an object, not ${kind(m)}`);
     const why = unknown(m, META_FIELDS, "meta()");
-    for (const k of ["title", "line", "source"])
+    for (const k of ["title", "line"])
       if (typeof m[k] !== "string" || !m[k].trim())
         why.push(`meta() needs \`${k}\` as words`);
     for (const k of ["slotH", "tileMin"])
