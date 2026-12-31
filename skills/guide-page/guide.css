@@ -188,7 +188,24 @@ html:has(dialog[open]) {
   }
 }
 
-/* The result: one quiet picture under the header. */
+/* A picture of cards, which fill.mjs draws: the main one under the header, a step's under its title. */
+.g-art {
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--radius);
+}
+.g-art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: hidden;
+}
+.g-body > .g-art {
+  grid-column: 2 / -1;
+  margin: 0.35rem 0 0.85rem;
+}
+
+/* A drawing or a picture of the writer's own, where it shows the result better than cards. */
 .g-hero {
   margin: 0;
   display: flex;
@@ -329,7 +346,7 @@ html:has(dialog[open]) {
   stroke-linejoin: round;
 }
 
-/* The step's picture: a tile at the side, under the title on a phone. */
+/* A step's own drawing: a tile at the side, under the title on a phone. */
 .g-pic {
   grid-column: 3;
   grid-row: 1 / -1;

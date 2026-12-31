@@ -355,7 +355,10 @@
         /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|TITLE|OPTION|DESC)$/i.test(
           el.tagName,
         ) ||
-        el.closest("svg title, svg desc, script, style, template")
+        // A guide's pictures are scenes of cards that overlap on purpose.
+        el.closest(
+          "svg title, svg desc, script, style, template, [data-guide-art]",
+        )
       )
         continue;
       if (foreign(el) || !shown(el) || srOnly(el)) continue;
@@ -593,7 +596,7 @@
     for (const t of document.querySelectorAll("svg text")) {
       if (!shown(t) || foreign(t) || !t.textContent.trim()) continue;
       const svg = t.ownerSVGElement;
-      if (!svg) continue;
+      if (!svg || svg.closest("[data-guide-art]")) continue;
       const a = t.getBoundingClientRect(),
         s = svg.getBoundingClientRect();
       if (!a.width) continue;

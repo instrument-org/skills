@@ -177,13 +177,13 @@ A guide has at most 20 files and 8 MB of them unpacked, and the whole page has t
 
 ## The look
 
-The look is [`guide.css`](guide.css) and the behavior [`kit.js`](kit.js), both in this skill's folder. Never retype or edit either: leave an empty `<style data-guide-css></style>` at the top of `<body>` and an empty `<script data-guide-kit></script>` at the end of it, and fill both from the files, before building the page with `page.mjs`:
+The look is [`guide.css`](guide.css) and the behavior [`kit.js`](kit.js), both in this skill's folder. Never retype or edit either: leave an empty `<style data-guide-css></style>` at the top of `<body>` and an empty `<script data-guide-kit></script>` at the end of it. `fill.mjs` fills both and draws the guide's pictures, before you build the page with `page.mjs`:
 
 ```sh
-node -e 'const fs = require("fs"); const [page, dir] = process.argv.slice(1); const read = (name) => fs.readFileSync(dir + "/" + name, "utf8"); fs.writeFileSync(page, fs.readFileSync(page, "utf8").replace(/<style data-guide-css>[\s\S]*?<\/style>/, () => "<style data-guide-css>\n" + read("guide.css") + "</style>").replace(/<script data-guide-kit>[\s\S]*?<\/script>/, () => "<script data-guide-kit>\n" + read("kit.js") + "</script>"))' guide.html "<guide-page-skill-path>"
+node "<guide-page-skill-path>/fill.mjs" guide.html
 ```
 
-Run it again after any change to the page; it replaces what it filled before. Write each step in its markup:
+Run it again after any change to the page; it replaces what it filled before. It prints a FAIL line for each picture it can't draw, and then writes nothing. Write each step in its markup:
 
 ```html
 <section data-step="test" class="g-step">
@@ -191,7 +191,7 @@ Run it again after any change to the page; it replaces what it filled before. Wr
     <span class="g-num">1</span>
     <div class="g-body">
       <h2>Make a test file <span class="g-optional">Optional</span></h2>
-      <figure class="g-pic">…</figure>
+      <figure class="g-art">…</figure>
       <p>What this step gets them, in a sentence.</p>
       <template data-prompt>…</template>
       <p class="g-actions"><button data-start>Start</button> <span data-status-text></span></p>
@@ -203,7 +203,69 @@ Run it again after any change to the page; it replaces what it filled before. Wr
 - A step is its number beside its title. `g-optional` after the title marks a step the reader can skip.
 - Where steps happen is a heading on the rail, before the first step in that place and again whenever the place changes: `<section class="g-step g-place"><div class="g-step-in"><span class="g-place-mark"><svg>…</svg></span><p>On your phone</p></div></section>`. Write it in the reader's words, at any length ("In Instrument", "In your garage", "On your phone, then in Instrument"), with a small icon of the place. Leave place headings out when every step happens in one place.
 - A step, or a run of steps, to repeat gets a line on the rail before it: `<section class="g-step g-loop"><div class="g-step-in"><span class="g-loop-mark"><svg>…</svg></span><p>Repeat steps 4 to 6 until you like the result.</p></div></section>`. When both come before a step, the repeat line goes first.
+- A `<figure class="g-pic">` in place of `g-art` is a small tile at the step's side, for a screenshot or a drawing the cards can't make.
 - Buttons, labels and the step states take their colors from `guide.css`; add no colors of your own to them.
+
+## Pictures
+
+Every guide has the same kind of artwork: white cards about its subject on one background color. You pick the cards and write a few words, and `fill.mjs` draws them. Put the main picture under the header, where the shared link's preview takes it from, and one in each step it helps:
+
+```html
+<section class="hero">
+  <figure class="g-art">
+    <script type="application/json" data-guide-picture="main">
+      {
+        "color": "green",
+        "cards": [
+          { "bubble": { "text": ["Can you", "do better?"], "mine": true } },
+          { "bill": { "title": "Phone bill", "was": "$149", "amount": "$113" } }
+        ],
+        "alt": "A speech bubble asks for a better price. Beside it, a phone bill goes from $149 to $113."
+      }
+    </script>
+  </figure>
+</section>
+```
+
+A step's picture has cards and an `alt` too, and no `color`:
+
+```html
+<figure class="g-art">
+  <script type="application/json" data-guide-picture="step">
+    {
+      "cards": [{ "photo": { "show": "phone", "caption": "Your bill" } }],
+      "alt": "A phone, with the words Your bill."
+    }
+  </script>
+</figure>
+```
+
+- **Main picture**: what the reader ends up with, in one to three cards. With two, the second is the large one; with three, the middle.
+- **Step picture**: one or two cards, one idea. Leave it out of a step it says nothing about.
+- **`color`**: one for the whole guide, by its subject: `green` for money and shopping, `blue` for work and files, `sand` for home and family, `clay` for food and health, `moss` for trips and outdoors.
+- **`alt`**: a sentence saying what the picture shows, in every picture.
+
+The cards. A title, caption, note or name is one to three words, up to 16 characters:
+
+| Card | Fields |
+| --- | --- |
+| `photo` | `show`, a drawing's name, or `draw`, your own; `caption`, a word or two |
+| `bill` | A bill, receipt or price: `title`, `amount`, `was` for an old amount crossed out, `plain: true` for an amount in black. In a folder it is any paper, by its `title` |
+| `bubble` | Something said: `text`, one or two lines of up to 18 characters; `mine: true` for the reader's side, in green |
+| `day` | A calendar day: `month`, `day`, `note` |
+| `list` | A checklist: `title`, one to four `items` of up to 18 characters, `done`, how many are checked |
+| `recording` | A voice recording: `length`, as `"0:42"` |
+| `map` | A map with a pin: `place` |
+| `folder` | A folder: `name`, and up to three `cards` sticking out of it |
+
+The drawings `show` takes: `pasta`, `salad`, `soup`, `lake`, `beach`, `house`, `people`, `package`, `suitcase`, `bike`, `car`, `plane`, `train`, `passport`, `fridge`, `sofa`, `bed`, `laundry`, `shirt`, `trash`, `key`, `toolbox`, `paint`, `clock`, `umbrella`, `coffee`, `groceries`, `popcorn`, `cake`, `gift`, `plant`, `garden`, `tree`, `dog`, `cat`, `book`, `laptop`, `phone`, `camera`, `headphones`, `envelope`, `briefcase`, `graduation`, `medicine`, `heart`, `sneaker`, `ball`, `dumbbell`, `guitar`, `piggybank`, `coins`.
+
+- Every card is about this guide. Leave out one that could sit in any guide, such as a calendar day in a guide where no date matters.
+- With the title covered, the picture still says what the guide is about. That usually takes a photo or a folder.
+- Fewer cards are better, and what you make up (names, prices, places) stays plain.
+- Pick photo cards side by side with different backgrounds: look at the picture once it is drawn.
+
+When no drawing is your subject, draw it: `"draw": "<rect width='300' height='300' fill='sky'/>…"`. Fill the 300 by 300 square with one color, then build one big thing 180 to 240 wide in the middle, from 5 to 15 plain shapes (`rect`, `circle`, `ellipse`, `path`, `line`, `polygon`, `g`), with single quotes inside the JSON. Name colors in `fill` and `stroke`: `sky`, `mist`, `sun`, `yolk`, `sand`, `clay`, `rust`, `tomato`, `brick`, `leaf`, `moss`, `pine`, `green`, `sea`, `deep`, `wood`, `bark`, `cream`, `white`, `ink`, `steel`, `mint`, `lime`, `blush`, `apricot`, `amber`, `skin`, `tan`, `brown`. Use no words, faces, outlines or gradients, and look at it large before you keep it.
 
 ## The kit
 

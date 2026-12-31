@@ -5,6 +5,10 @@ const config: KnipConfig = {
     "skills/*": {
       entry: ["scripts/**/*.ts"],
     },
+    // The command a guide's writer runs, which nothing here imports.
+    "skills/guide-page": {
+      entry: ["fill.mjs"],
+    },
   },
   ignore: [
     // Scripts instrument-page and wireframe ship for an agent to run, or import
