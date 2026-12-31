@@ -16,6 +16,10 @@ const LONGEST_GROUP_NAME = 80;
 const APP_PROTOCOL = "instrument";
 const LABEL = "Open in Instrument";
 const PREFERENCE_FILE = "agent-links";
+const INSIDE_INSTRUMENT_CHAT =
+  "This chat is in Instrument, so there is no link to give. Suggest the words in your reply.";
+const INSIDE_INSTRUMENT =
+  "This chat is in Instrument, so there is no link to give. Name the path in your reply, with no link line.";
 
 type Kind = "file" | "folder" | undefined;
 
@@ -377,7 +381,7 @@ export function buildReply({
       markdown: tabs
         .map((tab) => (tab.kind === "path" ? tab.full : tab.value))
         .join("\n"),
-      warnings,
+      warnings: [...warnings, INSIDE_INSTRUMENT],
     };
   }
 
@@ -500,7 +504,9 @@ export function buildChatReply({
           `The words are ${text.length} characters, and Instrument opens no chat from a link past ${LONGEST_CHAT}. Shorten them.`,
         ]
       : [];
-  if (insideInstrument) return { markdown: text, warnings };
+  if (insideInstrument) {
+    return { markdown: text, warnings: [...warnings, INSIDE_INSTRUMENT_CHAT] };
+  }
   // Listed in the desktop app repository's links-sent-to-the-app.test.ts,
   // as every app link shape this script builds is.
   const link =

@@ -639,7 +639,9 @@ describe("a new chat", () => {
         },
         "inside": {
           "markdown": "Plan my week: (1) gym, 2 calls & a 50% budget review",
-          "warnings": [],
+          "warnings": [
+            "This chat is in Instrument, so there is no link to give. Suggest the words in your reply.",
+          ],
         },
         "long": "**New chat** · “word word word word word word word word word word word word word word word word…” · [Open in Instrument](https://instrument.work/open#new?text=word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20word%20%0A%0Amore)",
         "web": {
@@ -803,6 +805,7 @@ describe("command", () => {
         "status": 0,
         "stderr": "warning: /Users/sam/plan.html does not exist, so its link opens nothing. Check the path, or link the output once it is written.
       warning: /Users/sam/notes.md does not exist, so its link opens nothing. Check the path, or link the output once it is written.
+      warning: This chat is in Instrument, so there is no link to give. Name the path in your reply, with no link line.
       ",
         "stdout": "/Users/sam/plan.html
       /Users/sam/notes.md
