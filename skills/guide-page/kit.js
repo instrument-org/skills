@@ -177,12 +177,16 @@
   for (const section of sections) {
     const step = section.dataset.step;
     for (const button of section.querySelectorAll("[data-start]")) {
+      const label = button.textContent;
       button.addEventListener("click", async () => {
         const words = wordsOf(section, button);
         if (!guide) {
-          await navigator.clipboard.writeText(words);
-          const label = button.textContent;
-          button.textContent = "Copied";
+          try {
+            await navigator.clipboard.writeText(words);
+            button.textContent = "Copied";
+          } catch {
+            button.textContent = "Couldn’t copy";
+          }
           setTimeout(() => (button.textContent = label), 1500);
           return;
         }
@@ -750,8 +754,12 @@
   viewer
     .querySelector("[data-viewer-copy]")
     .addEventListener("click", async (event) => {
-      await navigator.clipboard.writeText(code.textContent);
-      event.target.textContent = "Copied";
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+        event.target.textContent = "Copied";
+      } catch {
+        event.target.textContent = "Couldn’t copy";
+      }
       setTimeout(() => (event.target.textContent = "Copy"), 1500);
     });
 })();
