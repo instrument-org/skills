@@ -388,7 +388,7 @@ describe("page.mjs embeds images", () => {
     expect(result.stdout.replace(/:\d+\//, ":PORT/")).toMatchInlineSnapshot(`
       "embedded shots/bike.png: PNG 480x320, 1 KB in the page
       embedded http://127.0.0.1:PORT/a.png?x=1&amp;y=2: PNG 300x200, 1 KB in the page
-      page.html: pass, as far as the file shows. It is 83 KB. Layout is not checked yet: run lib/probe.js on it in a browser (SKILL.md, step 5)."
+      page.html: pass, as far as the file shows. It is 84 KB. Layout is not checked yet: run lib/probe.js on it in a browser (SKILL.md, step 5)."
     `);
     expect(result.built).not.toContain("shots/bike.png");
     expect(result.built).not.toContain("127.0.0.1");
@@ -465,7 +465,7 @@ describe("page.mjs embeds images", () => {
       FAIL media-not-media: <audio> "note.txt": these bytes are not an MP4, WebM, QuickTime, M4A, MP3, Ogg or WAV clip -> name the clip itself, not a page that plays it
       FAIL video-poster: <video> bare: has no poster, so it shows a blank or black first frame until played -> save a frame that shows what the clip is about (ffmpeg -ss 2 -i clip.mp4 -frames:v 1 poster.jpg) and name it in poster=
       FAIL video-controls: <video> bare: has no controls, so the reader cannot play, pause or scrub it -> add controls (a short silent loop may instead be autoplay muted loop playsinline); never build a player of your own
-      page.html: 3 FAIL. Fix each by fixing what it names, then run again. It is 91 KB."
+      page.html: 3 FAIL. Fix each by fixing what it names, then run again. It is 92 KB."
     `);
   });
 });

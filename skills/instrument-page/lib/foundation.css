@@ -2022,7 +2022,7 @@
     table.cards,
     table.cards tbody,
     table.cards tr,
-    table.cards td {
+    table.cards :is(td, th) {
       display: block;
       width: 100%;
     }
@@ -2039,7 +2039,7 @@
        in its cell's left padding, so the value is flowing text whatever it
        holds. The padding and width are important because the label depends on
        them, and a page's own cell padding or column widths would win. */
-    table.cards td {
+    table.cards :is(td, th) {
       --label: 6.25rem;
       display: flow-root;
       width: auto !important;
@@ -2063,7 +2063,7 @@
     }
     /* The first cell names the record, across its full width. One that is only
        a number (data-bare, from foundation.js) keeps its label: "Policy 1". */
-    table.cards td:first-child {
+    table.cards :is(td, th):first-child {
       font-weight: 650;
       margin-bottom: 0.3rem;
       padding-left: 0 !important;
@@ -2075,11 +2075,11 @@
       float: none;
       margin: 0 0.4em 0 0;
     }
-    table.cards td:not([data-label]) {
+    table.cards :is(td, th):not([data-label]) {
       padding-left: 0 !important;
     }
     /* A tint reaches past the words on both sides, and a row's is one piece. */
-    table.cards :is(tr, td):is([data-tone], [data-c]) {
+    table.cards :is(tr, td, th):is([data-tone], [data-c]) {
       width: auto;
       margin-inline: -0.6rem;
       border-radius: calc(var(--radius) * 0.6);
@@ -2088,17 +2088,22 @@
     table.cards tr:is([data-tone], [data-c]) {
       padding-inline: 0.6rem;
     }
-    table.cards tr:is([data-tone], [data-c]) > td:not([data-tone], [data-c]) {
+    table.cards
+      tr:is([data-tone], [data-c])
+      > :is(td, th):not([data-tone], [data-c]) {
       background: none;
     }
-    table.cards td:is([data-tone], [data-c]) {
+    table.cards :is(td, th):is([data-tone], [data-c]) {
       padding-inline: calc(var(--label) + 1.35rem) 0.6rem !important;
     }
     table.cards
-      td:is([data-tone], [data-c]):is(:first-child, :not([data-label])) {
+      :is(td, th):is([data-tone], [data-c]):is(
+        :first-child,
+        :not([data-label])
+      ) {
       padding-left: 0.6rem !important;
     }
-    table.cards td:empty {
+    table.cards :is(td, th):empty {
       display: none;
     }
     dl {

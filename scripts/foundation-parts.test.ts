@@ -30,7 +30,10 @@ const PARTS = `<header><hgroup><h1>Parts hold</h1></hgroup></header>
 <section><h2>Records</h2><style>.mine td{padding:0.7rem 0.8rem 0.7rem 0}.mine td:nth-child(2){width:30%}</style>
 <table class="cards mine"><thead><tr><th>Where</th><th>How they used it</th><th class="n">Count</th></tr></thead><tbody>
 <tr><td>Wikipedia</td><td data-value>${LONG}</td><td data-value class="n">3</td></tr>
-<tr data-tone="good"><td>Toned</td><td data-value><p>A paragraph</p></td><td data-value class="n">1</td></tr></tbody></table>
+<tr data-tone="good"><td>Toned</td><td data-value><p>A paragraph</p></td><td data-value class="n">1</td></tr>
+<tr><th scope="row">Row header</th><td data-value>${LONG}</td><td data-value class="n">2</td></tr>
+<tr data-tone="good"><th scope="row">Toned header</th><td data-value>Short</td><td data-value class="n">4</td></tr>
+<tr><td>Last</td><td data-value>Short</td><td data-value class="n">5</td></tr></tbody></table>
 <p><span class="tag">${LONG}</span></p></section>`;
 
 // Runs in the page: one line per problem at the current width.
@@ -92,6 +95,19 @@ function measure() {
     new Set(values.map((v) => Math.round(line(v)?.left ?? 0))).size > 1
   )
     problems.push("card values start at different edges");
+  if (phone)
+    for (const head of document.querySelectorAll("table.cards tbody th")) {
+      const { borderRightWidth, borderBottomWidth } = getComputedStyle(head);
+      if (borderRightWidth !== "0px" || borderBottomWidth !== "0px")
+        problems.push(`${name(head)}: a card's name has cell lines`);
+      const value = head.nextElementSibling;
+      if (
+        value &&
+        Math.abs((line(head)?.left ?? 0) - value.getBoundingClientRect().left) >
+          1
+      )
+        problems.push(`${name(head)}: a card's name is off its edge`);
+    }
   const wide = document.documentElement.clientWidth;
   for (const el of document.querySelectorAll("section *"))
     if (el.getBoundingClientRect().right > wide + 1)
