@@ -35,6 +35,8 @@
       "make that element fluid (max-width:100%, minmax(0,1fr), flex-wrap, no px min-width); overflow-x:hidden on body only cuts it off",
     cramped:
       'give it fewer columns or shorter cells, or add class="bleed" so it takes the wide track; a phone stacks it either way',
+    uneven:
+      "set margin:0 on the children of that grid or flex box; the stylesheet spaces blocks stacked down the page, and beside each other that margin pushes one down",
     unseen:
       'give it a stroke: class="ink", "muted", "outline" or "line", or data-tone="..."; a fill class alone draws nothing on a line',
     "scroller-drawing":
@@ -807,6 +809,49 @@
           `${kind} is ${el.scrollWidth}px wide in a ${el.clientWidth}px box; ${hidden}px start off-screen`,
           { kind },
         );
+      }
+    }
+
+    // ---- uneven: the stylesheet's stacking margin on things set side by side ------
+    if (opts.desk) {
+      const ruler = document.createElement("div");
+      ruler.style.cssText =
+        "position:absolute;visibility:hidden;width:calc(var(--flow) * 0.7);height:0.5rem";
+      document.body.append(ruler);
+      const { width: flow, height: half } = ruler.getBoundingClientRect();
+      ruler.remove();
+      for (const box of document.body.querySelectorAll("*")) {
+        if (box instanceof SVGElement || foreign(box) || !shown(box)) continue;
+        const s = win.getComputedStyle(box);
+        if (
+          !/(grid|flex)$/.test(s.display) ||
+          s.flexDirection.startsWith("column") ||
+          /center|end|baseline/.test(s.alignItems)
+        )
+          continue;
+        const [first, ...rest] = [...box.children].filter(
+          (k) =>
+            shown(k) &&
+            !/absolute|fixed/.test(win.getComputedStyle(k).position),
+        );
+        if (!first) continue;
+        const a = first.getBoundingClientRect();
+        const top = a.top - parseFloat(win.getComputedStyle(first).marginTop);
+        for (const k of rest) {
+          const b = k.getBoundingClientRect();
+          const m = parseFloat(win.getComputedStyle(k).marginTop);
+          const ours = [flow, half].some((v) => Math.abs(m - v) < 0.5);
+          if (!ours || b.left < a.right - 1) continue;
+          // The same row, with only the margin between their tops.
+          if (Math.abs(b.top - m - top) > 1 || b.top - a.top < 4) continue;
+          add(
+            "uneven",
+            k,
+            k.innerText || "",
+            `starts ${r1(b.top - a.top)}px below the item beside it`,
+          );
+          break;
+        }
       }
     }
 

@@ -53,6 +53,9 @@ The headline goes above the picture, beside it, or on it. In an own look the pag
     gap: 3rem;
     align-items: center;
   }
+  .first > * {
+    margin: 0;
+  }
   @media screen and (max-width: 760px) {
     .first {
       grid-template-columns: 1fr;

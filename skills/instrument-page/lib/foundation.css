@@ -1074,11 +1074,22 @@
     padding: var(--pad);
   }
   .panel > * + *,
-  .inset > * + *,
-  aside > * + *,
-  li > * + *,
-  td > * + * {
+  .inset > * + * {
     margin-top: 0.5rem;
+  }
+  /* Inline elements are left out, and so is a block after a date or a span: in
+     a row of a page's own grid or flex box a margin would push each below the
+     item beside it. */
+  aside,
+  li,
+  td {
+    > * + :not(:where(a, abbr, b, cite, code, em, i, kbd, mark, q, small)) {
+      margin-top: 0.5rem;
+    }
+    > * + :is(span, strong, time),
+    > :is(time, span) + :is(p, div) {
+      margin-top: 0;
+    }
   }
   /* A panel with data-c or data-tone shows that color as a muted background. */
   .panel:is([data-c], [data-tone]) {
@@ -1193,6 +1204,8 @@
     );
     color: color-mix(in oklab, var(--tone) 70%, var(--ink));
     white-space: nowrap;
+    /* Its own height in a row that stretches its items. */
+    height: fit-content;
   }
   .dot::before {
     content: "";
@@ -1235,7 +1248,8 @@
   ul.bars,
   ul.lanes {
     display: grid;
-    grid-template-columns: minmax(6rem, max-content) minmax(8rem, 1fr) auto;
+    /* A long label wraps, so it cannot squeeze the bars it names. */
+    grid-template-columns: fit-content(40%) minmax(8rem, 1fr) auto;
     gap: 0.55rem 0.9rem;
     align-items: center;
   }
@@ -1320,6 +1334,7 @@
   }
   ul.legend > li::before {
     content: "";
+    flex: none;
     width: 0.8rem;
     height: 0.8rem;
     border-radius: min(3px, var(--radius));
@@ -1975,8 +1990,16 @@
       grid-template-columns: 1fr;
       gap: 0;
     }
-    dd + dt {
+    dd + dt,
+    dl > * + div > dt:first-child {
       margin-top: 0.5rem;
+    }
+    /* A tag longer than the screen wraps; in a table its column still holds it. */
+    .tag:not(td .tag) {
+      max-width: 100%;
+      line-height: 1.2;
+      padding-block: 0.2em;
+      white-space: normal;
     }
     :root {
       --page-top: 1.25rem;
