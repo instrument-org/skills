@@ -203,6 +203,9 @@
   <div class="demo"><p class="spec">ol.steps (each item's content in one span)</p>
     <ol class="steps"><li><span><b>Open the quote.</b> Find the line for the return trip.</span></li><li><span><b>Ask for the missing leg.</b> Send the vendor one sentence.</span></li><li><span><b>Compare totals.</b> Both quotes now cover both legs.</span></li></ol>
   </div>
+  <div class="demo"><p class="spec">ol.timeline (a date in &lt;time&gt;, then anything; data-tone colors a dot, class="open" draws it hollow; dates sit above the text on a phone)</p>
+    <ol class="timeline"><li><time>8:10</time> The bus leaves the depot.</li><li data-tone="bad"><time>8:24</time> <b>It stalls on Mill Road.</b> The driver calls in, and <code>route 4</code> is marked late on the board at every stop along the way.</li><li><time>October 14, 2026</time><h3>The vendor writes back</h3><p>A longer entry holds a heading and a paragraph.</p></li><li class="open"><time>Friday</time> The review, not yet held.</li></ol>
+  </div>
   <div class="demo"><p class="spec">ol.flow (boxes joined by drawn arrows; they wrap to a new row and the line loops down; &lt;code&gt; for identifiers, data-tone on the one that matters)</p></div>
   <ol class="flow">
     <li><b>click</b><span>the user taps Pay</span></li>

@@ -1403,6 +1403,74 @@
     font-size: 0.75em;
     vertical-align: 0.2em;
   }
+  /* ol.timeline: dated events down the page, a dot each on one line:
+     <li><time>14:02</time> A config push shrinks the pool.</li>
+     An item is flowing text with its date hung beside it, so a link or a code
+     wraps like any word. A date longer than --date wraps in its column, and on
+     a phone each date sits above its text. data-tone or data-c colors a dot;
+     class="open" draws it hollow, for what is planned or unconfirmed. */
+  ol.timeline {
+    --date: 5.5rem;
+    --dot: 0.7rem;
+    --dot-gap: 0.9rem;
+    --dot-left: calc(var(--date) + var(--dot-gap));
+    list-style: none;
+    padding: 0;
+  }
+  ol.timeline > li {
+    position: relative;
+    display: flow-root;
+    margin: 0;
+    padding: 0 0 1.1rem calc(var(--dot-left) + var(--dot) + var(--dot-gap));
+  }
+  ol.timeline > li:last-child {
+    padding-bottom: 0;
+  }
+  ol.timeline > li > time {
+    float: left;
+    width: var(--date);
+    margin-left: calc(-1 * (var(--dot-left) + var(--dot) + var(--dot-gap)));
+    font-size: 0.9em;
+    line-height: 1lh;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    color: var(--muted);
+  }
+  ol.timeline > li > time + * {
+    margin-top: 0;
+  }
+  ol.timeline > li::before {
+    content: "";
+    position: absolute;
+    top: calc(0.5lh - var(--dot) / 2);
+    left: var(--dot-left);
+    width: var(--dot);
+    height: var(--dot);
+    border: 2px solid var(--dot-color);
+    border-radius: var(--pill);
+    background: var(--dot-color);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  ol.timeline > li {
+    --dot-color: var(--muted);
+  }
+  ol.timeline > li:is([data-tone], [data-c]) {
+    --dot-color: var(--tone);
+  }
+  ol.timeline > li.open::before {
+    background: none;
+  }
+  /* The line runs from one dot to the next and touches neither, so a hollow
+     dot needs no ground of its own behind it. */
+  ol.timeline > li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: calc(0.5lh + var(--dot) / 2 + 0.2rem);
+    bottom: calc(var(--dot) / 2 + 0.2rem - 0.5lh);
+    left: calc(var(--dot-left) + var(--dot) / 2 - 1px);
+    border-left: 2px solid var(--line-2);
+  }
   ul.plain,
   ol.plain {
     list-style: none;
@@ -1967,21 +2035,68 @@
       padding: 1rem 0;
       border-bottom: 1px solid var(--line);
     }
+    /* Labels share a column down the record and values another. A label floats
+       in its cell's left padding, so the value is flowing text whatever it
+       holds. The padding and width are important because the label depends on
+       them, and a page's own cell padding or column widths would win. */
     table.cards td {
+      --label: 6.25rem;
+      display: flow-root;
+      width: auto !important;
       border: 0;
       border-radius: 0;
       max-width: none;
-      padding: 0.1rem 0;
+      padding: 0.15rem 0 0.15rem calc(var(--label) + 0.75rem) !important;
       text-align: left;
     }
     table.cards td[data-label]::before {
-      content: attr(data-label) "  ";
+      content: attr(data-label);
+      float: left;
+      width: var(--label);
+      margin-left: calc(-1 * (var(--label) + 0.75rem));
+      padding-top: 0.2em;
       color: var(--muted);
-      font-size: 0.8em;
+      font-size: max(11px, 0.8rem);
+      font-weight: 400;
+      line-height: 1.35;
+      text-wrap: balance;
     }
+    /* The first cell names the record, across its full width. One that is only
+       a number (data-bare, from foundation.js) keeps its label: "Policy 1". */
     table.cards td:first-child {
       font-weight: 650;
       margin-bottom: 0.3rem;
+      padding-left: 0 !important;
+    }
+    table.cards td:first-child:not([data-bare])::before {
+      content: none;
+    }
+    table.cards td[data-bare]::before {
+      float: none;
+      margin: 0 0.4em 0 0;
+    }
+    table.cards td:not([data-label]) {
+      padding-left: 0 !important;
+    }
+    /* A tint reaches past the words on both sides, and a row's is one piece. */
+    table.cards :is(tr, td):is([data-tone], [data-c]) {
+      width: auto;
+      margin-inline: -0.6rem;
+      border-radius: calc(var(--radius) * 0.6);
+      background: var(--tone-wash);
+    }
+    table.cards tr:is([data-tone], [data-c]) {
+      padding-inline: 0.6rem;
+    }
+    table.cards tr:is([data-tone], [data-c]) > td:not([data-tone], [data-c]) {
+      background: none;
+    }
+    table.cards td:is([data-tone], [data-c]) {
+      padding-inline: calc(var(--label) + 1.35rem) 0.6rem !important;
+    }
+    table.cards
+      td:is([data-tone], [data-c]):is(:first-child, :not([data-label])) {
+      padding-left: 0.6rem !important;
     }
     table.cards td:empty {
       display: none;
@@ -2000,6 +2115,16 @@
       line-height: 1.2;
       padding-block: 0.2em;
       white-space: normal;
+    }
+    ol.timeline {
+      --dot-left: 0rem;
+    }
+    ol.timeline > li > time {
+      float: none;
+      display: block;
+      width: auto;
+      margin-left: 0;
+      text-align: left;
     }
     :root {
       --page-top: 1.25rem;

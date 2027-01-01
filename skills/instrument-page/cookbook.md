@@ -180,45 +180,19 @@ Color each cell by who it belongs to (`data-c`), show events as `.tag`s, and giv
 
 ## A timeline
 
-A vertical list works best on a phone, and often on a desktop too.
+`ol.timeline` is the vertical list, which works best on a phone and often on a desktop too. It draws the line, the dots and the date column, and puts each date above its text on a phone, so add no styles of your own.
 
 ```html
-<style>
-  .tl {
-    list-style: none;
-    padding: 0;
-    border-left: 2px solid var(--line-2);
-    margin-left: 4.6rem;
-  }
-  .tl li {
-    position: relative;
-    padding: 0 0 0.9rem 1rem;
-  }
-  .tl time {
-    position: absolute;
-    left: -5.4rem;
-    width: 4.5rem;
-    text-align: right;
-    font: 600 0.82rem var(--mono);
-    color: var(--muted);
-  }
-  .tl li::before {
-    content: "";
-    position: absolute;
-    left: -0.42rem;
-    top: 0.4rem;
-    width: 0.7rem;
-    height: 0.7rem;
-    border-radius: var(--pill);
-    background: var(--tone);
-  }
-</style>
-<ol class="tl">
+<ol class="timeline">
   <li data-tone="bad">
     <time>14:02</time> A config push shrinks the connection pool from 50 to 5.
   </li>
+  <li><time>14:09</time> Checkout errors pass 11%.</li>
+  <li class="open"><time>Friday</time> The review, not yet scheduled.</li>
 </ol>
 ```
+
+`data-tone` or `data-c` colors a dot, and `class="open"` draws it hollow, for what is planned or unconfirmed; say which is which in a `.muted` line above when the page uses both. Long dates wrap in their column: widen it with `style="--date:8rem"`. An item can hold a heading, paragraphs or a picture after its `<time>`.
 
 For a horizontal strip (days across, with a row for each person, vehicle or system), draw it with `fit` from the first recipe, and switch to this list when `w < 560`. Lanes, with one row for each thing whose state changes on a shared clock, make a natural hero for an incident. Color the span where each lane goes wrong, and put the readings under them on the same x axis. When the lanes are spans with no curve to draw (the steps of a build, requests in a waterfall, agents running side by side), `ul.lanes` draws them from markup. Each segment's `--at` and `--w` are its start and length, as percents of one axis you work out in a script, and a `ul.legend` names the colors.
 

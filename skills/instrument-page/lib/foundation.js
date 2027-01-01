@@ -131,6 +131,8 @@
               labels[col]
             )
               cell.dataset.label = labels[col];
+            if (col === 0 && /^[\d#.,\s]{1,6}$/.test(cell.textContent))
+              cell.dataset.bare = "";
             col += cell.colSpan;
           }
         }
