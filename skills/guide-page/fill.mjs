@@ -61,12 +61,11 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-const color = mains[0]?.picture.color;
 let at = 0;
 const filled = html
   .replace(PICTURE, (_, open, _kind, json, close) => {
     const { isMain, picture } = pictures[at++];
-    return `${open}${json}${close}${pictureSvg(picture, { color, id: `gp${at}`, isMain })}`;
+    return `${open}${json}${close}${pictureSvg(picture, { id: `gp${at}`, isMain })}`;
   })
   .replace(
     /<style data-guide-css>[\s\S]*?<\/style>/,

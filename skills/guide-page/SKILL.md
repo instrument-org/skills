@@ -208,64 +208,60 @@ Run it again after any change to the page; it replaces what it filled before. It
 
 ## Pictures
 
-Every guide has the same kind of artwork: white cards about its subject on one background color. You pick the cards and write a few words, and `fill.mjs` draws them. Put the main picture under the header, where the shared link's preview takes it from, and one in each step it helps:
+Every guide has the same kind of artwork: one or two small white cards about its subject on beige paper, like documents laid out on a desk. You pick the cards and write a few words, and `fill.mjs` draws them. Put the main picture under the header, where the shared link's preview takes it from, and one in each step it helps:
 
 ```html
 <section class="hero">
   <figure class="g-art">
     <script type="application/json" data-guide-picture="main">
       {
-        "color": "green",
         "cards": [
-          { "bubble": { "text": ["Can you", "do better?"], "mine": true } },
-          { "bill": { "title": "Phone bill", "was": "$149", "amount": "$113" } }
+          { "recording": { "length": "4:12" } },
+          {
+            "bill": {
+              "title": "Quote",
+              "rows": [
+                ["Cabinetry", "$8,000"],
+                ["Hardware", "$2,000"],
+                ["Installation", "$2,500"]
+              ],
+              "amount": "$12,500"
+            }
+          }
         ],
-        "alt": "A speech bubble asks for a better price. Beside it, a phone bill goes from $149 to $113."
+        "alt": "A four-minute voice note becomes a quote for $12,500."
       }
     </script>
   </figure>
 </section>
 ```
 
-A step's picture has cards and an `alt` too, and no `color`:
+A step's picture is the same, with `data-guide-picture="step"`.
 
-```html
-<figure class="g-art">
-  <script type="application/json" data-guide-picture="step">
-    {
-      "cards": [{ "photo": { "show": "phone", "caption": "Your bill" } }],
-      "alt": "A phone, with the words Your bill."
-    }
-  </script>
-</figure>
-```
-
-- **Main picture**: what the reader ends up with, in one to three cards. With two, the second is the large one; with three, the middle.
-- **Step picture**: one or two cards, one idea. Leave it out of a step it says nothing about.
-- **`color`**: one for the whole guide, by its subject: `green` for money and shopping, `blue` for work and files, `sand` for home and family, `clay` for food and health, `moss` for trips and outdoors.
+- **Main picture**: what the reader ends up with, in one card that says it alone: the link's preview shows the last card beside the guide's title. A card before it is fine when it is what gets them there, such as what they say or what they start from. The last card is a `bill`, `list`, `change`, `day` or `folder`.
+- **Step picture**: one idea, usually one card. Leave it out of a step it says nothing about.
+- **Words**: the items, days, names and amounts someone following this guide would have, the same from one picture to the next. Rows that are amounts add up to the total.
+- **`photo`**: only for a thing the reader needs to have or pick up. Anything else says more as a card with words, a `bill`, `list` or `change`.
 - **`alt`**: a sentence saying what the picture shows, in every picture.
 
 The cards. A title, caption, note or name is one to three words, up to 16 characters:
 
 | Card | Fields |
 | --- | --- |
-| `photo` | `show`, a drawing's name, or `draw`, your own; `caption`, a word or two |
-| `bill` | A bill, receipt or price: `title`, `amount`, `was` for an old amount crossed out, `plain: true` for an amount in black. In a folder it is any paper, by its `title` |
-| `bubble` | Something said: `text`, one or two lines of up to 18 characters; `mine: true` for the reader's side, in green |
+| `bill` | Any sheet of paper: `title`; `rows`, one to five of `["left", "right"]`, up to 26 characters a row; where there is a total, `amount`, and `was` for an old amount crossed out |
+| `list` | `items`, one to four, each `"words"` of up to 20 characters or `["words", "value"]`; `title`; `done`, how many are checked; `"marks": "folder"` for folders in place of checks |
+| `change` | A number or date that moved: `title`, `from`, `to`, up to 8 characters each |
+| `bubble` | Something said: `text`, one or two lines of up to 20 characters; `mine: true` for the reader's side, in green |
 | `day` | A calendar day: `month`, `day`, `note` |
-| `list` | A checklist: `title`, one to four `items` of up to 18 characters, `done`, how many are checked |
-| `recording` | A voice recording: `length`, as `"0:42"` |
-| `map` | A map with a pin: `place` |
-| `folder` | A folder: `name`, and up to three `cards` sticking out of it |
+| `recording` | A recording: `length`, as `"0:42"`; `title`, which says "Voice note" when left out |
+| `map` | A map with a route to a pin: `place` |
+| `folder` | `name`, and up to three `cards` sticking out of it: a `bill` with only its `title`, or a `change` |
+| `photo` | A line drawing: `show`, a drawing's name, and `caption`, a word or two |
 
-The drawings `show` takes: `pasta`, `salad`, `soup`, `lake`, `beach`, `house`, `people`, `package`, `suitcase`, `bike`, `car`, `plane`, `train`, `passport`, `fridge`, `sofa`, `bed`, `laundry`, `shirt`, `trash`, `key`, `toolbox`, `paint`, `clock`, `umbrella`, `coffee`, `groceries`, `popcorn`, `cake`, `gift`, `plant`, `garden`, `tree`, `dog`, `cat`, `book`, `laptop`, `phone`, `camera`, `headphones`, `envelope`, `briefcase`, `graduation`, `medicine`, `heart`, `sneaker`, `ball`, `dumbbell`, `guitar`, `piggybank`, `coins`.
+The drawings `show` takes: `meal`, `salad`, `soup`, `water`, `beach`, `house`, `people`, `package`, `suitcase`, `bike`, `car`, `plane`, `train`, `passport`, `fridge`, `sofa`, `bed`, `laundry`, `shirt`, `trash`, `key`, `wrench`, `paint`, `clock`, `umbrella`, `coffee`, `groceries`, `popcorn`, `cake`, `gift`, `plant`, `flower`, `tree`, `dog`, `cat`, `book`, `laptop`, `phone`, `camera`, `headphones`, `envelope`, `briefcase`, `graduation`, `medicine`, `heart`, `walk`, `ball`, `dumbbell`, `guitar`, `piggybank`, `coins`, `folder`.
 
 - Every card is about this guide. Leave out one that could sit in any guide, such as a calendar day in a guide where no date matters.
-- With the title covered, the picture still says what the guide is about. That usually takes a photo or a folder.
-- Fewer cards are better, and what you make up (names, prices, places) stays plain.
-- Pick photo cards side by side with different backgrounds: look at the picture once it is drawn.
-
-When no drawing is your subject, draw it: `"draw": "<rect width='300' height='300' fill='sky'/>…"`. Fill the 300 by 300 square with one color, then build one big thing 180 to 240 wide in the middle, from 5 to 15 plain shapes (`rect`, `circle`, `ellipse`, `path`, `line`, `polygon`, `g`), with single quotes inside the JSON. Name colors in `fill` and `stroke`: `sky`, `mist`, `sun`, `yolk`, `sand`, `clay`, `rust`, `tomato`, `brick`, `leaf`, `moss`, `pine`, `green`, `sea`, `deep`, `wood`, `bark`, `cream`, `white`, `ink`, `steel`, `mint`, `lime`, `blush`, `apricot`, `amber`, `skin`, `tan`, `brown`. Use no words, faces, outlines or gradients, and look at it large before you keep it.
+- Look at each picture once it is drawn.
 
 ## The kit
 
