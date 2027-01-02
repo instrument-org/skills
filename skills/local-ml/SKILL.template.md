@@ -10,7 +10,7 @@ Use Python libraries directly when the work needs batching, model reuse, custom 
 
 Two jobs have a guide of their own. Read it before starting:
 
-- **Audio or video to text:** [references/transcription.md](references/transcription.md) has the install, choosing a model for the length, names it would misspell, and timestamps.
+- **Audio or video to text:** [references/transcription.md](references/transcription.md) has when Instrument's own `transcribe` command is the better way, then Whisper: the install, choosing a model for the length, names it would misspell, and timestamps.
 - **Text to speech:** [references/speech.md](references/speech.md) has the install, writing the script, voices, and several voices in one recording.
 
 ## Choose an approach

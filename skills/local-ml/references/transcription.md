@@ -1,5 +1,27 @@
 # Transcribe a recording
 
+## Choose between `transcribe` and Whisper
+
+Instrument's shell has a `transcribe` command, which reads any audio or video file with the app's own speech models: no packages, no conversion, and captions or word times from `--out`. `transcribe --help` has its languages. Each language's model is one download of 730 to 890 MB, which only `transcribe download <code>` starts. Where the shell has the command, start there, and use the Whisper below when one of these holds:
+
+- **Many names have to come out right** and you have a list of them. Whisper takes the list; `transcribe` takes none. A few are quicker corrected in the finished text.
+- **The download is too much** for the disk, the connection or the job. `base` is 145 MB and `small` 464 MB, and the packages add about 200 MB.
+- **`transcribe` says it can't** read that language on this computer.
+
+Share of words wrong in English, on the same recordings on an M5 Max:
+
+|                                 | `transcribe` (731 MB) | `turbo` (1.6 GB) | `small` (464 MB) | `base` (145 MB) |
+| ------------------------------- | --------------------- | ---------------- | ---------------- | --------------- |
+| Clean read speech               | 1.2%                  | 1.6%             | 2.8%             | 4.3%            |
+| The same under loud noise       | 4.4%                  | 5.3%             | 10.1%            | 21.1%           |
+| One hour of it                  | 1.1%, in 87 s         | 1.0%, in 144 s   |                  | 3.4%, in 126 s  |
+| Names right of 16, unaided      | 9                     | 10               | 12               | 5               |
+| Names right of 16, given a list |                       | 15               | 16               | 16              |
+
+With a list of names, `small` was as good at them as `turbo` for a third of the download. Everything below is about Whisper.
+
+## Install
+
 The packages:
 
 ```bash
